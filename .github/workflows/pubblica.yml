@@ -139,3 +139,23 @@ jobs:
           $r = Get-Content "$env:APPDATA/MareaArcana/prova.json" -Raw | ConvertFrom-Json
           Write-Output "Pubblicata: $($m.versione)   In gioco: $($r.versione)"
           if ($r.versione -ne $m.versione -or -not $r.ok) { exit 1 }
+      - name: Il gioco sostituisce il proprio eseguibile quando cambia la base
+        shell: pwsh
+        run: |
+          $u = "https://github.com/${{ github.repository }}/releases/latest/download"
+          $m = Invoke-RestMethod "$u/manifest.json"
+          # una copia "vecchia": stessa versione, ma con il nome della base cambiato
+          New-Item -ItemType Directory vecchio | Out-Null
+          python -c "import sys;b=open('gioco/MareaArcana.exe','rb').read();a=sys.argv[1].encode();v=b'x'+a[1:];assert b.count(a)>=1;open('vecchio/MareaArcana.exe','wb').write(b.replace(a,v))" $m.base
+          Remove-Item "$env:APPDATA/MareaArcana/prova.json"
+          Remove-Item "$env:APPDATA/MareaArcana/aggiornamenti" -Recurse -Force
+          Start-Process -FilePath vecchio/MareaArcana.exe -ArgumentList '--headless','--','prova-avvio'
+          $f = "$env:APPDATA/MareaArcana/prova.json"
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $f); $i++) { Start-Sleep 5 }
+          Start-Sleep 3
+          Get-ChildItem vecchio
+          Get-Content "$env:APPDATA/MareaArcana/logs/gioco.log" | Select-Object -Last 15
+          $h = (Get-FileHash vecchio/MareaArcana.exe -Algorithm SHA256).Hash.ToLower()
+          Write-Output "Atteso $($m.exe.sha256)   Trovato $h"
+          $r = Get-Content $f -Raw | ConvertFrom-Json
+          if ($h -ne $m.exe.sha256 -or $r.versione -ne $m.versione) { exit 1 }

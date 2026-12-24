@@ -65,9 +65,13 @@ func _nuovo_exe(m: Dictionary, st: Dictionary) -> void:
 	if not await _scarica(e, nuovo, "Arriva la versione %s" % m.versione): DirAccess.remove_absolute(nuovo); return
 	st["exe_provato"] = e.sha256; _salva(st)
 	if OS.get_name() != "Windows": OS.execute("chmod", ["+x", nuovo])
-	if DirAccess.rename_absolute(exe, exe + ".old") != OK: DirAccess.remove_absolute(nuovo); return
+	var fatto := false
+	for i in 20: # l'antivirus puo' tenere il file per qualche istante
+		if DirAccess.rename_absolute(exe, exe + ".old") == OK: fatto = true; break
+		await get_tree().create_timer(0.3).timeout
+	if not fatto: DirAccess.remove_absolute(nuovo); st["exe_provato"] = ""; _salva(st); return
 	if DirAccess.rename_absolute(nuovo, exe) != OK: DirAccess.rename_absolute(exe + ".old", exe); return
-	_dici("Pronto. Riparto…"); await get_tree().create_timer(0.6).timeout; OS.create_process(exe, OS.get_cmdline_args()); get_tree().quit(); await get_tree().create_timer(60.0).timeout
+	_dici("Pronto. Riparto…"); await get_tree().create_timer(0.6).timeout; OS.create_process(exe, (["--headless"] if DisplayServer.get_name() == "headless" else []) + ["--"] + Array(OS.get_cmdline_user_args())); get_tree().quit(); await get_tree().create_timer(60.0).timeout
 
 func _applica() -> void:
 	var st := _json(STATO); var v := _json("res://versione.json")
