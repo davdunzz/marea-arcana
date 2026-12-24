@@ -68,7 +68,7 @@ func _process(dt: float) -> void:
 		if _prox <= 0.0:
 			_prox = randf_range(5.0, 15.0); fulmine()
 	luce.light_color = cs.lerp(Color(0.8, 0.88, 1.0), clampf(lampo, 0, 1)); luce.light_energy = e + lampo * 2.2
-	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.45, interno) + lampo * 0.8; env.ambient_light_color = Color.WHITE.lerp(Color(1.0, 0.74, 0.48), interno); env.ambient_light_sky_contribution = 1.0 - interno * 0.75; env.background_energy_multiplier = 1.0 + lampo * 0.6
+	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8; env.ambient_light_color = Color.WHITE.lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = 1.0 - interno * 0.75; env.background_energy_multiplier = 1.0 + lampo * 0.6
 	_agg -= dt
 	if _agg <= 0.0:
 		_agg = 0.12
