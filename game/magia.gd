@@ -131,9 +131,9 @@ func onda(p: Vector3, c: Color, r: float) -> void:
 func _dardo(tipo: String, v: float, danno: float, da := Vector3.INF, verso := Vector3.INF, mio := true) -> void:
 	var c: Color = colore(tipo) if mio else Color(0.55, 0.22, 1.0); var n := Node3D.new(); add_child(n); var o: Vector3 = G.pg.punta() if da == Vector3.INF else da; n.global_position = o
 	var d: Vector3 = (mira(120.0).pos - o).normalized() if verso == Vector3.INF else verso
-	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(0, 3.4, "", c.lightened(0.25)), 1.3 if tipo == "ignis" else 0.95); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q); var mt: ShaderMaterial = q.mesh.material
-	if tipo == "ignis": Fx.emetti(n, {"n": 22, "vita": 0.42, "m": Fx.mat(4, 1.5, "fire.webp"), "dim": 0.85, "vel": 0.3, "forma": 0.12, "col": [Color(1, 0.85, 0.5, 0.9), Color(1, 0.4, 0.1, 0.8), Color(0.5, 0.1, 0.03, 0)], "scala": [0.7, 1.0, 0.4], "anim": true})
-	Fx.emetti(n, {"n": 26, "vita": 0.6, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.4, "vel2": 1.3, "forma": 0.1, "grav": Vector3(0, -1.5, 0), "col": [Color.WHITE, c, Color(c, 0)], "scala": [1.0, 0.7, 0.0]})
+	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(0, 2.3 if tipo != "gelum" else 3.2, "", c if tipo != "ignis" else Color(1.0, 0.36, 0.07)), 1.3 if tipo in ["ignis", "gelum"] else 0.95); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q); var mt: ShaderMaterial = q.mesh.material
+	if tipo == "ignis": Fx.emetti(n, {"n": 22, "vita": 0.42, "m": Fx.mat(4, 1.5, "fire.webp"), "dim": 0.85, "vel": 0.3, "forma": 0.12, "col": [Color(1, 0.50, 0.16, 0.75), Color(1, 0.24, 0.05, 0.6), Color(0.5, 0.07, 0.02, 0)], "scala": [0.7, 1.0, 0.4], "anim": true})
+	Fx.emetti(n, {"n": 26, "vita": 0.6, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.4, "vel2": 1.3, "forma": 0.1, "grav": Vector3(0, -1.5, 0), "col": [c.lightened(0.45), c, Color(c, 0)], "scala": [1.0, 0.7, 0.0]})
 	if tipo == "gelum": var k := Mats.scena("oggetti/cristallo2"); n.add_child(k); k.scale = Vector3(0.35, 0.45, 0.35); k.rotation_degrees.x = 90
 	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.2; l.omni_range = 7.0; n.add_child(l); if absf(d.y) < 0.99: n.look_at(o + d)
 	colpi.append({"nodo": n, "v": d * v, "vita": 4.0, "tipo": tipo, "mio": mio, "danno": danno, "mat": mt})
@@ -167,7 +167,7 @@ func _impatto(c: Dictionary, p: Vector3, nor: Vector3) -> void:
 	match c.tipo:
 		"ignis":
 			G.suono.qui("s_scoppio", p, 2, 1.0, 12); Fx.scoppio(self, p, Color(1.0, 0.5, 0.15), 1.1); G.pg.scossa = maxf(G.pg.scossa, clampf(0.5 - p.distance_to(G.pg.global_position) * 0.02, 0, 0.4))
-			Fx.emetti(self, {"pos": p + nor * 0.4, "una": true, "n": 5, "vita": 0.75, "m": Fx.mat(4, 1.7, "explosion.webp"), "dim": 2.8, "vel": 0.6, "forma": 0.4, "col": [Color(1, 0.9, 0.7, 1), Color(1, 0.6, 0.3, 0.9), Color(1, 0.4, 0.2, 0)], "anim": true, "scala": [0.8, 1.2, 1.4]})
+			Fx.emetti(self, {"pos": p + nor * 0.4, "una": true, "n": 5, "vita": 0.75, "m": Fx.mat(4, 1.7, "explosion.webp"), "dim": 2.8, "vel": 0.6, "forma": 0.4, "col": [Color(1, 0.58, 0.24, 0.9), Color(1, 0.36, 0.11, 0.8), Color(0.9, 0.22, 0.06, 0)], "anim": true, "scala": [0.8, 1.2, 1.4]})
 			Fx.emetti(self, {"pos": p + nor * 0.4, "una": true, "n": 9, "vita": 2.2, "m": Fx.mat_fumo(), "dim": 1.7, "vel": 0.6, "vel2": 1.6, "grav": Vector3(0, 0.6, 0), "col": [Color(0.14, 0.13, 0.13, 0), Color(0.2, 0.19, 0.18, 0.4), Color(0.3, 0.3, 0.3, 0)], "scala": [0.5, 1.2, 1.9], "anim": true, "damp": 0.8})
 			if c.mio: G.nemici.area(p, 2.8, c.danno * 0.6, "ignis"); _tocca("ignis", p, 1.2)
 		"gelum":
@@ -218,7 +218,7 @@ func _tieni(dt: float) -> void:
 	for f in 3:
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in 25:
-			var k := i / 24.0; var p := a.lerp(b, k) + Vector3(sin(k * 9.0 + t * 7.0 + f * 2.1), cos(k * 8.0 - t * 6.0 + f), sin(k * 7.0 + t * 5.0)) * 0.13 * sin(k * PI); var w := lerpf(0.008, 0.035, k); var cc := Color(col.r * 1.6, col.g * 1.6, col.b * 1.6, 0.55)
+			var k := i / 24.0; var p := a.lerp(b, k) + Vector3(sin(k * 9.0 + t * 7.0 + f * 2.1), cos(k * 8.0 - t * 6.0 + f), sin(k * 7.0 + t * 5.0)) * 0.13 * sin(k * PI); var w := lerpf(0.008, 0.035, k); var cc := Color(col.r * 1.1, col.g * 0.9, col.b * 1.25, 0.6)
 			_im.surface_set_color(cc); _im.surface_add_vertex(p + lato * w); _im.surface_set_color(cc); _im.surface_add_vertex(p - lato * w)
 		_im.surface_end()
 
@@ -271,7 +271,7 @@ func _fili(a: Vector3, b: Vector3, c: Color) -> void:
 func fai_scutum() -> void:
 	G.suono.fai("s_scutum", -4); t_scudo = 5.0
 	if scudo == null:
-		scudo = MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 1.7; m.height = 3.4; m.radial_segments = 40; m.rings = 20; var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("tipo", 1); t.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); m.material = t; scudo.mesh = m; scudo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; scudo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(scudo)
+		scudo = MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 1.7; m.height = 3.4; m.radial_segments = 40; m.rings = 20; var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("tipo", 1); t.set_shader_parameter("sfuma", 0.12); t.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); m.material = t; scudo.mesh = m; scudo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; scudo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(scudo)
 	scudo.visible = true; (scudo.mesh as SphereMesh).material.set_shader_parameter("colore", colore("scutum")); G.nemici.spinta(G.pg.global_position + Vector3.UP, Vector3.ZERO, 4.5, -2.0, 10.0, 6.0, "scutum"); _tocca("scutum", G.pg.global_position, 6.0)
 
 func _scudo(dt: float) -> void:

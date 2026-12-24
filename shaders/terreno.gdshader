@@ -43,7 +43,7 @@ void strato(int i,float w,vec2 uv,vec2 dx,vec2 dy,inout vec4 A,inout vec3 N,inou
 void fragment(){
 	vec2 p=wp.xz;vec2 mu=(p+meta)/(2.*meta);
 	vec4 ct=texture(controllo,mu),bio=texture(bioma,mu);float cp=texture(campi,mu).r;
-	vec3 gn=norm_at(p,max(cella,dcam*.004));float sl=1.-gn.y;
+	vec3 gn=norm_at(p,max(cella,dcam*.009));float sl=1.-gn.y;
 	float n1=vn(p*.11),n2=vn(p*.9+3.),nb=fbm2(p*.035);
 	// pesi
 	float roccia=smoothstep(.17,.31,sl+(n1-.5)*.10+(n2-.5)*.04);

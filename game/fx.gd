@@ -79,8 +79,8 @@ static func vortice(padre: Node3D, c: Color, r := 6.0) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = q; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; padre.add_child(i); return i
 
 static func scoppio(padre: Node, pos: Vector3, c: Color, s := 1.0) -> void:
-	emetti(padre, {"pos": pos, "una": true, "n": 40, "vita": 0.8, "m": mat(3, 3.5), "dim": 0.14 * s, "vel": 2.5 * s, "vel2": 6.5 * s, "damp": 5.0, "col": [Color(1, 1, 1, 1), c, Color(c.r, c.g, c.b, 0)], "scala": [1.0, 0.7, 0.0]})
-	emetti(padre, {"pos": pos, "una": true, "n": 1, "vita": 0.45, "m": mat(1, 2.0), "dim": 3.4 * s, "vel": 0.0, "vel2": 0.01, "col": [c, Color(c.r, c.g, c.b, 0)], "scala": [0.1, 0.9, 1.3], "smin": 1.0, "smax": 1.0})
+	emetti(padre, {"pos": pos, "una": true, "n": 40, "vita": 0.8, "m": mat(3, 2.6), "dim": 0.14 * s, "vel": 2.5 * s, "vel2": 6.5 * s, "damp": 5.0, "col": [c.lightened(0.5), c, Color(c.r, c.g, c.b, 0)], "scala": [1.0, 0.7, 0.0]})
+	emetti(padre, {"pos": pos, "una": true, "n": 1, "vita": 0.45, "m": mat(1, 1.5), "dim": 3.4 * s, "vel": 0.0, "vel2": 0.01, "col": [c, Color(c.r, c.g, c.b, 0)], "scala": [0.1, 0.9, 1.3], "smin": 1.0, "smax": 1.0})
 	lampo_luce(padre, pos, c, 5.0 * s, 9.0 * s, 0.5)
 
 static func magia_aria(padre: Node3D, c: Color, r := 0.8, n := 22) -> GPUParticles3D:

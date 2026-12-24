@@ -48,6 +48,8 @@ jobs:
           python3 tools/prova.py script
       - name: Il bot gioca la storia
         run: python3 tools/prova.py storia
+      - name: Menu, salvataggi e migliaia di prove a caso
+        run: python3 tools/prova.py caso
       - name: Crea il gioco
         run: python3 tools/pubblica.py costruisci
       - uses: actions/upload-artifact@v4
@@ -78,6 +80,25 @@ jobs:
           $r = Get-Content "$d/prova.json" -Raw | ConvertFrom-Json
           $r | Format-List
           if (-not $r.ok) { exit 1 }
+      - name: Foto con DirectX 12 (senza scheda video, solo informativa)
+        continue-on-error: true
+        timeout-minutes: 9
+        shell: pwsh
+        run: |
+          $d = "$env:APPDATA/MareaArcana"
+          Remove-Item "$d/prova.json"
+          Set-Content "$d/opzioni.json" '{"qualita":0,"schermo":0,"scala":0.6}'
+          $p = Start-Process -FilePath prova/MareaArcana.exe -ArgumentList '--rendering-driver','d3d12','--resolution','960x540','--','prova-avvio','niente-aggiornamenti' -PassThru
+          if (-not $p.WaitForExit(480000)) { $p.Kill(); Write-Output 'Tempo scaduto' }
+          Get-Content "$d/logs/gioco.log" | Select-Object -Last 60
+          Remove-Item "$d/opzioni.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foto-windows
+          path: ~/AppData/Roaming/MareaArcana/prova*
+          if-no-files-found: ignore
+          retention-days: 7
   pubblica:
     name: Pubblica la versione
     needs: [costruisci, windows]
@@ -92,3 +113,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NOTA: ${{ github.event.head_commit.message }}
         run: python3 tools/pubblica.py rilascia
+  aggiornamento:
+    name: Prova dell'aggiornamento automatico
+    needs: pubblica
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Scarica il gioco come farebbe un amico e aprilo
+        shell: pwsh
+        run: |
+          $u = "https://github.com/${{ github.repository }}/releases/latest/download"
+          New-Item -ItemType Directory gioco | Out-Null
+          Invoke-WebRequest "$u/MareaArcana.exe" -OutFile gioco/MareaArcana.exe
+          $m = Invoke-RestMethod "$u/manifest.json"
+          $p = Start-Process -FilePath gioco/MareaArcana.exe -ArgumentList '--headless','--','prova-avvio' -PassThru
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Output 'Tempo scaduto' }
+          $r = Get-Content "$env:APPDATA/MareaArcana/prova.json" -Raw | ConvertFrom-Json
+          Write-Output "Pubblicata: $($m.versione)   In gioco: $($r.versione)"
+          if ($r.versione -ne $m.versione -or -not $r.ok) { exit 1 }

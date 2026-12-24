@@ -59,7 +59,7 @@ func _lontani() -> void:
 				var i := _mm(q, int(tab[s].o) + int(v[2]), int(v[3]), Vector2(d1, 99999), false); i.extra_cull_margin = 12.0; i.set_meta("sagoma", true)
 	for s in ["scogliaA", "scogliaB", "scogliaC"]:
 		if tab.has(s):
-			for v in tab[s].l: _mm(Mats.maglia(SPECIE[s][0]), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(0, 99999))
+			for v in tab[s].l: _mm(Mats.maglia(SPECIE[s][0]), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(0, 480))
 
 func _crea(k: Vector2i) -> void:
 	var r := []

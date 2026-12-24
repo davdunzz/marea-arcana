@@ -95,7 +95,7 @@ func _prossima() -> void:
 		return
 	var r = dial.righe[dial.k]
 	if r is Dictionary:
-		dial.scelta = true; lab_cont.visible = false; var i := 1
+		dial.scelta = true; lab_cont.visible = false; lab_dice.visible_characters = -1; var i := 1
 		for s in r.scelte: var b := _bott("%d.  %s" % [i, s[0]], _scegli.bind(i - 1), 24); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; box_scelte.add_child(b); i += 1
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; return
 	var chi: String = dial.npc.nome if dial.npc else ""; var t: String

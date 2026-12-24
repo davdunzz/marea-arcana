@@ -230,7 +230,7 @@ func _in_scopa(dt: float) -> void:
 func sali_scopa() -> void:
 	if modo == "barca" or modo == "scopa": return
 	smonta()
-	modo = "scopa"; v_scopa = velocity + Vector3.UP * 5.0; scopa = Mats.scena("oggetti/scopa"); cam.add_child(scopa); scopa.position = Vector3(0, -0.62, -0.25); scopa.scale = Vector3.ONE * 0.9; Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18); G.suono.fai("s_volatus", -3); G.ui.suggerisci("W per volare dove guardi · Spazio sali · C scendi · Shift più veloce", 7.0)
+	modo = "scopa"; v_scopa = velocity + Vector3.UP * 5.0; scopa = Mats.scena("oggetti/scopa"); cam.add_child(scopa); scopa.position = Vector3(0, -0.50, -0.35); scopa.scale = Vector3(1.7, 1.7, 1.0); scopa.rotation_degrees.x = 9.0; Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18); G.suono.fai("s_volatus", -3); G.ui.suggerisci("W per volare dove guardi · Spazio sali · C scendi · Shift più veloce", 7.0)
 
 func scendi_scopa() -> void:
 	if modo != "scopa": return

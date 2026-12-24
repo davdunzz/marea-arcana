@@ -96,11 +96,17 @@ func _menu_iniziale() -> void:
 func _prova_avvio() -> void:
 	## usata dalla pubblicazione automatica: il gioco esportato parte davvero, su entrambe le mappe?
 	var r := {"versione": versione(), "scheda": RenderingServer.get_video_adapter_name(), "motore": RenderingServer.get_current_rendering_driver_name()}; print("PROVA versione ", r.versione)
+	if DisplayServer.get_name() != "headless": await _foto_prova("menu")
 	G.opz["_prova_salva"] = true; G.prova = true; G.ui.auto_avanza = true; nuova(); var t := Time.get_ticks_msec()
 	while (not in_gioco or G.pg.fermo) and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
 	r["isola"] = in_gioco; G.pg.auto_mov = Vector2(0, -1); var p: Vector3 = G.pg.global_position; await get_tree().create_timer(3.0).timeout; r["cammina"] = G.pg.global_position.distance_to(p) > 2.0; G.pg.auto_mov = Vector2.ZERO
 	storia_a("approdo"); await viaggia("brumaria", []); r["brumaria"] = in_gioco and G.mondo.nome == "brumaria"; await get_tree().create_timer(3.0).timeout; r["fps"] = Engine.get_frames_per_second(); r["naviga"] = G.barca.pronta and G.pg.modo == "barca"
+	if DisplayServer.get_name() != "headless": await _foto_prova("brumaria")
 	var ok: bool = r.isola and r.cammina and r.brumaria and r.naviga; r["ok"] = ok; var f := FileAccess.open("user://prova.json", FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); print("PROVA ", JSON.stringify(r)); get_tree().quit(0 if ok else 3)
+
+func _foto_prova(n: String) -> void:
+	for i in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("user://prova_%s.jpg" % n, 0.9)
 
 func storia_a(t: String) -> void: G.dati.tappa = t
 
