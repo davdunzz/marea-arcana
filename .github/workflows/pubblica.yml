@@ -73,13 +73,21 @@ jobs:
         run: |
           New-Item -ItemType Directory prova | Out-Null
           Copy-Item dist/MareaArcana.exe prova/
+          $m = Get-Content dist/manifest.json -Raw | ConvertFrom-Json
+          if (Test-Path dist/patch.pck) {
+            # come se il gioco avesse appena scaricato l'aggiornamento
+            $a = "$env:APPDATA/MareaArcana/aggiornamenti"
+            New-Item -ItemType Directory $a -Force | Out-Null
+            Copy-Item dist/patch.pck $a/
+            @{ base = $m.base; build = $m.build; versione = $m.versione; sha256 = $m.patch.sha256; exe_provato = '' } | ConvertTo-Json | Set-Content "$a/stato.json"
+          }
           $p = Start-Process -FilePath prova/MareaArcana.exe -ArgumentList '--headless','--','prova-avvio','niente-aggiornamenti' -PassThru
           if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Output 'Tempo scaduto' }
           $d = "$env:APPDATA/MareaArcana"
           Get-Content "$d/logs/gioco.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
           $r = Get-Content "$d/prova.json" -Raw | ConvertFrom-Json
           $r | Format-List
-          if (-not $r.ok) { exit 1 }
+          if (-not $r.ok -or $r.versione -ne $m.versione) { exit 1 }
       - name: Foto con DirectX 12 (senza scheda video, solo informativa)
         continue-on-error: true
         timeout-minutes: 9

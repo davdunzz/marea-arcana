@@ -22,9 +22,17 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	if s != 1.0: n.scale = Vector3.ONE * s
 	if vis <= 0.0: vis = 95.0 if p.begins_with("oggetti/") else 2200.0
 	for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = vis; m.visibility_range_end_margin = 6.0
+	if p.begins_with("alberi/") and p != "alberi/madre": _due_modelli(n, vis)
 	add_child(n)
 	if nome != "": nodi[nome] = n
 	return n
+
+func _due_modelli(n: Node3D, vis: float) -> void:
+	## da vicino l'albero intero, da lontano quello semplice; l'ombra la fa sempre il semplice
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		if String(m.name).ends_with("_0"): m.visibility_range_end = 38.0; m.visibility_range_end_margin = 2.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif String(m.name).ends_with("_1"):
+			var o: MeshInstance3D = m.duplicate(); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.visibility_range_end = 38.0; m.get_parent().add_child(o); m.visibility_range_begin = 38.0; m.visibility_range_begin_margin = 2.0
 
 func casa(p: String, x: float, z: float, ry: float, nome := "") -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9

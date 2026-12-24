@@ -66,9 +66,9 @@ func salva_opzioni() -> void: var f := FileAccess.open(OPZ, FileAccess.WRITE); i
 func applica_opzioni(k: String) -> void:
 	var q := int(G.opz.qualita); var vp := get_viewport()
 	if k in ["*", "qualita", "scala"]:
-		G.cielo.qualita(q); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [3.0, 1.8, 1.0, 0.7][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
+		G.cielo.qualita(q); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
 		if G.flora:
-			G.flora.d0 = [22.0, 32.0, 44.0, 70.0][q]; G.flora.d1 = [80.0, 115.0, 155.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.scala_dist = [0.6, 0.8, 1.0, 1.4][q]; G.flora.qualita_erba = [0.35, 0.65, 1.0, 1.35][q]
+			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.35][q]
 			if k == "qualita" and in_gioco: G.flora.rifai()
 		if G.mondo: G.mondo.fattore = [2.6, 3.0, 3.0, 3.6][q]; G.mondo.mat.set_shader_parameter("lod_base", G.mondo.foglia * G.mondo.fattore); G.mondo.ultimo = Vector3(1e9, 0, 0)
 	if k in ["*", "schermo"] and not G.prova: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if int(G.opz.schermo) == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
