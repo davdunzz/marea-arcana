@@ -1,0 +1,6 @@
+build/
+.godot/
+dist/
+*.tmp
+tools/__pycache__/
+boot/base.json

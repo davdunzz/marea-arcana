@@ -1,0 +1,94 @@
+; Marea Arcana — progetto Godot 4.7
+config_version=5
+
+[application]
+
+config/name="Marea Arcana"
+config/description="Gioco 3D open world in prima persona: mare, isole e magia"
+config/version="1.0.0"
+run/main_scene="res://boot/boot.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="MareaArcana"
+boot_splash/bg_color=Color(0.02, 0.045, 0.075, 1)
+boot_splash/show_image=false
+config/icon="res://icons/icona.png"
+config/windows_native_icon="res://icons/icona.ico"
+
+[debug]
+
+gdscript/warnings/untyped_declaration=0
+file_logging/enable_file_logging=true
+file_logging/log_path="user://logs/gioco.log"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/mode=0
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+common/physics_interpolation=true
+common/max_physics_steps_per_frame=6
+3d/default_gravity=18.0
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+rendering_device/driver.windows="vulkan"
+rendering_device/fallback_to_d3d12=true
+rendering_device/fallback_to_opengl3=true
+textures/vram_compression/import_s3tc_bptc=true
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/positional_shadow/atlas_size=2048
+anti_aliasing/quality/screen_space_aa=2
+environment/volumetric_fog/volume_size=80
+environment/volumetric_fog/volume_depth=64
+occlusion_culling/use_occlusion_culling=false
+limits/opengl/max_renderable_elements=262144
+
+[shader_globals]
+
+vento={
+"type": "vec4",
+"value": Vector4(0.8, 0.6, 1, 0)
+}
+occhio={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+giocatore={
+"type": "vec3",
+"value": Vector3(0, -1000, 0)
+}
+notte={
+"type": "float",
+"value": 0.0
+}
+bagnato={
+"type": "float",
+"value": 0.0
+}
+onde={
+"type": "float",
+"value": 1.0
+}
+orologio={
+"type": "float",
+"value": 0.0
+}
+sole={
+"type": "vec3",
+"value": Vector3(0.4, 0.7, 0.3)
+}
+colore_sole={
+"type": "color",
+"value": Color(1, 0.95, 0.85, 1)
+}

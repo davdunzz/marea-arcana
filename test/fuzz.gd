@@ -1,0 +1,112 @@
+extends Node
+## Migliaia di prove casuali: input a caso in punti a caso, su entrambe le mappe.  -- mappa=isola prove=500 seme=1
+const G = preload("res://game/g.gd")
+const Testi = preload("res://game/testi.gd")
+var opz := {"mappa": "brumaria", "prove": "400", "seme": "1"}
+var g: Node
+var err := {}
+var fatte := 0
+func male(s: String) -> void:
+	err[s.get_slice("|", 0)] = int(err.get(s.get_slice("|", 0), 0)) + 1
+	if err[s.get_slice("|", 0)] <= 4: print("PROBLEMA ", s)
+func fr(n: int) -> void:
+	for i in n: await get_tree().physics_frame
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
+	seed(int(opz.seme)); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; statici()
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % opz.mappa)); var v: Array = d.luoghi["tobia" if opz.mappa == "isola" else "portolume"]
+	G.dati = {"tappa": "ritorno" if opz.mappa == "isola" else "libero", "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [v[0] + 5, v[2] + 1, v[1] + 9], "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Prova", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true}
+	await g._carica_mappa(opz.mappa); g._entra()
+	while not g.in_gioco or G.pg.fermo: await fr(1)
+	G.barca.appari(_mare(), 0.0)
+	for k in int(opz.prove): await prova(k)
+	print("FUZZ %s: %d prove, %d problemi %s" % [opz.mappa, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
+
+func statici() -> void:
+	## ogni suono, modello e testo citato negli script esiste davvero
+	var re := RegEx.new(); re.compile("\"(s_[a-z0-9_]+|m_[a-z_]+|a_[a-z]+|(?:oggetti|creature|personaggi|edifici|natura|alberi|castello)/[A-Za-z0-9_]+)\"(?! *[+%])")
+	for f in DirAccess.get_files_at("res://game"):
+		if not f.ends_with(".gd"): continue
+		for m in re.search_all(FileAccess.get_file_as_string("res://game/" + f)):
+			var n := m.get_string(1); fatte += 1
+			if n.contains("/"):
+				if not ResourceLoader.exists("res://assets/models/" + n + ".glb"): male("modello mancante|" + n + " in " + f)
+			elif not ResourceLoader.exists("res://assets/audio/" + n + ".ogg") and not ResourceLoader.exists("res://assets/audio/" + n + ".wav") and not ResourceLoader.exists("res://assets/audio/" + n + ".mp3"): male("suono mancante|" + n + " in " + f)
+	for t in G.storia.tappe:
+		fatte += 1
+		if not G.storia.has_method("t_" + t[0]): male("tappa senza funzione|" + t[0])
+
+func _terra() -> Vector3:
+	var m: float = G.mondo.meta * 0.9
+	for i in 4000: var p := Vector3(randf_range(-m, m), 0, randf_range(-m, m)); p.y = G.alt(p.x, p.z); if p.y > 0.6 and G.mondo.normale(p.x, p.z).y > 0.6: return p
+	return G.luoghi.P.portolume
+func _mare() -> Vector3:
+	var m: float = G.mondo.meta * 0.9
+	for i in 4000: var p := Vector3(randf_range(-m, m), 0, randf_range(-m, m)); if G.alt(p.x, p.z) < -4.0: return p
+	return Vector3.ZERO
+
+func _controlla(che: String) -> void:
+	fatte += 1; var p: Vector3 = G.pg.global_position
+	if not p.is_finite(): male("posizione non valida|" + che); G.pg.teletrasporta(_terra(), 0.0); return
+	if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s terreno %.2f" % [che, p, G.alt(p.x, p.z)])
+	if G.pg.modo == "acqua" and p.y < -4.0: male("affonda|%s %s" % [che, p])
+	if G.pg.velocity.length() > 70.0: male("velocita' folle|%s %s" % [che, G.pg.velocity])
+	if not G.pg.cam.global_transform.is_finite(): male("camera non valida|" + che)
+	var b: Vector3 = G.barca.global_position
+	if not b.is_finite() or absf(b.y) > 6.0: male("barca a quota strana|%s %s" % [che, b])
+	if G.alt(b.x, b.z) > 0.3: male("barca a terra|%s %s fondale %.2f" % [che, b, G.alt(b.x, b.z)])
+	if G.barca.global_basis.y.dot(Vector3.UP) < 0.6: male("barca rovesciata|" + che)
+	if G.pg.vita < 0.0 and not G.pg.fermo: male("vita negativa|" + che)
+	if G.magia.colpi.size() > 60: male("proiettili che si accumulano|%d" % G.magia.colpi.size())
+	if G.nemici.vivi.size() > 25: male("nemici che si accumulano|%d" % G.nemici.vivi.size())
+
+func _calma() -> void:
+	var t := 0
+	while (G.pg.fermo or not g.in_gioco or not G.ui.dial.is_empty() or G.ui.schermo != null) and t < 1500:
+		t += 1
+		if G.ui.schermo != null: G.ui.chiudi()
+		await fr(1)
+	if t >= 1500: male("bloccato|fermo=%s dial=%s schermo=%s" % [G.pg.fermo, G.ui.dial.size(), G.ui.nome_schermo]); G.pg.fermo = false
+
+func prova(k: int) -> void:
+	await _calma(); var tipo: String = ["piedi", "piedi", "piedi", "luogo", "luogo", "barca", "scopa", "cavallo", "acqua", "menu"][randi() % 10]
+	if opz.mappa == "isola" and tipo in ["cavallo"]: tipo = "piedi"
+	if G.pg.modo == "scopa": G.pg.scendi_scopa()
+	G.pg.smonta(); G.pg.modo = "piedi"; G.pg.vita = G.pg.vita_max; var che := "prova %d %s" % [k, tipo]
+	match tipo:
+		"piedi", "scopa", "cavallo": g._posa(_terra() + Vector3(0, 0.3, 0), randf() * TAU)
+		"luogo": var P: Array = G.luoghi.P.values(); var p: Vector3 = P[randi() % P.size()] + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)); p.y = maxf(G.alt(p.x, p.z), 0.0) + 0.5; g._posa(p, randf() * TAU)
+		"acqua": g._posa(_mare(), randf() * TAU)
+		"barca": var p := _mare(); g._posa(p + Vector3.UP, 0.0); G.barca.appari(p, randf() * TAU); G.barca.sali()
+		"menu":
+			for z in 6:
+				var w: int = randi() % 7
+				match w:
+					0: G.ui.mostra_mappa()
+					1: G.ui.mostra_diario()
+					2: G.ui.menu_pausa()
+					3: G.ui.opzioni("pausa")
+					4: G.ui.comandi("pausa")
+					5: g.negozio("merc"); await fr(2); for b in G.ui.schermo.find_children("*", "Button", true, false): if not b.disabled and randf() < 0.3: b.pressed.emit(); break
+					6: g.negozio("emp")
+				await fr(4)
+				if G.ui.nome_schermo == "mappa" and randf() < 0.5 and not g.guide.is_empty(): G.dati.guide = [g.guide[randi() % g.guide.size()].id]; G.ui.chiudi(); await g.salta_a(g.guide.filter(func(q): return q.id == G.dati.guide[0])[0])
+				if G.ui.schermo: G.ui.chiudi()
+			_controlla(che); return
+	await fr(3)
+	if tipo == "scopa": G.pg.sali_scopa()
+	if tipo == "cavallo": G.pg.monta()
+	for s in randi_range(4, 9):
+		G.pg.auto_mov = Vector2(randf_range(-1, 1), randf_range(-1, 0.4)).normalized(); G.pg.auto_corri = randf() < 0.6; G.pg.yaw += randf_range(-1.2, 1.2); G.pg.pitch = randf_range(-1.0, 0.8)
+		if randf() < 0.4: G.pg.auto_salta = true
+		if randf() < 0.65: G.pg.mana = 100; G.magia.attesa = 0.0; G.magia.scegli(G.magia.ORDINE[randi() % (8 if tipo != "scopa" else 9)]); G.magia.auto_tieni = randf() < 0.5; G.magia.premi()
+		if randf() < 0.15: G.nemici.crea(["silente", "lupo", "ragno", "signore"][randi() % 4], G.pg.global_position + Vector3(randf_range(-9, 9), 1, randf_range(-9, 9)))
+		if randf() < 0.3: g._cerca(); if not g.vicino.is_empty(): g.usa()
+		await fr(randi_range(15, 60)); _controlla(che)
+		if randf() < 0.3: G.magia.rilascia()
+		if G.pg.fermo: await _calma()
+	G.pg.auto_mov = Vector2.ZERO
+	if tipo == "barca" and G.pg.modo == "barca": G.barca.scendi(); await fr(20); _controlla(che + " scendi")
+	if randf() < 0.05: G.opz["_prova_salva"] = true; g.salva(); var l: Dictionary = g._leggi(); if l.get("tappa", "") != G.dati.tappa: male("salvataggio diverso|")
+	G.nemici.svuota()

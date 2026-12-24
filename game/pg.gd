@@ -1,0 +1,257 @@
+extends CharacterBody3D
+## Il giocatore: movimento, nuoto, barca, scopa, camera e braccia.
+const G = preload("res://game/g.gd")
+const Mats = preload("res://game/mats.gd")
+const Fx = preload("res://game/fx.gd")
+const VEL := 4.6
+const CORSA := 8.6
+const SALTO := 6.9
+const OCCHI := 1.62
+var cam: Camera3D
+var forma: CollisionShape3D
+var yaw := 0.0
+var pitch := 0.0
+var vita := 100.0
+var vita_max := 100.0
+var mana := 100.0
+var mana_max := 100.0
+var modo := "piedi"                # piedi, acqua, barca, scopa
+var fermo := false                 # bloccato da dialoghi e scene
+var _dolore := 0.0
+var _coyote := 0.0
+var _salto_buf := 0.0
+var _passi := 0.0
+var _bob := 0.0
+var _cam_y := 0.0
+var _vel_y_prima := 0.0
+var braccia: Node3D
+var anim: AnimationPlayer
+var mano: Node3D
+var bacc: Node3D
+var _br_osc := Vector2.ZERO
+var _lancio := 0.0
+var _abbassa := 0.0
+var sicuro := Vector3.ZERO
+var _t_sic := 0.0
+var scopa: Node3D
+var v_scopa := Vector3.ZERO
+var vento_volo := 0.0
+var vicino_magia := 0.0
+var scossa := 0.0
+var _aria := 0.0
+var planata := false
+var _fuori := 0.0
+var auto_mov := Vector2.ZERO       # usato dai test automatici
+var auto_corri := false
+var auto_salta := false
+var _sciacquo := 0.0
+var sella := false                  # in groppa a Nuvola
+var cavallo: Node3D
+var _cav_an: AnimationPlayer
+var _cav_n := ""
+var _cav_yaw := 0.0
+var _cav_inc := 0.0
+var _alto := 0.0
+var _fov := 72.0
+
+func _ready() -> void:
+	collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(50); floor_snap_length = 0.45; safe_margin = 0.02; floor_stop_on_slope = true
+	forma = CollisionShape3D.new(); var c := CapsuleShape3D.new(); c.radius = 0.34; c.height = 1.78; forma.shape = c; forma.position.y = 0.89; add_child(forma)
+	cam = Camera3D.new(); cam.top_level = true; cam.fov = 72; cam.near = 0.05; cam.far = 9000; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam)
+	_braccia()
+
+func _braccia() -> void:
+	braccia = Mats.scena("personaggi/braccia"); cam.add_child(braccia); braccia.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for m in braccia.find_children("*", "GeometryInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 4.0
+	anim = AnimationPlayer.new(); braccia.add_child(anim); anim.add_animation_library("", libreria()); anim.play("torcia"); anim.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var sk: Skeleton3D = braccia.find_children("*", "Skeleton3D", true, false)[0]; var b := BoneAttachment3D.new(); b.bone_name = "hand_l"; sk.add_child(b); mano = b
+	bacchetta(int(G.dati.get("bacchetta", 0)))
+
+static var _lib: AnimationLibrary
+static func libreria() -> AnimationLibrary:
+	if _lib == null:
+		var s: Node = (load("res://assets/models/personaggi/anim.glb") as PackedScene).instantiate(); _lib = (s.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library(""); s.free()
+		for a in _lib.get_animation_list(): _lib.get_animation(a).loop_mode = Animation.LOOP_NONE if a in ["muore", "colpito", "interagisce", "prende", "inc_entra", "inc_lancia", "inc_esce", "attacca"] else Animation.LOOP_LINEAR
+	return _lib
+
+func bacchetta(n: int) -> void:
+	if bacc: bacc.queue_free(); bacc = null
+	if n <= 0: return
+	bacc = Mats.scena("oggetti/bacchetta%d" % n); mano.add_child(bacc); bacc.position = Vector3(0.0, 0.088, 0.030); bacc.rotation_degrees = Vector3(0, 0, -72); bacc.scale = Vector3.ONE * 1.15
+	for m in bacc.find_children("*", "GeometryInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func punta() -> Vector3:
+	if bacc: return bacc.to_global(Vector3(0, 0.37, 0))
+	return cam.global_position + cam.global_basis * Vector3(0.16, -0.17, -0.55)
+
+func guarda() -> Vector3: return -cam.global_basis.z
+
+func gira(d: Vector2) -> void:
+	yaw -= d.x; pitch = clampf(pitch - d.y, -1.5, 1.5); _br_osc -= d * 0.5
+
+func lancia_anim() -> void: _lancio = 1.0
+
+func colpisci(d: float, da := Vector3.ZERO) -> void:
+	if fermo or vita <= 0.0: return
+	if G.magia and G.magia.scudo_attivo(): G.suono.fai("s_scutum", -8, 1.4); return
+	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))]; _dolore = 6.0; scossa = maxf(scossa, 0.35); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
+	if da != Vector3.ZERO: velocity += (global_position - da).normalized() * Vector3(4, 0, 4)
+	if vita <= 0.0: vita = 0.0; G.gioco.svieni()
+
+func teletrasporta(p: Vector3, y := INF) -> void:
+	global_position = p; velocity = Vector3.ZERO; sicuro = p
+	if y != INF: yaw = y; pitch = 0.0
+	reset_physics_interpolation(); _cam_y = p.y + OCCHI + (1.12 if sella else 0.0); _agg_cam(0.0, true)
+
+# ---------- Nuvola, la cavalla
+func monta() -> void:
+	if sella: smonta(); return
+	if not G.dati.get("cavallo", false) or modo != "piedi" or fermo or G.mondo.nome != "brumaria": return
+	if G.cielo.interno > 0.4: G.ui.suggerisci("Nuvola non entra: all'aperto, su", 3.0); return
+	cavallo = Mats.scena("creature/nuvola"); get_parent().add_child(cavallo); cavallo.scale = Vector3.ONE * 0.47; cavallo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _cav_an = cavallo.find_children("*", "AnimationPlayer", true, false)[0]; _cav_n = ""; _cav_yaw = yaw; sella = true
+	for q in ["Idle", "Walk", "Gallop"]: _cav_an.get_animation("AnimalArmature|" + q).loop_mode = Animation.LOOP_LINEAR
+	Fx.scoppio(get_parent(), global_position + Vector3.UP, Color(0.75, 0.88, 1.0), 1.6); G.suono.fai("s_stella", -6, 0.8); G.ui.suggerisci("Shift per galoppare · Spazio per saltare · F per smontare", 5.0)
+
+func smonta() -> void:
+	if not sella: return
+	sella = false
+	if is_instance_valid(cavallo): Fx.scoppio(get_parent(), cavallo.global_position + Vector3.UP, Color(0.75, 0.88, 1.0), 1.3); cavallo.queue_free()
+	cavallo = null
+
+func _agg_cavallo(p: Vector3, dt: float) -> void:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if v > 0.6: _cav_yaw = lerp_angle(_cav_yaw, atan2(-velocity.x, -velocity.z), 1.0 - exp(-dt * 7.0))
+	else: _cav_yaw = lerp_angle(_cav_yaw, yaw, 1.0 - exp(-dt * 2.0))
+	var f := Vector3(-sin(_cav_yaw), 0, -cos(_cav_yaw)); var t := 0.0
+	if absf(p.y - G.alt(p.x, p.z)) < 0.7: t = atan2(G.alt(p.x + f.x * 1.2, p.z + f.z * 1.2) - G.alt(p.x - f.x * 1.2, p.z - f.z * 1.2), 2.4)
+	if not is_on_floor() and _aria > 0.1: t = clampf(velocity.y * 0.04, -0.3, 0.3)
+	_cav_inc = G.segui(_cav_inc, clampf(t, -0.6, 0.6), 8, dt); cavallo.global_transform = Transform3D(Basis(Vector3.UP, _cav_yaw + PI) * Basis(Vector3.RIGHT, -_cav_inc) * Basis.from_scale(Vector3.ONE * 0.47), p + f * 0.42)
+	var n := "Gallop" if v > 7.0 else ("Walk" if v > 0.6 else "Idle")
+	if n != _cav_n: _cav_n = n; _cav_an.play("AnimalArmature|" + n, 0.25)
+	_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0)
+
+func input_mov() -> Vector2:
+	if fermo: return Vector2.ZERO
+	if auto_mov != Vector2.ZERO: return auto_mov
+	return Input.get_vector("sinistra", "destra", "avanti", "indietro")
+
+func _physics_process(dt: float) -> void:
+	if G.mondo == null or not G.gioco.in_gioco: return
+	_dolore = maxf(_dolore - dt, 0.0)
+	if vita > 0.0 and _dolore <= 0.0: vita = minf(vita + dt * 7.0, vita_max)
+	mana = minf(mana + dt * (9.0 if not G.magia.trattiene() else -4.0), mana_max)
+	match modo:
+		"barca": _in_barca(dt)
+		"scopa": _in_scopa(dt)
+		_: _a_piedi(dt)
+	if auto_salta: auto_salta = false
+	# rete di sicurezza: mai sotto il terreno, mai fuori mappa
+	var t: float = G.alt(global_position.x, global_position.z)
+	if global_position.y < t - 1.6 and modo != "barca" and t > -59.0: global_position.y = t + 0.15; velocity.y = 0.0
+	var lim: float = G.mondo.meta - 25.0
+	if absf(global_position.x) > lim or absf(global_position.z) > lim:
+		global_position.x = clampf(global_position.x, -lim, lim); global_position.z = clampf(global_position.z, -lim, lim)
+		_fuori -= dt
+		if _fuori <= 0.0: _fuori = 12.0; G.ui.diario("La nebbia, qui, non ha un dietro. Meglio tornare verso terra.")
+
+func _acqua() -> float: return G.mare.livello(global_position.x, global_position.z) if G.mondo.altezza(global_position.x, global_position.z) < 1.4 else -100.0
+
+func _a_piedi(dt: float) -> void:
+	var i := input_mov(); var b := Basis(Vector3.UP, yaw); var d := b * Vector3(i.x, 0, i.y); var correre := (Input.is_action_pressed("corri") and not fermo) or auto_corri
+	var li := _acqua(); var prof := li - global_position.y; var nuota := prof > 1.15
+	if nuota:
+		if sella: smonta()
+		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.emetti(get_parent(), {"pos": Vector3(global_position.x, li, global_position.z), "una": true, "n": 40, "vita": 0.9, "m": Fx.mat(0, 1.0), "dim": 0.16, "vel": 2.0, "vel2": 5.0, "dir": Vector3.UP, "spread": 50, "grav": Vector3(0, -11, 0), "col": [Color(0.8, 0.95, 1, 0.8), Color(0.8, 0.95, 1, 0)]})
+		var v := d * (4.6 if correre else 3.2); velocity.x = G.segui(velocity.x, v.x, 4, dt); velocity.z = G.segui(velocity.z, v.z, 4, dt); var su := (prof - 1.32) * 4.0
+		if Input.is_action_pressed("salta") and not fermo: su = maxf(su, 1.6)
+		velocity.y = G.segui(velocity.y, clampf(su, -2.5, 3.5), 5, dt); _sciacquo -= dt * d.length()
+		if _sciacquo <= 0.0 and d.length() > 0.2: _sciacquo = 0.85; G.suono.fai("s_bracciata", -10)
+		floor_snap_length = 0.0; move_and_slide(); floor_snap_length = 0.45; return
+	if modo == "acqua": modo = "piedi"
+	var a_terra := is_on_floor(); _coyote = 0.13 if a_terra else _coyote - dt; _salto_buf -= dt
+	if ((Input.is_action_just_pressed("salta") and not fermo) or auto_salta): _salto_buf = 0.14
+	var guado := clampf(prof / 1.1, 0.0, 1.0); var vm := ((19.0 if correre else 10.5) if sella else (CORSA if correre else VEL)) * lerpf(1.0, 0.45, guado) * (1.0 if G.dati.get("stivali", false) == false else 1.12)
+	var acc := (2.6 if sella else 11.0) if a_terra else (1.0 if sella else 3.2)
+	velocity.x = G.segui(velocity.x, d.x * vm, acc, dt); velocity.z = G.segui(velocity.z, d.z * vm, acc, dt)
+	if _salto_buf > 0.0 and _coyote > 0.0: velocity.y = SALTO * (1.32 if sella else 1.0); _salto_buf = 0.0; _coyote = 0.0; G.suono.fai("s_salto", -12); a_terra = false; floor_snap_length = 0.0
+	else: floor_snap_length = 0.45 if not sella else 0.9
+	planata = false
+	if not a_terra:
+		velocity.y = maxf(velocity.y - 18.0 * dt, -46.0)
+		if velocity.y < -2.6 and not sella and G.magia.conosce("ventus") and Input.is_action_pressed("salta") and not fermo: velocity.y = G.segui(velocity.y, -2.6, 9, dt); planata = true; var fd := b * Vector3(i.x, 0, i.y); velocity.x = G.segui(velocity.x, fd.x * 9.0, 1.4, dt); velocity.z = G.segui(velocity.z, fd.z * 9.0, 1.4, dt)
+		_aria += dt
+	else:
+		if _aria > 0.32:
+			G.suono.fai("s_atterra", clampf(-16 + absf(_vel_y_prima) * 0.7, -16, -2)); scossa = maxf(scossa, clampf(absf(_vel_y_prima) * 0.012, 0, 0.3))
+			if _vel_y_prima < (-19.0 if not sella else -24.0) and prof < 0.3: colpisci((absf(_vel_y_prima) - 17.0) * 5.0)
+		_aria = 0.0
+	_vel_y_prima = velocity.y
+	_gradino(dt, d)
+	move_and_slide()
+	var v2 := Vector2(velocity.x, velocity.z).length()
+	if a_terra and v2 > 0.6:
+		_passi += v2 * dt; _bob += v2 * dt * 1.35
+		if _passi > ((3.1 if correre else 2.4) if sella else (2.35 if correre else 1.75)): _passi = 0.0; G.suono.passo("acqua" if guado > 0.12 else superficie())
+	_t_sic -= dt
+	if a_terra and _t_sic <= 0.0 and guado < 0.1 and G.alt(global_position.x, global_position.z) > 0.8: _t_sic = 1.5; sicuro = global_position
+
+func _gradino(dt: float, d: Vector3) -> void:
+	## sale i gradini bassi senza saltare
+	if not is_on_floor() or d.length() < 0.1: return
+	var passo := d.normalized() * maxf(0.12, Vector2(velocity.x, velocity.z).length() * dt + 0.06); var t := global_transform
+	if not test_move(t, passo): return
+	var su := t.translated(Vector3(0, 0.46, 0))
+	if test_move(t, Vector3(0, 0.46, 0)) or test_move(su, passo): return
+	var k := KinematicCollision3D.new(); var av := su.translated(passo)
+	if test_move(av, Vector3(0, -0.5, 0), k) and k.get_normal().y > 0.72: global_position.y += 0.46 + k.get_travel().y + 0.01
+
+func superficie() -> String:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 0.4, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r and not r.collider.has_meta("suolo"):
+		var n: String = String(r.collider.get_parent().name).to_lower()
+		return "legno" if n.contains("molo") or n.contains("capanna") or n.contains("faro") or n.contains("passerella") or n.contains("taverna") or n.contains("bottega") else "pietra"
+	var x := global_position.x; var z := global_position.z; var c: Color = G.mondo.controllo(x, z); var b: Color = G.mondo.bioma(x, z)
+	if b.b > 0.4: return "neve"
+	if c.g > 0.4 or G.mondo.normale(x, z).y < 0.78: return "pietra"
+	if global_position.y < 2.4 and b.g < 0.4: return "sabbia"
+	return "sabbia" if c.r > 0.55 else "erba"
+
+func _in_barca(_dt: float) -> void: velocity = Vector3.ZERO; global_position = G.barca.posto(); reset_physics_interpolation()
+
+func _in_scopa(dt: float) -> void:
+	var i := input_mov(); var dir := -cam.global_basis.z; var lat := cam.global_basis.x; var vm := 34.0 if (Input.is_action_pressed("corri") or auto_corri) else 17.0
+	var su := (1.0 if Input.is_action_pressed("salta") and not fermo else 0.0) - (1.0 if Input.is_action_pressed("scendi") and not fermo else 0.0)
+	var mira := dir * -i.y * vm + lat * i.x * vm * 0.55 + Vector3.UP * su * 11.0; v_scopa = v_scopa.lerp(mira, 1.0 - exp(-dt * 1.9)); velocity = v_scopa; floor_snap_length = 0.0; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	var y0 := maxf(G.alt(global_position.x, global_position.z), 0.0); if global_position.y > 520.0: velocity.y = minf(velocity.y, (560.0 - global_position.y) * 0.4)
+	move_and_slide(); v_scopa = velocity
+	if global_position.y < y0 + 0.7: global_position.y = G.segui(global_position.y, y0 + 0.7, 12, dt); v_scopa.y = maxf(v_scopa.y, 0.0)
+	mana = minf(mana + dt * 2.0, mana_max)
+
+func sali_scopa() -> void:
+	if modo == "barca" or modo == "scopa": return
+	smonta()
+	modo = "scopa"; v_scopa = velocity + Vector3.UP * 5.0; scopa = Mats.scena("oggetti/scopa"); cam.add_child(scopa); scopa.position = Vector3(0, -0.62, -0.25); scopa.scale = Vector3.ONE * 0.9; Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18); G.suono.fai("s_volatus", -3); G.ui.suggerisci("W per volare dove guardi · Spazio sali · C scendi · Shift più veloce", 7.0)
+
+func scendi_scopa() -> void:
+	if modo != "scopa": return
+	modo = "piedi"; motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; velocity = v_scopa * 0.5; if scopa: scopa.queue_free(); scopa = null; _aria = 0.0; _vel_y_prima = 0.0
+
+func _process(dt: float) -> void:
+	if G.mondo == null: return
+	_agg_cam(dt)
+
+func _agg_cam(dt: float, subito := false) -> void:
+	var p := get_global_transform_interpolated().origin; _alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var bo := sin(_bob * 2.0) * 0.022; var bx := cos(_bob) * 0.016
+	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
+	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
+	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
+	cam.global_transform = Transform3D(b, Vector3(p.x, _cam_y, p.z) + b * Vector3(bx, bo, 0) + b * sh)
+	if modo == "scopa": var roll := clampf(-v_scopa.dot(cam.global_basis.x) * 0.012, -0.35, 0.35); cam.rotate_object_local(Vector3.BACK, roll)
+	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov
+	vento_volo = G.segui(vento_volo, clampf((v_scopa.length() if modo == "scopa" else (9.0 if planata else 0.0)) / 36.0, 0, 0.6), 3, dt)
+	# braccia: seguono la camera con un po' di ritardo
+	_lancio = maxf(_lancio - dt * 2.2, 0.0); _br_osc = _br_osc.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)).limit_length(0.18); var nas := fermo or modo == "acqua" or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else (0.35 if corre and _lancio <= 0.0 else 0.0), 7, dt)
+	braccia.visible = _abbassa < 0.96; var la := sin(minf((1.0 - _lancio) * 3.2, 1.0) * PI) if _lancio > 0.0 else 0.0
+	braccia.transform = Transform3D(Basis(Vector3.UP, _br_osc.x * 0.6 + la * 0.10) * Basis(Vector3.RIGHT, _br_osc.y * 0.6 - _abbassa * 0.5 + la * 0.08), Vector3(0.075 + _br_osc.x * 0.2 + bx * 0.6, -0.045 - _abbassa * 0.28 + bo * 0.7 - _br_osc.y * 0.1, -la * 0.07)) * Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0.0, -1.50, -0.06))
+	if G.cielo: G.cielo.sotto = cam.global_position.y < (G.mare.livello(cam.global_position.x, cam.global_position.z) if G.alt(cam.global_position.x, cam.global_position.z) < 0.5 else -100.0) - 0.05

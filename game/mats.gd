@@ -1,0 +1,155 @@
+extends RefCounted
+## Tutti i materiali del gioco, assegnati per nome alle superfici dei modelli.
+const T := "res://assets/tex/"
+static var _c := {}
+static var ombre_edera := true
+
+static func _tx(n: String) -> Texture2D:
+	var p := T + n + ".webp"
+	if not ResourceLoader.exists(p): p = T + n + ".png"
+	return load(p)
+
+static func sh(n: String) -> Shader:
+	return load("res://shaders/" + n + ".gdshader")
+
+static func _std(d: String, n := "", r := "", rug := 0.85) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _tx(d)
+	if n != "":
+		m.normal_enabled = true; m.normal_texture = _tx(n)
+	m.roughness = rug
+	if r != "":
+		m.roughness_texture = _tx(r); m.roughness = 1.0; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.metallic_specular = 0.35
+	return m
+
+static func piatto(col: Color, tipo := "", ruv := 0.8, met := 0.0, luce := 0.0, scala := 1.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = sh("piatto")
+	m.set_shader_parameter("colore", col); m.set_shader_parameter("ruvido", ruv); m.set_shader_parameter("metallo", met); m.set_shader_parameter("luminoso", luce); m.set_shader_parameter("scala", scala)
+	match tipo:
+		"legno": m.set_shader_parameter("grana", _tx("legnoC_d")); m.set_shader_parameter("rilievo", _tx("legnoC_n")); m.set_shader_parameter("forza", 0.75)
+		"pietra": m.set_shader_parameter("grana", _tx("Plaster_d")); m.set_shader_parameter("rilievo", _tx("Plaster_n")); m.set_shader_parameter("forza", 0.9)
+		"stoffa": m.set_shader_parameter("grana", _tx("Plaster_d")); m.set_shader_parameter("rilievo", _tx("Plaster_n")); m.set_shader_parameter("forza", 0.35)
+		_: m.set_shader_parameter("forza", 0.0)
+	return m
+
+static func _pianta(shader: String, d: String, n := "", par := {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = sh(shader); m.set_shader_parameter("tex", _tx(d))
+	if n != "": m.set_shader_parameter("nor", _tx(n))
+	for k in par: m.set_shader_parameter(k, par[k])
+	return m
+
+static func prendi(nome: String, base: Material = null) -> Material:
+	var col := Color.WHITE
+	if base is BaseMaterial3D: col = base.albedo_color
+	var k := nome + col.to_html()
+	if _c.has(k): return _c[k]
+	var m: Material = _crea(nome, col, base)
+	_c[k] = m
+	return m
+
+static func _crea(nome: String, col: Color, base: Material) -> Material:
+	if nome.begins_with("MI_Peasant") or nome.begins_with("MI_Ranger"):
+		var b := "Peasant" if nome.begins_with("MI_P") else "Ranger"; var m := _std(b + "_d", b + "_n", b + "_r"); m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if nome.contains("#"): m.albedo_color = Color.html(nome.get_slice("#", 1)) * 1.12
+		return m
+	match nome:
+		"pelle":
+			var m := StandardMaterial3D.new(); m.albedo_color = Color(col.r * 0.90, col.g * 0.86, col.b * 0.84); m.roughness = 0.62; m.rim_enabled = true; m.rim = 0.18; m.rim_tint = 0.7; m.metallic_specular = 0.3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(0.16, 0.05, 0.03); return m
+		"tinta": var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.75; m.rim_enabled = true; m.rim = 0.2; m.rim_tint = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"veste": var m := _std("Plaster_d", "Plaster_n", "", 0.92); m.albedo_color = Color(col.r * 1.12, col.g * 1.12, col.b * 1.12); m.uv1_scale = Vector3(1.2, 1.2, 1); m.normal_scale = 0.5; m.rim_enabled = true; m.rim = 0.4; m.rim_tint = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"bordo": var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.38; m.metallic = 0.65; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"ombra": var m := ShaderMaterial.new(); m.shader = sh("ombra"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"occhi": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(2.2, 1.6, 4.0); return m
+		"MI_Brick", "MI_Plaster", "MI_RockTrim", "MI_RoundTiles", "MI_UnevenBrick":
+			var b := nome.substr(3); var m := _std(b + "_d", b + "_n", b + "_r"); m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if b == "Plaster": m.albedo_color = Color(1.16, 1.10, 1.0)
+			return m
+		"MI_RedBrick": return _std("RedBrick_d", "Brick_n", "Brick_r")
+		"MI_WoodTrim": var m := _std("WoodTrim_d", "WoodTrim_n", "WoodTrim_r"); m.albedo_color = Color(0.70, 0.62, 0.56); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"MI_WoodTrim_Wear": var m := _std("WoodTrim_d", "WoodTrim_n", "WoodTrim_r"); m.albedo_color = Color(0.88, 0.78, 0.70); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"MI_MetalOrnaments": var m := _std("MetalOrnaments_d", "", "MetalOrnaments_r"); m.metallic = 0.75; m.albedo_color = Color(0.62, 0.64, 0.70); return m
+		"MI_WindowGlass", "Windows": var m := ShaderMaterial.new(); m.shader = sh("finestra"); return m
+		"MI_Vine":
+			var m := StandardMaterial3D.new(); m.albedo_texture = _tx("foglia_edera"); m.albedo_color = Color(0.62, 0.80, 0.42); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.4; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.7; m.backlight_enabled = true; m.backlight = Color(0.2, 0.3, 0.08); return m
+		"TegoleBlu": var m := _std("RoundTilesBlu_d", "RoundTiles_n", "RoundTiles_r"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"pietraCastello": var m := _std("Brick_d", "Brick_n", "Brick_r"); m.albedo_color = Color(1.12, 1.10, 1.12); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"pietraC": var m := _std("Plaster_d", "Plaster_n", "", 0.8); m.albedo_color = Color(0.92, 0.95, 1.0); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"lastrico": var m := _std("stone_tiles_d", "stone_tiles_n", "", 0.7); m.albedo_color = Color(0.70, 0.65, 0.58); return m
+		"legnoC": var m := _std("legnoC_d", "legnoC_n"); m.albedo_color = Color(0.80, 0.70, 0.62); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"legnoS": var m := _std("legnoS_d", "legnoS_n"); m.albedo_color = Color(0.92, 0.80, 0.72); m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"calce": var m := _std("Plaster_d", "Plaster_n"); m.albedo_color = Color(1.5, 1.45, 1.38); return m
+		"calceRossa": var m := _std("Plaster_d", "Plaster_n"); m.albedo_color = Color(1.05, 0.28, 0.20); return m
+		"ferro": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.13, 0.13, 0.15); m.metallic = 0.6; m.roughness = 0.55; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"tegolaFerro": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.22, 0.22); m.metallic = 0.5; m.roughness = 0.5; return m
+		"oro": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.66, 0.22); m.metallic = 0.9; m.roughness = 0.32; return m
+		"vetroFaro", "vetro":
+			var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.22); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.05; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"velaMarea": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("velaMarea_d"); m.roughness = 0.95; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(0.62, 0.56, 0.44); return m
+		"tela": var m := piatto(Color(0.86, 0.78, 0.62), "stoffa", 0.95); return m
+		"acquaFonte": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.34, 0.38); m.roughness = 0.05; m.normal_enabled = true; m.normal_texture = _tx("increspa"); m.uv1_scale = Vector3(2, 2, 2); return m
+		"vetrata": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("stained_glass_d"); m.emission_enabled = true; m.emission_texture = _tx("stained_glass_d"); m.emission_energy_multiplier = 1.5; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"cort_oak", "cort_birch", "cort_pine", "cort_willow": return _pianta("corteccia", nome + "_d", nome + "_n", {"muschio": 0.15 if nome == "cort_birch" else 0.6})
+		"f_oak": return _pianta("foglie", "f_oak_d", "", {"tinta": Color(0.86, 0.98, 0.60)})
+		"f_ash": return _pianta("foglie", "f_ash_d", "", {"tinta": Color(0.95, 1.0, 0.72)})
+		"f_aspen": return _pianta("foglie", "f_aspen_d", "", {"tinta": Color(0.60, 0.92, 0.44)})
+		"f_pine": return _pianta("foglie", "f_pine_d", "", {"tinta": Color(0.78, 0.98, 0.72), "ampiezza": 0.5, "traslucenza": 0.3})
+		"felce": return _pianta("foglie", "fern_02_d", "", {"tinta": Color(0.95, 1.25, 0.60), "ampiezza": 0.6, "soglia": 0.4})
+		"rock_moss_set_01", "rock_moss_set_02": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.55, 1.55, 1.6)})
+		"coastal_cliff_01": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.9, 1.85, 1.85)})
+		"namaqualand_cliff_01", "namaqualand_cliff_02", "coast_land_rocks_04": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.25, 1.25, 1.3)})
+		"montaigle_ruins_01", "montaigle_ruins_02", "montaigle_ruins_03": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.35, 1.32, 1.25)})
+		"dead_tree", "tree_trunk": var m := _std(nome + "_d", nome + "_n"); return m
+		"portal": var m := _std("portal_d", "portal_n"); return m
+		"statue": var m := _std("stone_tiles_d", "", "", 0.7); m.uv1_triplanar = true; m.uv1_scale = Vector3(0.5, 0.5, 0.5); m.albedo_color = Color(1.1, 1.12, 1.15); return m
+		"vetroGot", "vetroRosa": var m := ShaderMaterial.new(); m.shader = sh("gotico"); m.set_shader_parameter("rosa", 1 if nome == "vetroRosa" else 0); return m
+		"soffitto", "specchioMare": var m := ShaderMaterial.new(); m.shader = sh("soffitto" if nome == "soffitto" else "specchio"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"oroP": return piatto(Color(0.90, 0.60, 0.18), "", 0.32, 0.85)
+		"rame": return piatto(Color(0.72, 0.38, 0.20), "", 0.35, 0.8)
+		"gemma": return piatto(Color(0.35, 0.85, 1.0), "", 0.1, 0.0, 1.6)
+		"lampada": return piatto(Color(1.0, 0.62, 0.25), "", 0.5, 0.0, 3.2)
+		"vetroV", "vetroR", "vetroA": return piatto(col, "", 0.08, 0.1, 0.35)
+		"pietraR": var m := piatto(col, "pietra", 0.85, 0.0, 0.0, 0.8); m.set_shader_parameter("grana", _tx("terreno_roccia")) if false else null; return m
+		"stendA", "stendV", "stendO", "arazzo", "cuoio", "carta", "cera", "paglia", "nero", "libroR", "libroB", "libroV", "libroG", "libroP": return piatto(col, "stoffa", 0.9)
+		"pagina": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("pagina"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(1.0, 0.85, 0.5); m.emission_energy_multiplier = 0.55; return m
+		"spiga": var m := ShaderMaterial.new(); m.shader = sh("spiga"); return m
+		"gambo": return piatto(Color(0.80, 0.78, 0.66), "", 0.6)
+		"cappello": return piatto(Color(0.18, 0.75, 0.80), "", 0.35, 0.0, 0.9)
+		"candela": return piatto(Color(0.96, 0.92, 0.80), "", 0.5, 0.0, 0.25)
+		"fiamma": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 1.9, 0.7); return m
+	if base is BaseMaterial3D and base.albedo_texture == null:
+		var n := nome.to_lower()
+		var c := col.srgb_to_linear() if false else col
+		if n.contains("wood") or n.contains("legno") or n in ["brown", "brown2", "darkbrown", "lightbrown", "trunk"]: return piatto(c.lightened(0.05), "legno", 0.8)
+		if n.contains("stone") or n.contains("rock") or n in ["grey", "darkgrey", "lightgrey", "plaster", "beige"]: return piatto(c, "pietra", 0.85)
+		if n.contains("gold"): return piatto(c, "", 0.3, 0.85)
+		if n.contains("metal") or n.contains("steel") or n.contains("silver"): return piatto(c, "", 0.42, 0.7)
+		if n.contains("fabric") or n.contains("sail") or n.contains("cloth") or n.contains("carpet"): return piatto(c, "stoffa", 0.95)
+		if n.contains("fire") or n.contains("flame"): return piatto(c, "", 0.8, 0.0, 3.0)
+		if n.contains("crystal") or n.contains("gem"): return piatto(c, "", 0.1, 0.1, 0.8)
+		return piatto(c, "stoffa" if n.contains("red") or n.contains("white") else "", 0.75)
+	return base
+
+static func applica(n: Node, mappa := {}) -> void:
+	if n is MeshInstance3D and n.mesh:
+		for i in n.mesh.get_surface_count():
+			var b: Material = n.mesh.surface_get_material(i)
+			var nome: String = b.resource_name if b else "none"
+			n.set_surface_override_material(i, prendi(mappa.get(nome, nome), b))
+	for c in n.get_children(): applica(c, mappa)
+
+static func scena(p: String, mappa := {}) -> Node3D:
+	var s: PackedScene = load("res://assets/models/" + p + ".glb")
+	var n: Node3D = s.instantiate(); applica(n, mappa); return n
+
+static func maglia(p: String, nodo := "") -> Mesh:
+	## mesh con i materiali gia' assegnati, per i MultiMesh
+	var k := "maglia:" + p + nodo
+	if _c.has(k): return _c[k]
+	var s: Node = (load("res://assets/models/" + p + ".glb") as PackedScene).instantiate(); var mi: MeshInstance3D = null
+	for x in s.find_children("*", "MeshInstance3D", true, false):
+		if nodo == "" or x.name == nodo: mi = x; break
+	var me: ArrayMesh = mi.mesh.duplicate()
+	for i in me.get_surface_count():
+		var b := me.surface_get_material(i); me.surface_set_material(i, prendi(b.resource_name if b else "none", b))
+	s.free(); _c[k] = me; return me

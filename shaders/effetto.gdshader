@@ -1,0 +1,18 @@
+// particelle e alone additivi
+shader_type spatial;
+render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
+uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
+uniform sampler2D profondita : hint_depth_texture, repeat_disable, filter_nearest;
+uniform int forma=0; // 0 alone, 1 anello, 2 texture, 3 scintilla, 4 foglio animato 8x8
+uniform float energia=2.;
+uniform float morbido=.5;
+uniform bool cartello=true;
+uniform vec4 tinta : source_color=vec4(1.);
+varying vec4 cu;
+void vertex(){cu=INSTANCE_CUSTOM;if(cartello){mat4 m=mat4(normalize(INV_VIEW_MATRIX[0]),normalize(INV_VIEW_MATRIX[1]),normalize(INV_VIEW_MATRIX[2]),MODEL_MATRIX[3]);float a=cu.x;m=m*mat4(vec4(cos(a),-sin(a),0.,0.),vec4(sin(a),cos(a),0.,0.),vec4(0.,0.,1.,0.),vec4(0.,0.,0.,1.));m=m*mat4(vec4(length(MODEL_MATRIX[0].xyz),0.,0.,0.),vec4(0.,length(MODEL_MATRIX[1].xyz),0.,0.),vec4(0.,0.,length(MODEL_MATRIX[2].xyz),0.),vec4(0.,0.,0.,1.));MODELVIEW_MATRIX=VIEW_MATRIX*m;}}
+void fragment(){vec2 p=UV*2.-1.;float r=length(p),a=1.;
+	if(forma==0){a=pow(max(1.-r,0.),2.2);}else if(forma==1){a=smoothstep(.16,0.,abs(r-.8))+.25*smoothstep(.8,0.,abs(r-.5));a*=step(r,1.);}else if(forma==2){a=texture(tex,UV).a;}
+	else if(forma==3){a=pow(max(1.-r,0.),3.)+max(0.,.05/(abs(p.x*p.y)*22.+.05)-.12)*max(1.-r,0.);}
+	else{float f=clamp(cu.y,0.,.999)*64.;vec2 c=vec2(mod(floor(f),8.),floor(f/8.));vec4 t1=texture(tex,(UV+c)/8.);f+=1.;c=vec2(mod(floor(f),8.),floor(f/8.));vec4 t2=texture(tex,(UV+c)/8.);vec4 t=mix(t1,t2,fract(f));a=t.a*dot(t.rgb,vec3(.4));}
+	float z=textureLod(profondita,SCREEN_UV,0.).r;vec4 u=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,z,1.);float s=clamp((-u.z/u.w+VERTEX.z)/morbido,0.,1.);
+	ALBEDO=COLOR.rgb*tinta.rgb*energia;ALPHA=a*COLOR.a*s;}

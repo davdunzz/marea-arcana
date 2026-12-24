@@ -1,0 +1,94 @@
+name: Pubblica
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pubblica
+  cancel-in-progress: false
+env:
+  GODOT_VERSION: '4.7.2'
+  GODOT: godot
+jobs:
+  costruisci:
+    name: Prova e costruisci
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot in cache
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+      - name: Installa Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable
+          mkdir -p ~/godot ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+          curl -fsSL --retry 5 -o /tmp/g.zip $B/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip
+          curl -fsSL --retry 5 -o /tmp/t.tpz $B/Godot_v$GODOT_VERSION-stable_export_templates.tpz
+          unzip -q /tmp/g.zip -d ~/godot && mv ~/godot/Godot_v* ~/godot/godot
+          unzip -qj /tmp/t.tpz 'templates/windows_release_x86_64*.exe' 'templates/windows_debug_x86_64*.exe' templates/version.txt -d ~/.local/share/godot/export_templates/$GODOT_VERSION.stable
+      - run: echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Recupera la versione precedente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/pubblica.py prepara
+      - name: Importa e controlla gli script
+        run: |
+          echo '{"base":""}' > boot/base.json
+          godot --headless --path . --import 2>&1 | tail -5
+          python3 tools/prova.py script
+      - name: Il bot gioca la storia
+        run: python3 tools/prova.py storia
+      - name: Crea il gioco
+        run: python3 tools/pubblica.py costruisci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: build/dist
+          compression-level: 0
+          retention-days: 3
+  windows:
+    name: Prova su Windows
+    needs: costruisci
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Avvia il gioco esportato
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory prova | Out-Null
+          Copy-Item dist/MareaArcana.exe prova/
+          $p = Start-Process -FilePath prova/MareaArcana.exe -ArgumentList '--headless','--','prova-avvio','niente-aggiornamenti' -PassThru
+          if (-not $p.WaitForExit(420000)) { $p.Kill(); Write-Output 'Tempo scaduto' }
+          $d = "$env:APPDATA/MareaArcana"
+          Get-Content "$d/logs/gioco.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
+          $r = Get-Content "$d/prova.json" -Raw | ConvertFrom-Json
+          $r | Format-List
+          if (-not $r.ok) { exit 1 }
+  pubblica:
+    name: Pubblica la versione
+    needs: [costruisci, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: build/dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NOTA: ${{ github.event.head_commit.message }}
+        run: python3 tools/pubblica.py rilascia

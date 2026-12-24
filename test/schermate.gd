@@ -1,0 +1,28 @@
+extends Node
+## Foto delle schermate: menu, dialoghi, mappa, diario.  -- out=/tmp/s cosa=menu,pausa,...
+const G = preload("res://game/g.gd")
+const Testi = preload("res://game/testi.gd")
+var opz := {"out": "/tmp/s", "mappa": "brumaria", "cosa": "menu,opzioni,crediti,comandi,dialogo,scelte,pagina,mappa,diario,pausa,negozio,nome,note", "ora": "10"}
+var g: Node
+func foto(n: String) -> void:
+	get_viewport().disable_3d = false
+	for z in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [opz.out, n], 0.9); get_viewport().disable_3d = true; print("foto ", n)
+func fr(n: int) -> void:
+	for i in n: await get_tree().process_frame
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS; get_viewport().disable_3d = true
+	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
+	DirAccess.make_dir_recursive_absolute(opz.out); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); var c: PackedStringArray = opz.cosa.split(","); G.opz.qualita = 2
+	if "menu" in c:
+		await g._menu_iniziale(); await fr(20); await foto("menu"); G.ui.opzioni("menu"); await fr(15); await foto("opzioni"); G.ui.crediti(); await fr(15); await foto("crediti"); G.ui.comandi("menu"); await fr(15); await foto("comandi")
+	if c.size() == 1 and c[0] == "menu": get_tree().quit(); return
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % opz.mappa)); var v: Array = d.luoghi["tobia" if opz.mappa == "isola" else "portolume"]
+	G.dati = {"tappa": "brezza", "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [v[0] + 4, v[2] + 1, v[1] + 13], "yaw": 2.6, "bacchetta": 2, "sigilli": ["a"], "nome": "Davide", "casa": 1, "monete": 40, "ora": float(opz.ora), "cavallo": true, "stelle": [1, 2, 3], "bottiglie": [1, 4], "guide": ["portolume", "colledoro", "borgosalice"], "forzieri": [2]}
+	G.ui.chiudi(false); await g._carica_mappa(opz.mappa); await g._entra(); await fr(30); await foto("gioco")
+	if "dialogo" in c: G.ui.dialogo(G.storia.npc.pp1, Testi.BREZZA_1, Callable()); await fr(60); G.ui.dial.car = 999; G.ui.lab_dice.visible_characters = -1; await foto("dialogo"); G.ui.dial.righe = []; G.ui._prossima()
+	if "scelte" in c: G.ui.dialogo(null, [Testi.SPECCHIO[0][0], {"scelte": [[Testi.SPECCHIO[0][1][0], Callable()], [Testi.SPECCHIO[0][1][1], Callable()], [Testi.SPECCHIO[0][1][2], Callable()]]}], Callable()); await fr(20); G.ui._prossima(); await fr(20); await foto("scelte"); G.ui._scegli(0); await fr(5)
+	for q in [["pagina", func(): G.ui.pagina("ignis", Callable())], ["mappa", G.ui.mostra_mappa], ["diario", G.ui.mostra_diario], ["pausa", G.ui.menu_pausa], ["negozio", func(): g.negozio("merc")], ["nome", func(): G.ui.chiedi_nome(func(_n): pass)]]:
+		if q[0] in c: q[1].call(); await fr(35); await foto(q[0]); G.ui.chiudi(); await fr(3)
+	if "note" in c: G.ui.notifica("Stella caduta 4/24 — il tuo mana cresce: +10"); G.ui.notifica("Vela — il secondo pezzo della barca", "nexus"); G.ui.titolo("Portolume", "Il porto delle lanterne"); G.ui.diario(Testi.DIARIO.elio); await fr(100); await foto("note")
+	get_tree().quit()

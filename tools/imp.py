@@ -1,0 +1,18 @@
+"""Scrive i file .import con le impostazioni giuste per ogni texture, modello e suono."""
+import glob,os,re,sys
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
+def w(f,imp,typ,par,extra=''):
+    p=f+'.import'
+    if os.path.exists(p) and '--tutto' not in sys.argv:return
+    open(p,'w').write(f'[remap]\n\nimporter="{imp}"\ntype="{typ}"\n\n[deps]\n\nsource_file="res://{f[len(R):]}"\n\n[params]\n\n'+'\n'.join(f'{k}={v}' for k,v in par.items())+'\n')
+for f in glob.glob(R+'assets/tex/*'):
+    n=os.path.basename(f).split('.')[0]
+    if f.endswith('.import'):continue
+    if n in('terreno_d','terreno_n'):w(f,'2d_array_texture','CompressedTexture2DArray',{'compress/mode':2,'compress/high_quality':'true','mipmaps/generate':'true','slices/horizontal':1,'slices/vertical':9});continue
+    lossless=n in('rumore',)
+    w(f,'texture','CompressedTexture2D',{'compress/mode':0 if lossless else 2,'compress/high_quality':'false','compress/normal_map':1 if n.endswith('_n') or n=='increspa' else 2,'mipmaps/generate':'true','process/fix_alpha_border':'false' if n.startswith('f_') else 'true','detect_3d/compress_to':0})
+for f in glob.glob(R+'assets/world/*/*.png'):
+    w(f,'texture','CompressedTexture2D',{'compress/mode':0,'compress/normal_map':2,'mipmaps/generate':'true','process/fix_alpha_border':'false','detect_3d/compress_to':0})
+for f in glob.glob(R+'assets/models/**/*.glb',recursive=True):
+    lod='alberi/' in f or 'natura/' in f
+    w(f,'scene','PackedScene',{'nodes/root_type':'""','nodes/apply_root_scale':'true','nodes/root_scale':1.0,'meshes/ensure_tangents':'true','meshes/generate_lods':'false' if lod else 'true','meshes/create_shadow_meshes':'true','meshes/light_baking':0,'meshes/force_disable_compression':'false','animation/import':'true','gltf/naming_version':2,'gltf/embedded_image_handling':1})
