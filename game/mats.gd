@@ -99,8 +99,8 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"f_pine": return _pianta("foglie", "f_pine_d", "", {"tinta": Color(0.78, 0.98, 0.72), "ampiezza": 0.5, "traslucenza": 0.3})
 		"felce": return _pianta("foglie", "fern_02_d", "", {"tinta": Color(0.95, 1.25, 0.60), "ampiezza": 0.6, "soglia": 0.4})
 		"rock_moss_set_01", "rock_moss_set_02": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.55, 1.55, 1.6)})
-		"coastal_cliff_01": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.9, 1.85, 1.85)})
-		"namaqualand_cliff_01", "namaqualand_cliff_02", "coast_land_rocks_04": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.25, 1.25, 1.3)})
+		"coastal_cliff_01": return _pianta("roccia2", nome + "_d", nome + "_n", {"tinta": Color(1.9, 1.85, 1.85)})
+		"namaqualand_cliff_01", "namaqualand_cliff_02", "coast_land_rocks_04": return _pianta("roccia2", nome + "_d", nome + "_n", {"tinta": Color(1.25, 1.25, 1.3)})
 		"montaigle_ruins_01", "montaigle_ruins_02", "montaigle_ruins_03": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.35, 1.32, 1.25)})
 		"dead_tree", "tree_trunk": var m := _std(nome + "_d", nome + "_n"); return m
 		"portal": var m := _std("portal_d", "portal_n"); return m
