@@ -12,7 +12,7 @@ uniform float sfuma=1.; // 1: si dirada quando passa addosso alla camera
 varying vec3 vp;varying vec3 wn;
 void vertex(){vp=VERTEX;wn=NORMAL;}
 void fragment(){float a=0.;float n=texture(rumore,vec2(UV.x*2.,UV.y*.8+TIME*.18)).r,n2=texture(rumore,vec2(UV.x*3.+TIME*.05,UV.y*1.7+TIME*.33)).r;
-	float fr=pow(1.-abs(dot(normalize(NORMAL),VIEW)),2.2);
+	float fr=pow(max(1.-abs(dot(normalize(NORMAL),VIEW)),0.),2.2);
 	if(tipo==0){a=(1.-UV.y<0.?0.:pow(UV.y,1.6))*(.25+n*n2*2.2)*pow(abs(dot(normalize(NORMAL),VIEW)),1.6);}
 	else if(tipo==1){float g=smoothstep(.52,.6,texture(rumore,vp.xy*.35+TIME*.04).r)*.5;a=fr*1.4+g*.35+smoothstep(.06,0.,abs(fract(vp.y*.9-TIME*.35)-.5))*.12;}
 	else if(tipo==2){vec2 p=UV*2.-1.;float an=TIME*.35;p=mat2(vec2(cos(an),sin(an)),vec2(-sin(an),cos(an)))*p;a=texture(runa,p*.5+.5).a*(.7+.3*n)*step(length(p),1.)+pow(max(1.-length(p),0.),2.)*.22;}

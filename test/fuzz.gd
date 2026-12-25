@@ -48,11 +48,13 @@ func _mare() -> Vector3:
 	for i in 4000: var p := Vector3(randf_range(-m, m), 0, randf_range(-m, m)); if G.alt(p.x, p.z) < -4.0: return p
 	return Vector3.ZERO
 
+var _giu := 0
 func _controlla(che: String) -> void:
 	fatte += 1; var p: Vector3 = G.pg.global_position
 	if not p.is_finite(): male("posizione non valida|" + che); G.pg.teletrasporta(_terra(), 0.0); return
 	if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s terreno %.2f" % [che, p, G.alt(p.x, p.z)])
-	if G.pg.modo == "acqua" and p.y < -4.0: male("affonda|%s %s" % [che, p])
+	# chi cade da cinquanta metri va sotto, e poi torna su: e' un guaio solo se ci resta
+	_giu = _giu + 1 if G.pg.modo == "acqua" and p.y < -4.0 else 0; if _giu > 6: male("affonda|%s %s" % [che, p])
 	if G.pg.velocity.length() > 70.0: male("velocita' folle|%s %s" % [che, G.pg.velocity])
 	if not G.pg.cam.global_transform.is_finite(): male("camera non valida|" + che)
 	var b: Vector3 = G.barca.global_position

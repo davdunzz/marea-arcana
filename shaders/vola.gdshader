@@ -16,7 +16,7 @@ void vertex(){
 	VERTEX=c+s*v.x+u*v.y+d*v.z;NORMAL=u;tinta=COLOR.rgb;
 }
 void fragment(){
-	vec3 n=normalize(cross(dFdx(VERTEX),dFdy(VERTEX)));NORMAL=n;
+	vec3 n=cross(dFdx(VERTEX),dFdy(VERTEX));float ln=length(n);NORMAL=ln>1e-9?n/ln:vec3(0.,0.,1.);
 	vec3 c=tinta;
 	if(libro>.5&&FRONT_FACING)c=vec3(.80,.72,.55)*(.86+.14*step(.35,fract(UV.y*14.)));
 	ALBEDO=c;ROUGHNESS=.9;SPECULAR=.1;BACKLIGHT=vec3(.12);

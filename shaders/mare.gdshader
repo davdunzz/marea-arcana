@@ -16,7 +16,7 @@ uniform mat4 barca;
 uniform float barca_on=0.;
 // lo scafo tiene fuori l'acqua: stesse curve di tools/barca.py
 bool dentro_scafo(vec3 w){vec3 l=(barca*vec4(w,1.)).xyz;if(abs(l.x)>1.1||l.z<-2.86||l.z>3.2||abs(l.y)>1.2)return false;float s=(l.z+2.9)/6.2;
-	float b=s>.38?1.08*(1.-pow((s-.38)/.62,2.4)):1.08-.30*pow((.38-s)/.38,2.),t=.60+(s>.35?.65*pow((s-.35)/.65,2.2):.15*pow((.35-s)/.35,2.)),f=-.42+(s<.3?.17*pow((.3-s)/.3,2.):0.)+(s>.55?pow((s-.55)/.45,2.6)*1.25:0.);
+	float b=s>.38?1.08*(1.-pow(max((s-.38)/.62,0.),2.4)):1.08-.30*pow(max((.38-s)/.38,0.),2.),t=.60+(s>.35?.65*pow(max((s-.35)/.65,0.),2.2):.15*pow(max((.35-s)/.35,0.),2.)),f=-.42+(s<.3?.17*pow(max((.3-s)/.3,0.),2.):0.)+(s>.55?pow(max((s-.55)/.45,0.),2.6)*1.25:0.);
 	float r=(l.y-f)/(t-f);if(r<=0.)return false;if(r>1.)r=1.;float c=1.-pow(r,1./.9);return abs(l.x)<b*pow(sqrt(max(1.-c*c,0.)),.7)-.02;}
 global uniform vec3 occhio;
 global uniform float notte;
@@ -64,7 +64,7 @@ void fragment(){
 	float sch=clamp(riva*smoothstep(.30,.62,nf+riva*.25)+cr+sc*smoothstep(.25,.6,nf+.12),0.,1.)*fd;
 	if(FRONT_FACING){
 		EMISSION=(bg*tr+dif*(1.-tr))*(1.-fre)*(1.-sch);
-		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.08,.34,smoothstep(25.,500.,dist)),.75,sch);SPECULAR=.55;METALLIC=0.;
+		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.11,.34,smoothstep(25.,500.,dist)),.75,sch);SPECULAR=.55;METALLIC=0.;
 		ALPHA=clamp(smoothstep(0.,.07,spes)+sch*.0,0.,1.);
 	}else{EMISSION=mix(bg,dif*1.6,.45);ALBEDO=vec3(0.);ROUGHNESS=.2;ALPHA=1.;}
 }

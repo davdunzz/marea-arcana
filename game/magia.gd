@@ -297,7 +297,7 @@ func _lastra(p: Vector3) -> void:
 	for i in 11:
 		var a: Vector3 = pt[i]; var q: Vector3 = pt[(i + 1) % 11]; var g := Vector3(0, -0.45, 0)
 		for v in [Vector3(0, 0.15, 0), a + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a + Vector3(0, 0.13, 0), a * 0.8 + g, q + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a * 0.8 + g, q * 0.8 + g]: st.add_vertex(v)
-	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.08; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = m; b.add_child(mi)
+	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.13; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = m; b.add_child(mi)
 	add_child(b); b.position = Vector3(p.x, 0.06, p.z); b.scale = Vector3.ONE * 0.05; b.create_tween().tween_property(b, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); lastre.append({"nodo": b, "t": 30.0}); if lastre.size() > 26: lastre[0].t = minf(lastre[0].t, 1.4)
 
 # ---------- Vis

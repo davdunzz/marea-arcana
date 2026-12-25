@@ -7,9 +7,10 @@ uniform float t=0.;
 uniform float aurora=0.;
 uniform vec3 dir_sole=vec3(.3,.6,.4);
 uniform vec3 dir_luna=vec3(-.3,.6,-.4);
+float q2_(float x){return x*x;}      // pow() con base negativa su certe schede video da' nero
 float h3(vec3 p){p=fract(p*vec3(443.897,441.423,437.195));p+=dot(p,p.yzx+19.19);return fract((p.x+p.y)*p.z);}
 vec3 gradiente(vec3 d,float s){
-	float y=max(d.y,0.);float gi=smoothstep(-.12,.22,s),tr=exp(-pow(s*5.2-.12,2.));
+	float y=max(d.y,0.);float gi=smoothstep(-.12,.22,s),tr=exp(-q2_(s*5.2-.12));
 	vec3 zen=mix(vec3(.0045,.009,.026),vec3(.105,.285,.66),gi),ori=mix(vec3(.018,.032,.065),vec3(.56,.74,.90),gi);
 	float vs=dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(dir_sole.x,0.,dir_sole.z)+1e-4))*.5+.5;
 	ori=mix(ori,mix(vec3(.62,.30,.36),vec3(1.25,.52,.16),pow(vs,2.)),tr*.85);zen=mix(zen,vec3(.17,.17,.38),tr*.55);
@@ -18,7 +19,7 @@ vec3 gradiente(vec3 d,float s){
 }
 vec4 nuvole(vec3 d,vec3 cielo,float s,int passi){
 	if(d.y<.015)return vec4(0.);
-	vec4 a=vec4(0.);float cop=mix(copertura,.86,smoothstep(.05,.5,tempesta));float gi=smoothstep(-.12,.2,s),tr=exp(-pow(s*5.2-.12,2.));
+	vec4 a=vec4(0.);float cop=mix(copertura,.86,smoothstep(.05,.5,tempesta));float gi=smoothstep(-.12,.2,s),tr=exp(-q2_(s*5.2-.12));
 	vec3 lu=mix(vec3(.05,.065,.11),vec3(1.12,1.07,1.),gi);lu=mix(lu,vec3(1.35,.70,.42),tr*.85);vec3 om=mix(vec3(.014,.02,.038),vec3(.42,.51,.66),gi);om=mix(om,vec3(.36,.24,.38),tr*.7);
 	lu=mix(lu,vec3(.30,.33,.37)*mix(.12,1.,gi),tempesta*.85);om=mix(om,vec3(.085,.10,.125)*mix(.15,1.,gi),tempesta*.9);
 	float pe=.55*pow(max(dot(d,dir_sole),0.),6.)*(1.-tempesta);
@@ -37,7 +38,7 @@ void sky(){
 	else{
 		float nt=1.-smoothstep(-.14,.06,s);
 		if(nt>.01&&d.y>-.05){vec3 q=d*190.;vec3 i=floor(q);float r=h3(i);if(r>.9945){vec3 f=fract(q)-.5;float b=smoothstep(.42,0.,length(f))*(.35+.65*fract(r*913.))*(.75+.25*sin(t*2.6+r*900.));c+=mix(vec3(.75,.85,1.),vec3(1.,.85,.65),fract(r*77.))*b*2.4*nt;}
-			vec3 ax=normalize(vec3(.35,.25,.9));float ml=exp(-pow(dot(d,ax)*3.6,2.));float mn=texture(rumore,d.xz*.8+d.y*.3).r;c+=vec3(.05,.065,.12)*ml*(.35+mn*1.3)*nt;}
+			vec3 ax=normalize(vec3(.35,.25,.9));float ml=exp(-q2_(dot(d,ax)*3.6));float mn=texture(rumore,d.xz*.8+d.y*.3).r;c+=vec3(.05,.065,.12)*ml*(.35+mn*1.3)*nt;}
 		// luna grande e luna piccola
 		float lm=dot(d,dir_luna);if(lm>.9985){vec3 ux=normalize(cross(dir_luna,vec3(0.,1.,0.)));vec3 uy=cross(ux,dir_luna);vec2 m=vec2(dot(d,ux),dot(d,uy))/.0525;float r=length(m);if(r<1.){float cr=texture(rumore,m*.16+.3).r;c=mix(c,vec3(.95,.93,.86)*(.6+cr*.62)*1.5,smoothstep(1.,.93,r)*mix(.35,1.,nt));}}
 		vec3 l2=normalize(dir_luna+vec3(.32,.12,.1));float m2=dot(d,l2);if(m2>.99985)c=mix(c,vec3(.55,.75,1.)*1.4,smoothstep(.99985,.99990,m2)*mix(.3,1.,nt));
