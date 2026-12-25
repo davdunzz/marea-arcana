@@ -125,7 +125,7 @@ func _popola(forza := false) -> void:
 	if f == "giorno": _metti("nico", "scale", Vector3(-6.4, 0, 2.6), 60)
 	if f == "dopo":
 		_metti("aurelio", "fuori", Vector3(2.0, 0.40, -47.4), 0); _metti("nico", "biblioteca", Vector3(-29.0, 7, 1.9), 200); _quadro_pieno()
-	npc.silvano.set_meta("fisso", _silvano); npc.kofi.set_meta("fisso", _kofi); npc.nives.set_meta("fisso", _circolo)
+	npc.silvano.set_meta("fisso", _silvano); npc.kofi.set_meta("fisso", _kofi); npc.nives.set_meta("fisso", _circolo); npc.brezza.set_meta("fisso", _rivolo); npc.monaco.set_meta("fisso", _ristelle)
 	_comparse()
 
 func _comparse() -> void:
@@ -540,6 +540,20 @@ func _kofi_letta(k: int) -> void:
 	G.dati.lettere_k = k + 1
 	if k < 6: G.ui.fumetto("Kofi", ["…Un'altra. Per favore.", "La capra. Sicuro la capra.", "C'È UN CANE?!", "…Non smettere, mamma.", "Non ero grasso. Ero morbido.", "…Ancora una."][k], 3.0)
 	get_tree().create_timer(1.6 if not G.prova else 0.1).timeout.connect(_kofi)
+func _rivolo() -> void:
+	## la gara di volo si puo' rifare: il voto migliora, il ciuffo no
+	var n: Node3D = npc.brezza
+	if not fatta("volo"): n.borbotta(); return
+	G.ui.dialogo(n, ["Un altro giro? Il ragazzo col ciuffo giura che stavolta vola dritto. Il vento non giura niente.", {"scelte": [["In sella", func(): get_tree().create_timer(0.15).timeout.connect(_rivolo_via)], ["Un'altra volta", Callable()]]}], Callable())
+func _rivolo_via() -> void:
+	if G.cielo.ora > 18.5 or G.cielo.ora < 6.5: _ora(10.5)
+	G.lezioni.volo(func(ok: bool): G.ui.fumetto("Capitana Brezza", "Meglio. Di poco. Ma il mare si riempie così, di poco in poco." if ok else "È arrivato prima il ciuffo. Al vento non importa, e nemmeno a me.", 4.5))
+func _ristelle() -> void:
+	var n: Node3D = npc.monaco
+	if not fatta("stelle"): n.borbotta(); return
+	G.ui.dialogo(n, ["…Le stelle sono sempre lì. Vuoi rileggerle?", {"scelte": [["Con calma", func(): get_tree().create_timer(0.15).timeout.connect(_ristelle_via)], ["Un'altra sera", Callable()]]}], Callable())
+func _ristelle_via() -> void:
+	G.pg.fermo = true; await G.ui.dissolvi(1.0, 0.7 if not G.prova else 0.02); _ora(22.0); G.pg.fermo = false; G.ui.dissolvi(0.0, 1.2 if not G.prova else 0.02); G.lezioni.astronomia(Callable())
 func _circolo() -> void:
 	## il Circolo dei Duelli: sei avversari, uno piu' tosto dell'altro
 	var n: Node3D = npc.nives

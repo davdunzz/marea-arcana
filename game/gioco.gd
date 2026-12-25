@@ -139,12 +139,13 @@ func _entra() -> void:
 	if nu: pos = G.luoghi.P.inizio; pos.y = G.alt(pos.x, pos.z) + 0.1; y = 0.9; G.cielo.tempesta = 0.8; G.cielo.ora = 6.3
 	else: var a: Array = G.dati.pos; pos = Vector3(a[0], a[1] + 0.1, a[2]); y = float(G.dati.get("yaw", 0.0))
 	_posa(pos, y); await _scalda()
-	if not nu and String(G.dati.get("dentro", "")) != "" and G.scuola and G.dati.has("pos_dentro"): var q: Array = G.dati.pos_dentro; G.scuola.metti_dentro(String(G.dati.dentro), Vector3(q[0], q[1], q[2]), y - G.scuola.global_rotation.y)
 	in_gioco = true; G.ui.hud.visible = true; if G.dati.has("barca") and (G.dati.barca as Array).size() == 3: G.barca.appari(Vector3(G.dati.barca[0], 0, G.dati.barca[1]), float(G.dati.barca[2]))
 	else: G.barca.pronta = false; G.barca.visible = false
 	var ib: bool = G.dati.get("in_barca", false) and G.barca.pronta
 	if ib: G.pg.modo = "barca"
 	_tesori(); G.storia.riprendi()
+	# solo adesso, a mondo allestito: dentro la scuola le quote del terreno non valgono
+	if not nu and String(G.dati.get("dentro", "")) != "" and G.scuola and not G.in_scuola() and G.dati.has("pos_dentro"): var q: Array = G.dati.pos_dentro; G.scuola.metti_dentro(String(G.dati.dentro), Vector3(q[0], q[1], q[2]), y - G.scuola.global_rotation.y)
 	if ib: G.barca.sali()
 	mouse(); G.ui.agg_incantesimi()
 	if nu: await _risveglio()
@@ -175,6 +176,7 @@ func _risveglio() -> void:
 
 func _ripulisci_mappa() -> void:
 	in_gioco = false; G.pg.smonta(); if G.scuola and is_instance_valid(G.scuola): G.scuola.svuota()
+	G.ui.rivale = {}; G.ui.quadrante = {}; G.ui.togli_pannello()
 	inter.clear(); vicino = {}; guide.clear(); segnalino = Vector3.INF; gara = {}; tesori.clear(); G.magia.svuota(); G.nemici.svuota(); G.suono.forzato = ""; if get_node_or_null("fauna"): $fauna.svuota()
 
 func _carica_mappa(nome: String) -> void:

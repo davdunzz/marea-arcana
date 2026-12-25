@@ -2,7 +2,7 @@ extends Node
 ## Come un giocatore vero: menu, tasti e mouse veri, pausa, salvataggio, ritorno al menu, continua.
 const G = preload("res://game/g.gd")
 var err := 0
-func ok(c: bool, s: String) -> void: print(("ok   " if c else "PROBLEMA ") + s); if not c: err += 1
+func ok(c: bool, s: String) -> void: print(("ok   " if c else "PROBLEMA ") + s + "   [%d s]" % (Time.get_ticks_msec() / 1000)); if not c: err += 1
 func fr(n: int) -> void:
 	for i in n: await get_tree().process_frame
 func finche(c: Callable, n := 6000) -> bool:
@@ -22,6 +22,7 @@ func _ready() -> void:
 	var t := Engine.get_main_loop() as SceneTree; t.root.add_child(self); _via.call_deferred()
 func _via() -> void:
 	for f in ["user://salvataggio.json", "user://salvataggio.json.bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+	if "solo2" in OS.get_cmdline_user_args(): get_tree().change_scene_to_file("res://game/gioco.tscn"); await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"); bottone("Nuova partita"); await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000); await _libro_secondo(); print("CICLO problemi=%d" % err); get_tree().quit(1 if err else 0); return
 	get_tree().change_scene_to_file("res://game/gioco.tscn"); ok(await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"), "si apre il menu")
 	ok(not bottone("Continua"), "niente Continua senza salvataggio"); bottone("Opzioni"); await fr(5); ok(G.ui.nome_schermo == "opzioni", "opzioni"); bottone("Indietro"); await fr(5); ok(G.ui.nome_schermo == "menu", "ritorno al menu"); ok(bottone("Nuova partita"), "nuova partita")
 	ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000), "l'introduzione finisce e si gioca"); var p: Vector3 = G.pg.global_position

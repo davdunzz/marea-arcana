@@ -328,3 +328,66 @@ func aurelio() -> bool:
 		if G.pg.vita < 45.0: G.pg.bevi()
 		await b.passo_()
 	return G.storia.attuale() != "aurelio"
+
+# ---------- tutto quello che si puo' fare a storia finita
+func extra() -> void:
+	var a: Vector3 = C(Vector3(0, 0.4, -4)); G.gioco._posa(a, 0.0); await b.aspetta(0.5); if not await dentro(): return
+	for k in 12:
+		var f: Array = G.storia.POSTI_FIG[k]; if not await vicino_a("fig%d" % k): b.male("figurina %d (%s %s) irraggiungibile" % [k, f[0], f[1]])
+	await calmo(); if (G.dati.get("figurine", []) as Array).size() != 12: b.male("figurine: %s" % [G.dati.get("figurine", [])])
+	else: b.log_("ok figurine")
+	await parla("silvano"); await b.aspetta(0.6)
+	for k in 5: if not await vicino_a("rana%d" % k): b.male("rana %d irraggiungibile, a %s" % [k, G.storia.POSTI_RANE[k]])
+	await parla("silvano"); await b.aspetta(0.5); await calmo(); if int(G.dati.get("rane", 0)) != 6: b.male("rane: %s" % G.dati.get("rane", 0))
+	else: b.log_("ok rane")
+	await parla("silvano"); await b.aspetta(1.5); await calmo(); if not G.dati.get("voti", {}).has("Storia della Magia"): b.male("interrogazione senza voto")
+	else: b.log_("ok interrogazione, voto %s" % G.dati.voti["Storia della Magia"])
+	await parla("kofi"); await b.finche(func(): return int(G.dati.get("lettere_k", 0)) >= 8, 30.0); await calmo(); if int(G.dati.get("lettere_k", 0)) != 8: b.male("lettere di Kofi: %s" % G.dati.get("lettere_k", 0))
+	else: b.log_("ok lettere di Kofi")
+	for t in 14:
+		if int(G.dati.get("circolo", 0)) >= 6: break
+		if not await vai(Vector3(17.2, 0, 0)): break
+		var pr := int(G.dati.get("circolo", 0)); if not await parla("nives"): break
+		await b.finche(func(): return G.lezioni.corso == "duello", 8.0); await calmo(); await duella(); await b.aspetta(2.0); await calmo(); b.log_("  circolo %d -> %d, vita %d" % [pr, int(G.dati.get("circolo", 0)), int(G.pg.vita)]); G.pg.vita = G.pg.vita_max
+	if int(G.dati.get("circolo", 0)) < 6: b.male("circolo dei duelli fermo a %d" % int(G.dati.get("circolo", 0)))
+	# di nuovo pozioni, volo e stelle
+	if await vai(Vector3(-24, -4, 0)): await usa("calderone", 2.0); await b.aspetta(0.6); await calmo(); if G.lezioni.corso == "pozioni": await pozione_libera()
+	await fuori("cortile"); await usa("npc_brezza", 1.8); await b.aspetta(0.6); if G.lezioni.corso != "volo": b.male("la gara di volo non si rifa'")
+	else:
+		var t: float = b.t_sim + 170.0
+		while G.lezioni.corso == "volo" and not G.lezioni.gara.is_empty() and b.t_sim < t: var q: Vector3 = G.lezioni.gara.pt[G.lezioni.gara.k]; var v: Vector3 = (q - G.pg.cam.global_position).normalized(); G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = asin(clampf(v.y, -0.95, 0.95)); G.pg.auto_corri = true; G.pg.auto_mov = Vector2(0, -1); await b.passo_()
+		G.pg.auto_mov = Vector2.ZERO; await b.aspetta(2.0); await calmo(); b.log_("ok gara rifatta, voti %s" % G.dati.get("voti", {}))
+	if not (await dentro_cortile() and await fuori("torre")): b.male("alla torre non si arriva"); return
+	await usa("npc_monaco", 1.8); await b.aspetta(1.0); await stelle()
+	if G.lezioni.corso != "": b.male("stelle senza fine")
+	b.log_("ok stelle rifatte, voti %s" % G.dati.get("voti", {}))
+	# il turno dei nomi
+	await G.scuola.vai("cripta", "cripta_in"); await b.aspetta(0.4); G.pg.teletrasporta(G.scuola.mondo(Vector3(0, -59.9, -148)), 0.0); await b.aspetta(0.4); await usa("scendi_muto", 3.0); await b.finche(func(): return G.scuola.dentro == "muto" and not G.pg.fermo, 8.0); var tu := int(G.dati.get("turni", 0))
+	for z in 3: await usa("turno", 1.8); await b.aspetta(0.5)
+	if int(G.dati.get("turni", 0)) != tu + 3: b.male("turno dei nomi: %s" % G.dati.get("turni", 0))
+	await usa("risali", 2.5); await b.aspetta(1.5); if G.scuola.dentro != "cripta": b.male("dal mare muto non si risale")
+	else: b.log_("ok turno dei nomi")
+
+func pozione_libera() -> void:
+	var t: float = b.t_sim + 120.0; var Z = G.lezioni
+	while Z.corso == "pozioni" and b.t_sim < t:
+		var p: Array = Z.RICETTE[Z.ric].passi[Z.passo]
+		match p[0]:
+			"ing": if not await usa("ing_" + p[1], 1.3) or not await usa("calderone", 2.0): return
+			"fuoco": await b.lancia("ignis", Z.cald.global_position + Vector3(0, 0.6, 0)); await b.aspetta(1.2)
+			"mescola":
+				var q: Dictionary = G.ui.quadrante
+				if not q.is_empty() and absf(wrapf(q.a - q.z, -PI, PI)) < 0.15: G.gioco._cerca(); G.gioco.usa()
+				await b.passo_()
+	await b.aspetta(1.5); await calmo(); b.log_("ok pozione rifatta, infusi %s" % G.dati.get("infusi", 0)) if Z.corso == "" else b.male("pozione rifatta senza fine")
+
+func vicino_a(id: String) -> bool:
+	## arriva a piedi fino a un oggetto e lo prende, provando da piu' lati
+	if not G.gioco.ha_interagibile(id): return false
+	var x: Dictionary = G.gioco.inter.filter(func(q): return q.id == id)[0]; var p: Vector3 = G.gioco._pi(x); var l: Vector3 = G.scuola.to_local(p); var err: int = b.problemi
+	if not await vai(l, 1.6): b.problemi = err
+	for g in 6:
+		b._guarda_a(p); await b.aspetta(0.3); G.gioco._cerca()
+		if G.gioco.vicino.get("id", "") == id: G.gioco.usa(); await b.aspetta(0.3); await calmo(); return true
+		var an := g * TAU / 6.0; var q: Vector3 = p + Vector3(cos(an), 0, sin(an)) * 1.4; await passo(q, 0.5, 2.5); b.problemi = err
+	b.log_("  %s: arrivato a %s, l'oggetto e' a %s, vicino '%s'" % [id, L().snapped(Vector3.ONE * 0.01), l.snapped(Vector3.ONE * 0.01), G.gioco.vicino.get("id", "-")]); return false

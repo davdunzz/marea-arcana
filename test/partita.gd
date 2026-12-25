@@ -54,6 +54,7 @@ func _ready() -> void:
 			if k > ind("registro"): G.dati.sezione_muta = true
 			if k > ind("scala142"): G.dati.muro142 = true
 			if k > ind("salto"): G.dati.salto_fatto = true
+		if opz.has("extra"): G.dati.merge({"libro": 2, "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
 		if opz.da == "varco": G.dati.barca = [d.luoghi.caletta[0] + 14, d.luoghi.caletta[1] + 8, 1.2]; G.dati.in_barca = true
 		var f := FileAccess.open(g.SALVA, FileAccess.WRITE); f.store_string(JSON.stringify(G.dati)); f.close(); g.continua()
 	while not g.in_gioco or G.pg.fermo: await passo_()
@@ -67,6 +68,7 @@ func _ready() -> void:
 		if G.storia.attuale() == t: male("tappa %s: nessun avanzamento" % t); break
 		log_("ok %-16s in %5.0f s  vita %d  svenimenti %d" % [t, t_sim - t0, int(G.pg.vita), giu])
 		while G.pg.fermo or not g.in_gioco or G.ui.schermo != null or not G.ui.dial.is_empty(): await _chiudi_schermi()
+	if opz.has("extra"): await b2.extra()
 	log_("FINE tappa=%s problemi=%d svenimenti=%d" % [G.storia.attuale(), problemi, giu]); get_tree().quit(1 if problemi else 0)
 
 func ind(n: String) -> int:

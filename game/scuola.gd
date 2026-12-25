@@ -38,7 +38,7 @@ const NODI := {
 	"b0": Vector3(-14.6, 7, 0), "b1": Vector3(-17.2, 7, 2.5), "b2": Vector3(-24.6, 7, 2.7), "b3": Vector3(-30.6, 7, 2.7), "b4": Vector3(-36.6, 7, 2.7), "b5": Vector3(-44.2, 7, 0), "b2n": Vector3(-24.6, 7, -2.7), "b3n": Vector3(-30.6, 7, -2.7), "b4n": Vector3(-36.6, 7, -2.7), "bs": Vector3(-16.4, 7, 6.4), "bs0": Vector3(-15.8, 7, 8.25), "bs1": Vector3(-26.7, 12.4, 8.25), "bg1": Vector3(-36, 12.4, 7.4), "bg2": Vector3(-50.6, 12.4, 7.3), "bg3": Vector3(-50.6, 12.4, -7.3), "bg4": Vector3(-34, 12.4, -7.4), "bg5": Vector3(-17, 12.4, -7.4), "bm": Vector3(-48.6, 7, 0),
 	"p0": Vector3(-12.9, 0, 0), "p1": Vector3(-20.4, -4, 0), "p2": Vector3(-23.4, -4, -2.6), "p3": Vector3(-29.2, -4, -3.4), "p4": Vector3(-35, -4, -2.4), "p2s": Vector3(-23.4, -4, 2.6), "p3s": Vector3(-29.2, -4, 3.4), "p4s": Vector3(-35, -4, 2.4),
 	"d0": Vector3(14.6, 0, 0), "d1": Vector3(17.2, 0, 0), "d2": Vector3(18.6, 0, -3.7), "d3": Vector3(32, 0, -3.7), "d4": Vector3(46, 0, -3.7), "d5": Vector3(46.8, 0, 0), "d6": Vector3(46, 0, 3.7), "d7": Vector3(32, 0, 3.7), "d8": Vector3(18.6, 0, 3.7),
-	"c0": Vector3(0, 7, 15.0), "c1": Vector3(0, 7, 17.4), "c2": Vector3(1.2, 7, 23.5), "c3": Vector3(-2.4, 7, 27.6), "c4": Vector3(8.1, 7, 18.6), "c5": Vector3(8.1, 10.5, 28.0), "c6": Vector3(5.6, 10.5, 28.4), "c7": Vector3(-6, 10.5, 28.6), "c8": Vector3(-2.2, 7, 17.6),
+	"c0": Vector3(0, 7, 15.0), "c1": Vector3(0, 7, 17.4), "c2": Vector3(-1.3, 7, 23.5), "c3": Vector3(-2.4, 7, 27.6), "c4": Vector3(8.1, 7, 18.6), "c5": Vector3(8.1, 10.5, 28.0), "c6": Vector3(5.6, 10.5, 28.4), "c7": Vector3(-6, 10.5, 28.6), "c8": Vector3(-2.2, 7, 17.6),
 	"u0": Vector3(14.6, 14, 0), "u1": Vector3(17.6, 14, 0), "u2": Vector3(20.6, 14, 0)}
 const ARCHI := [["sala", "sc0"], ["sala", "so"], ["sala", "se"], ["so", "sc0"], ["se", "sc0"], ["so", "poz"], ["so", "no"], ["no", "poz"], ["no", "cortile"], ["ne", "cortile"], ["se", "due"], ["se", "ne"], ["ne", "due"], ["sc0", "n1"], ["n1", "nw1"], ["nw1", "w1"], ["w1", "sw1"], ["sw1", "s1"], ["s1", "se1"], ["se1", "e1"], ["e1", "ne1b"], ["ne1b", "ne1"], ["ne1", "n1"], ["ne1", "s2b"], ["s2b", "se2"], ["se2", "e2"], ["e2", "ne2"], ["ne2", "n2"], ["n2", "nw2"], ["nw2", "w2"], ["w2", "sw2"], ["sw2", "s2"], ["s2", "s2b"], ["sw2", "k0"], ["k0", "k1"], ["k1", "k2"],
 	["w1", "b0"], ["b0", "b1"], ["b1", "b2"], ["b2", "b3"], ["b3", "b4"], ["b4", "b5"], ["b2n", "b3n"], ["b3n", "b4n"], ["b4n", "b5"], ["b2", "b2n"], ["b3", "b3n"], ["b4", "b4n"], ["b1", "bs"], ["bs", "bs0"], ["bs0", "bs1"], ["bs1", "bg1"], ["bg1", "bg2"], ["bg2", "bg3"], ["bg3", "bg4"], ["bg4", "bg5"], ["b5", "bm"],
@@ -249,6 +249,7 @@ func _mare_muto(n: Node3D) -> void:
 func stanza_di(l: Vector3) -> String:
 	for k in STANZE:
 		var d: Dictionary = STANZE[k]
+		if k == "biblioteca" and l.y > 19.0 and l.x > -14.7: continue      # il corridoio della scala 142 passa sopra la biblioteca
 		if k != "scale" and l.x >= d.a.x and l.y >= d.a.y and l.z >= d.a.z and l.x <= d.b.x and l.y <= d.b.y and l.z <= d.b.z: return k
 	return "scale"
 
@@ -271,7 +272,7 @@ func punto(st: String, n: String) -> Vector3: var p: Array = dati[st].posti[n]; 
 # ---------- entrare e uscire
 func _mondo_visibile(v: bool) -> void:
 	for n in [G.mondo, G.flora, G.mare, G.luoghi]: if n: n.visible = v
-	var f: Node = G.gioco.get_node_or_null("fauna"); if f: f.visible = v
+	var f: Node = G.gioco.get_node_or_null("fauna"); if f: f.visible = v; f.set_process(v)
 	G.cielo.luce.visible = v; visible = not v
 
 func metti_dentro(st: String, l: Vector3, yaw: float) -> void:
@@ -514,4 +515,6 @@ func svuota() -> void:
 	for a in abitanti.duplicate(): if is_instance_valid(a): a.queue_free()
 	for c in get_children(): if c.name != "": c.queue_free()
 	stanze.clear(); porte.clear(); uscite.clear(); luoghi_c.clear(); abitanti.clear(); passanti.clear(); arredi.clear(); cancelli.clear(); clessidre.clear(); _vis.clear(); _chiuse.clear(); giro = null; muro = null; griglia = null; _chieste.clear(); buio = 0.0; _buio = 0.0; _transito = false; _giro_muove = false; _giro_t = 0.0; _giro_a = 0.0; giro_fermo = false
-	if dentro != "": dentro = ""; if G.cielo: G.cielo.scuola(false, {}); G.cielo.luce.visible = true
+	if dentro != "":
+		dentro = ""; for n in [G.mondo, G.flora, G.mare, G.luoghi]: if n and is_instance_valid(n): n.visible = true
+		if G.cielo: G.cielo.scuola(false, {}); G.cielo.luce.visible = true

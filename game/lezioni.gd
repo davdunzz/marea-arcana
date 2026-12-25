@@ -276,7 +276,9 @@ func lux_stella() -> bool:
 	return true
 func _spegni() -> void:
 	## una stella della Nave si spegne
-	stelle.k = 99; var n = null; for x in _tmp: if is_instance_valid(x) and x is MeshInstance3D and x.has_meta("d") and (x.get_meta("d") as Vector3).angle_to(_dir(CENTRI[0] + FIGURE[0][3])) < 0.01: n = x
+	stelle.k = 99
+	if G.storia.attuale() != "stelle": voto("Astronomia", err, fine_); return      # le altre volte il cielo resta al suo posto
+	var n = null; for x in _tmp: if is_instance_valid(x) and x is MeshInstance3D and x.has_meta("d") and (x.get_meta("d") as Vector3).angle_to(_dir(CENTRI[0] + FIGURE[0][3])) < 0.01: n = x
 	if n: var t := create_tween(); t.tween_property(n, "scale", Vector3.ONE * 1.8, 0.5); t.tween_property(n, "scale", Vector3.ONE * 0.01, 1.2)
 	G.suono.fai("s_vuoto", 0, 0.5); G.suono.fai("s_dissolvi", -4, 0.6); G.pg.scossa = 0.2; await get_tree().create_timer(2.4 if not G.prova else 0.2).timeout
 	if corso == "stelle": voto("Astronomia", err, fine_)
