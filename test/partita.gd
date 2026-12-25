@@ -65,7 +65,7 @@ func _ready() -> void:
 			if k > ind("nome3"): G.dati.nomi3.append("ultima"); G.dati.nome_isola = "Casa Storta"
 			if opz.da == "luce3": var ar: Array = d.luoghi.arrivo; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
 			elif mp == "arcipelago" and opz.da in ["sirene3", "sotto3", "bonaccia3", "tre_isole"]: var ar: Array = {"sirene3": [-600, 700], "sotto3": [330, 1040], "bonaccia3": [330, 1190], "tre_isole": [-440, -1050]}[opz.da]; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
-		if opz.has("extra"): G.dati.merge({"libro": 2, "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
+		if opz.has("extra"): G.dati.merge({"libro": 3, "finito3": true, "nome_isola": "Casa Storta", "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"], "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
 		if opz.da == "varco": G.dati.barca = [d.luoghi.caletta[0] + 14, d.luoghi.caletta[1] + 8, 1.2]; G.dati.in_barca = true
 		var f := FileAccess.open(g.SALVA, FileAccess.WRITE); f.store_string(JSON.stringify(G.dati)); f.close(); g.continua()
 	while not g.in_gioco or G.pg.fermo: await passo_()

@@ -33,6 +33,8 @@ func _via() -> void:
 	ok(not G.Lingua.en and String(JSON.parse_string(FileAccess.get_file_as_string("user://opzioni.json")).get("lingua", "")) == "it", "e la scelta resta scritta")
 	ok(not bottone("Continua"), "niente Continua senza salvataggio"); bottone("Opzioni"); await fr(5); ok(G.ui.nome_schermo == "opzioni", "opzioni"); bottone("Indietro"); await fr(5); ok(G.ui.nome_schermo == "menu", "ritorno al menu"); ok(bottone("Nuova partita"), "nuova partita")
 	ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000), "l'introduzione finisce e si gioca"); var p: Vector3 = G.pg.global_position
+	# il cuore del gioco batte: il tempo giocato, il meteo e il controllo della fluidita' vanno avanti a ogni passo
+	var bat := [float(G.dati.get("tempo", 0.0)), float(G.gioco._t_glob), int(G.gioco._fr)]; await fr(30); ok(float(G.dati.get("tempo", 0.0)) > bat[0] + 0.3 and float(G.gioco._t_glob) > bat[1] + 0.3 and int(G.gioco._fr) >= bat[2] + 28, "tempo giocato, meteo e fluidita' avanzano")
 	tasto(KEY_W, true); await fr(90); tasto(KEY_W, false); ok(G.pg.global_position.distance_to(p) > 4.0, "W cammina (%.1f m)" % G.pg.global_position.distance_to(p)); p = G.pg.global_position
 	tasto(KEY_SHIFT, true); tasto(KEY_W, true); await fr(90); tasto(KEY_W, false); tasto(KEY_SHIFT, false); ok(G.pg.global_position.distance_to(p) > 9.0, "Shift corre (%.1f m)" % G.pg.global_position.distance_to(p)); await fr(40)
 	var y: float = G.pg.global_position.y; tasto(KEY_SPACE, true); await fr(12); tasto(KEY_SPACE, false); ok(G.pg.global_position.y > y + 0.5, "Spazio salta (%.2f m)" % (G.pg.global_position.y - y)); await fr(60)

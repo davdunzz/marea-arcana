@@ -74,7 +74,10 @@ func costruisci(nome: String) -> void:
 func _isola() -> void:
 	var r: Vector3 = P.relitto
 	# relitto: il veliero spezzato e i suoi resti
-	var v := metti("oggetti/veliero", r.x - 20, r.z + 26, 205, -4.6, 1.0, 1200, "veliero"); v.rotation_degrees = Vector3(-9, 205, 24)
+	var v := metti("oggetti/veliero", r.x - 22, r.z + 27, 205, 0, 1.0, 1200, "veliero", -3.3); v.rotation_degrees = Vector3(-4, 205, 19)
+	# lo scafo e' solido: ci si nuota attorno, non attraverso
+	var sb := StaticBody3D.new(); sb.collision_layer = 1; v.add_child(sb)
+	for q in [[Vector3(5.6, 4.6, 19), Vector3(0, 2.3, -3.0)], [Vector3(3.2, 4.4, 6), Vector3(0, 2.6, 8.6)], [Vector3(5.6, 3.2, 5.4), Vector3(0, 6.2, -13.6)]]: var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = q[0]; cs.shape = bx; cs.position = q[1]; sb.add_child(cs)
 	for c in v.find_children("*Sail*", "MeshInstance3D", true, false): c.visible = false
 	for q in [["barile", 3, 2], ["barile", 4.2, 3.1], ["cassa", -3, 1.5], ["cassa", -3.8, 2.6], ["sacchi", 5.5, -2], ["barile", -7, 5], ["cassa", 9, 4], ["barchetta", 13, 1], ["ossa", -5, -3]]: metti("oggetti/" + q[0], r.x + q[1], r.z + q[2], rng.randf() * 360, -0.06, 1, 140)
 	metti("natura/tronco", r.x + 7, r.z - 3, 40); metti("natura/lastra", P.inizio.x - 9, P.inizio.z - 7, 20, -0.35, 0.5, 300)

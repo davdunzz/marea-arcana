@@ -14,6 +14,7 @@ var nebbia_extra := 0.0
 var nebbia_mira := 0.0
 var sotto := false                # camera sott'acqua
 var limpido := 0.0                # quanto si vede lontano sott'acqua
+var fosco := 0.0                  # 1: l'alba non colora niente (la notte della tempesta)
 var luce: DirectionalLight3D
 var amb: WorldEnvironment
 var env: Environment
@@ -68,7 +69,7 @@ func _process(dt: float) -> void:
 	notte = 1.0 - smoothstep(-0.12, 0.12, s)
 	var giorno := s > -0.02; var d := dir if giorno else luna
 	d.y = maxf(d.y, 0.09); d = d.normalized(); luce.look_at_from_position(Vector3.ZERO, -d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT)
-	var tr := exp(-pow(s * 5.2 - 0.12, 2.0)); var cs := Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.56, 0.27), tr)
+	var tr := exp(-pow(s * 5.2 - 0.12, 2.0)) * (1.0 - fosco); var cs := Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.56, 0.27), tr)
 	var e := smoothstep(-0.02, 0.24, s) * 1.9
 	if not giorno: cs = Color(0.50, 0.63, 0.95); e = smoothstep(0.02, 0.2, -s) * 0.46
 	e *= lerpf(1.0, 0.16, tempesta)
@@ -82,7 +83,7 @@ func _process(dt: float) -> void:
 	_agg -= dt
 	if _agg <= 0.0:
 		_agg = 0.12
-		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", _t], ["aurora", aurora]]: sky_m.set_shader_parameter(q[0], q[1])
+		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", _t], ["aurora", aurora], ["fosco", fosco]]: sky_m.set_shader_parameter(q[0], q[1])
 	var gi := smoothstep(-0.12, 0.22, s); var fc := Color(0.022, 0.034, 0.062).lerp(Color(0.56, 0.71, 0.84), gi).lerp(Color(0.88, 0.55, 0.40), tr * 0.6).lerp(Color(0.02, 0.026, 0.034).lerp(Color(0.33, 0.38, 0.42), gi), tempesta * 0.9)
 	var fd := lerpf(0.00020, 0.0026, tempesta) + nebbia_extra * 0.014
 	if sotto: fc = Color(0.012, 0.15, 0.19).lerp(Color(0.020, 0.25, 0.31), limpido) * lerpf(1.0, 0.12 + limpido * 0.16, notte); fd = lerpf(0.075, 0.018, limpido)

@@ -28,10 +28,10 @@ static func _nave(p: Vector3, gr: float, sc := 1.0) -> Node3D:
 # ---------- la notte della tempesta
 static func prologo() -> void:
 	if not G.regia.si_puo(): return
-	var c := Vector3(-60, 0, 880); var ora: float = G.cielo.ora; G.cielo.ora = 5.76; G.cielo.scorre = false; G.cielo.tempesta = 1.0; G.cielo.tempesta_mira = 1.0; G.mare.forza = 2.3; G.mare.forza_mira = 2.3; var n: Node3D = _nave(c, 40.0, 1.0); n.vel = Vector3(sin(0.7), 0, cos(0.7)) * 2.2; var tu: Node3D = G.regia.attore("eroe", c, 0.0, "guardingo"); tu.reparent(n); tu.position = Vector3(0, 6.28, -14.6); tu.rotation = Vector3.ZERO
+	var c := Vector3(-60, 0, 880); var ora: float = G.cielo.ora; G.cielo.ora = 5.95; G.cielo.fosco = 1.0; G.cielo.scorre = false; G.cielo.tempesta = 1.0; G.cielo.tempesta_mira = 1.0; G.mare.forza = 2.3; G.mare.forza_mira = 2.3; var n: Node3D = _nave(c, 40.0, 1.0); n.vel = Vector3(sin(0.7), 0, cos(0.7)) * 2.2; var tu: Node3D = G.regia.attore("eroe", c, 0.0, "guardingo"); tu.reparent(n); tu.position = Vector3(0, 6.28, -14.6); tu.rotation = Vector3.ZERO
 	G.luoghi.luce(n, Vector3(1.5, 8.5, -12.2), Color(1.0, 0.62, 0.30), 4.0, 13.0, true, true); G.luoghi.luce(n, Vector3(-34, 30, -26), Color(0.42, 0.58, 1.0), 9.0, 80.0, true)
-	# una luce di taglio, che nessuno nota: senza, la prima cosa che si vede del gioco e' un rettangolo nero
-	var lu := DirectionalLight3D.new(); lu.light_color = Color(0.60, 0.70, 1.0); lu.light_energy = 0.62; lu.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; G.regia.palco().add_child(lu); lu.look_at_from_position(Vector3.ZERO, Vector3(-0.55, -0.50, -0.67)); G.cielo.limpido = 1.0
+	# la luna dietro la nave: vele in controluce, riflessi sulle onde, e l'eroe col bordo di luce
+	var lu := DirectionalLight3D.new(); lu.light_color = Color(0.62, 0.76, 1.0); lu.light_energy = 1.15; lu.light_specular = 0.65; lu.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; G.regia.palco().add_child(lu); lu.look_at_from_position(Vector3.ZERO, Basis(Vector3.UP, n.giro) * Vector3(0.56, -0.46, 0.72)); G.cielo.limpido = 1.0
 	var ff := func(x: float, y: float, z: float) -> Callable: return func() -> Vector3: return n.global_position + Basis(Vector3.UP, n.giro) * Vector3(x, y, z)
 	await G.regia.gira([
 		{"t": 6.5, "da": ff.call(70, 46, 95), "a": ff.call(38, 15, 52), "guarda": ff.call(0, 8, 0), "fov": [50, 46], "nero": true, "apre": 2.0, "detti": [[1.6, "", "Acqua.", 2.6]], "ev": [[1.2, func(): G.cielo.fulmine()], [1.45, func(): G.cielo.lampo = 1.1], [3.0, func(): G.cielo.lampo = 0.8], [4.6, func(): G.cielo.fulmine()], [4.8, func(): G.cielo.lampo = 1.2]]},
@@ -40,7 +40,7 @@ static func prologo() -> void:
 		{"t": 1.4, "da": ff.call(52, 10, 60), "a": ff.call(52, 10, 60), "guarda": ff.call(0, 8, 0), "fov": [40, 38], "taglio": true, "ev": [[0.15, func(): G.magia.fulmine(n.global_position + Vector3(0, 16, 0)); Fx.scoppio(n, n.global_position + Vector3(0, 8, 0), Color(1.0, 0.6, 0.3), 5.0); G.suono.fai("s_scoppio", 2, 0.6)]]},
 		{"t": 6.0, "da": c + Vector3(24, -1.2, 30), "a": c + Vector3(24, -13.0, 30), "guarda": c + Vector3(20, 3, 20), "guarda_a": c + Vector3(20, -4, 20), "fov": [70, 60], "terra": false, "chiude": true, "detti": [[1.4, "", "Poi più niente.", 3.2]], "ev": [[0.0, func(): _pagine(G.regia.palco(), c + Vector3(21, -3, 23), 40, 0.5, 9.0, Vector3(0, -1, 0)); n.visible = false]]}],
 		{"nero": true, "resta_nero": true, "musica": "tema"})
-	G.cielo.ora = ora; G.cielo.scorre = true; G.cielo.tempesta = 0.8; G.mare.forza = 1.2; G.mare.forza_mira = 1.0; G.cielo.sotto = false; G.cielo.limpido = 0.0
+	G.cielo.ora = ora; G.cielo.scorre = true; G.cielo.tempesta = 0.8; G.mare.forza = 1.2; G.mare.forza_mira = 1.0; G.cielo.sotto = false; G.cielo.limpido = 0.0; G.cielo.fosco = 0.0
 
 # ---------- l'arrivo a Brumaria
 static func arrivo() -> void:

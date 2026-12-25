@@ -21,16 +21,17 @@ varying float dcam;
 float alt(vec2 p){return textureLod(altezze,(p+meta+cella*.5)/(2.*meta+cella),0.).r;}
 void vertex(){
 	float sz=MODEL_MATRIX[0][0];
-	float liv=log2(sz/foglia);
-	vec3 w=(MODEL_MATRIX*vec4(VERTEX.x,0.,VERTEX.z,1.)).xyz;
-	float r1=lod_base*exp2(liv);
-	float d=distance(vec3(w.x,alt(w.xz),w.z),occhio);
-	float m=clamp((d-r1*.72)/(r1*.24),0.,1.);
-	vec2 g=VERTEX.xz*32.;vec2 fr=fract(g*.5)*2.;g-=fr*m;
+	float r1=lod_base*sz/foglia,pa=1.;vec2 g=VERTEX.xz*32.;vec3 w=vec3(0.);
+	// ogni vertice scivola sulla griglia piu' larga prima del confine col pezzo vicino. Due passi: il bordo lontano di un pezzo puo'
+	// toccarne uno che si sta gia' allargando di nuovo, e con un passo solo restava un gradino (sulle spiagge si vedeva un taglio dritto)
+	for(int k=0;k<2;k++){
+		w=(MODEL_MATRIX*vec4(g.x/32.,0.,g.y/32.,1.)).xyz;float d=distance(vec3(w.x,alt(w.xz),w.z),occhio);if(k==0)dcam=d;
+		g-=fract(g*.5/pa)*2.*pa*clamp((d-r1*.72)/(r1*.24),0.,1.);r1*=2.;pa*=2.;
+	}
 	w=(MODEL_MATRIX*vec4(g.x/32.,0.,g.y/32.,1.)).xyz;
 	float y=alt(w.xz);
 	y-=VERTEX.y*sz*.06; // gonne contro le fessure
-	VERTEX=vec3(g.x/32.,y,g.y/32.);wp=vec3(w.x,y,w.z);dcam=d;
+	VERTEX=vec3(g.x/32.,y,g.y/32.);wp=vec3(w.x,y,w.z);
 	NORMAL=vec3(0.,1.,0.);TANGENT=vec3(1.,0.,0.);BINORMAL=vec3(0.,0.,1.);
 }
 vec3 norm_at(vec2 p,float e){float a=alt(p-vec2(e,0.)),b=alt(p+vec2(e,0.)),c=alt(p-vec2(0.,e)),d=alt(p+vec2(0.,e));return normalize(vec3(a-b,2.*e,c-d));}

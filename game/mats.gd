@@ -171,6 +171,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"lava": var m := ShaderMaterial.new(); m.shader = sh("lava"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"ala": var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.80, 0.90, 0.95, 0.34); m.roughness = 0.2; m.metallic_specular = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"filo": return piatto(Color(0.07, 0.045, 0.03), "stoffa", 0.9)
+		"naveScafo", "navePonte", "naveAlberi", "naveVele": var m := ShaderMaterial.new(); m.shader = sh("nave"); m.set_shader_parameter("parte", ["naveScafo", "navePonte", "naveAlberi", "naveVele"].find(nome)); m.set_shader_parameter("colore", col); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"brace": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.4, 1.35, 0.25); return m
 		"paglia_c": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("tessuto_d"); m.albedo_color = Color(0.86, 0.64, 0.27); m.roughness = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"nastro_c": return piatto(Color(0.30, 0.05, 0.05), "stoffa", 0.9)
@@ -232,9 +233,41 @@ static func applica(n: Node, mappa := {}) -> void:
 			n.set_surface_override_material(i, prendi(mappa.get(nome, nome), b))
 	for c in n.get_children(): applica(c, mappa)
 
+const NAVE := {"Wood": "naveScafo", "LightWood": "navePonte", "DarkWood": "naveAlberi", "Fabric": "naveVele"}
+const NAVI := ["oggetti/veliero", "arcipelago/relitto_prua", "arcipelago/relitto_poppa"]
 static func scena(p: String, mappa := {}) -> Node3D:
 	var s: PackedScene = load("res://assets/models/" + p + ".glb")
-	var n: Node3D = s.instantiate(); applica(n, mappa); return n
+	var n: Node3D = s.instantiate()
+	if p in NAVI:
+		mappa = NAVE.merged(mappa, true)
+		for x in n.find_children("*", "MeshInstance3D", true, false): x.mesh = liscia(x.mesh)
+	applica(n, mappa); return n
+
+static func liscia(me: Mesh, gradi := 44.0) -> Mesh:
+	## normali morbide: un modello squadrato prende la luce come se fosse curvo, gli spigoli veri restano spigoli
+	var k := "liscia:%s" % me.resource_path if me.resource_path != "" else "liscia:%d" % me.get_instance_id()
+	if _c.has(k): return _c[k]
+	var o := ArrayMesh.new(); var so := cos(deg_to_rad(gradi))
+	for s in me.get_surface_count():
+		var a := me.surface_get_arrays(s); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var no: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix := PackedInt32Array()
+		if a[Mesh.ARRAY_INDEX] != null: ix = a[Mesh.ARRAY_INDEX]
+		else: ix = PackedInt32Array(range(v.size()))
+		var facce := PackedVector3Array(); var chi := {}
+		for t in ix.size() / 3:
+			var i0 := ix[t * 3]; var i1 := ix[t * 3 + 1]; var i2 := ix[t * 3 + 2]; var f := (v[i1] - v[i0]).cross(v[i2] - v[i0]); if f.dot(no[i0] + no[i1] + no[i2]) < 0.0: f = -f
+			facce.append(f)
+			for i in [i0, i1, i2]:
+				var q := Vector3i((v[i] * 500.0).round())
+				if not chi.has(q): chi[q] = []
+				chi[q].append(t)
+		var nv := PackedVector3Array(); var nn := PackedVector3Array()
+		for j in ix.size():
+			var f: Vector3 = facce[j / 3]; var fu := f.normalized(); var somma := Vector3.ZERO
+			for t in chi[Vector3i((v[ix[j]] * 500.0).round())]:
+				if facce[t].normalized().dot(fu) > so: somma += facce[t]
+			nv.append(v[ix[j]]); nn.append(somma.normalized() if somma.length() > 1e-9 else no[ix[j]])
+		var r := []; r.resize(Mesh.ARRAY_MAX); r[Mesh.ARRAY_VERTEX] = nv; r[Mesh.ARRAY_NORMAL] = nn; o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r); o.surface_set_material(s, me.surface_get_material(s))
+	_c[k] = o; return o
 
 static func maglia(p: String, nodo := "") -> Mesh:
 	## mesh con i materiali gia' assegnati, per i MultiMesh

@@ -340,7 +340,8 @@ func _process(dt: float) -> void:
 		return
 	if not G.pg.is_processing() and G.ui.nome_schermo == "": G.pg.set_process(true)
 	if get_tree().paused: return
-	var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; _segui_cam(o); G.mondo.collisioni(G.pg.global_position);      # nelle scene il dettaglio sta dove guarda la scena _fr += 1; _t_glob += dt; G.dati["tempo"] = float(G.dati.get("tempo", 0.0)) + dt; _fluido(dt)
+	# nelle scene filmate il dettaglio sta dove guarda la scena
+	var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; _segui_cam(o); G.mondo.collisioni(G.pg.global_position); _fr += 1; _t_glob += dt; G.dati["tempo"] = float(G.dati.get("tempo", 0.0)) + dt; _fluido(dt)
 	if _fr % 6 == 0: _cerca()
 	_zone(dt); _gara(dt); _tesori_vicini(dt); _t_salva -= dt
 	if _t_salva <= 0.0 and not G.pg.fermo and G.suono.combatti <= 0.0 and G.ui.dial.is_empty(): _t_salva = 60.0; salva()

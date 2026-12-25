@@ -14,7 +14,9 @@ rc=hyp(*CIMI);th=np.arctan2(Z-CIMI[1],X-CIMI[0]);var=lambda g,w:ss((np.cos(th-ma
 cimi=(1-np.abs(rc-214+f1*56)/(36+f2*16+20*np.sin(th*2.3+.6)))*.9-var(-42,33)*2-var(98,15)*2
 cimi=np.maximum.reduce([cimi,el(CIMI[0]+16,CIMI[1]-6,40,28,30),el(-1250,-60,30,19,-20),el(-1392,-60,20,13,50),el(-1300,8,17,12,10),el(-1218,-172,15,10,70)])
 rv=np.hypot(x-VETR[0],z-VETR[1]);vetr=1-rv/244
-L=np.maximum.reduce([capo,ulti,isol,cimi*.6,vetr]);land=L>0;din=m.dist(~land);dout=m.dist(land)
+L=np.maximum.reduce([capo,ulti,isol,cimi*.6,vetr]);land=L>0
+# la distanza dalla riva, addolcita: quella a scalini dei pixel disegnava spiagge a denti di sega e tratti dritti col righello
+sd=ndi.gaussian_filter(m.dist(~land)-m.dist(land),1.7);sd+=(f2*4.6+m.noise(1/9,2,seed=91)*1.2)*np.exp(-(sd/12)**2);land=sd>0;din=np.clip(sd,0,None);dout=np.clip(-sd,0,None)
 h=np.where(land,ss(din/34)*3.6+ss((din-20)/90)*9,-ss(dout/110)*15-ss((dout-90)/420)*22-ss(dout/8)*.5)
 h+=np.where(land,ss((din-16)/50),0)*(f1*4.5+f2*1.2);h+=np.where(land,0,ss(dout/160)*m.noise(1/130,4,seed=71)*6)
 # Capolume: promontorio del faro, conca del paese
