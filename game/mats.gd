@@ -171,6 +171,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"lava": var m := ShaderMaterial.new(); m.shader = sh("lava"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"ala": var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.80, 0.90, 0.95, 0.34); m.roughness = 0.2; m.metallic_specular = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"filo": return piatto(Color(0.07, 0.045, 0.03), "stoffa", 0.9)
+		"cordame": var m := ShaderMaterial.new(); m.shader = sh("corda"); m.set_shader_parameter("colore", col); return m
 		"naveScafo", "navePonte", "naveAlberi", "naveVele": var m := ShaderMaterial.new(); m.shader = sh("nave"); m.set_shader_parameter("parte", ["naveScafo", "navePonte", "naveAlberi", "naveVele"].find(nome)); m.set_shader_parameter("colore", col); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"brace": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.4, 1.35, 0.25); return m
 		"paglia_c": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("tessuto_d"); m.albedo_color = Color(0.86, 0.64, 0.27); m.roughness = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
@@ -240,7 +241,9 @@ static func scena(p: String, mappa := {}) -> Node3D:
 	var n: Node3D = s.instantiate()
 	if p in NAVI:
 		mappa = NAVE.merged(mappa, true)
-		for x in n.find_children("*", "MeshInstance3D", true, false): x.mesh = liscia(x.mesh)
+		for x in n.find_children("*", "MeshInstance3D", true, false):
+			if String(x.name) == "Sartie": x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif String(x.name) != "Jib_Sail": x.mesh = liscia(x.mesh)
 	applica(n, mappa); return n
 
 static func liscia(me: Mesh, gradi := 44.0) -> Mesh:

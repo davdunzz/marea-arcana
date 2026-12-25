@@ -29,6 +29,16 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	if nome != "": nodi[nome] = n
 	return n
 
+var galla: Array = []              # cose ormeggiate: [nodo, quanto pesca, quanto segue l'onda, verso]
+func a_galla(n: Node3D, pesca: float, segue := 1.0) -> Node3D: galla.append([n, pesca, segue, n.rotation.y]); return n
+func _dondola(o: Vector3) -> void:
+	var t: float = G.mare.tempo
+	for q in galla:
+		if not is_instance_valid(q[0]): continue
+		var n: Node3D = q[0]; if absf(n.position.x - o.x) > 170.0 or absf(n.position.z - o.z) > 170.0: continue
+		var nn: Vector3 = Vector3.UP.lerp(G.mare.normale(n.position.x, n.position.z, 2.0), q[2]).normalized(); n.position.y = q[1] + G.mare.livello(n.position.x, n.position.z) * q[2]
+		n.basis = (Basis(Quaternion(Vector3.UP, nn)) * Basis(Vector3.UP, q[3] + sin(t * 0.21 + q[3]) * 0.05 * q[2]) * Basis(Vector3.BACK, sin(t * 0.9 + q[3] * 3.0) * 0.022 * q[2])).scaled(n.scale)
+
 func _due_modelli(n: Node3D, vis: float) -> void:
 	## da vicino l'albero intero, da lontano quello semplice; l'ombra la fa sempre il semplice
 	for m in n.find_children("*", "MeshInstance3D", true, false):
@@ -155,7 +165,7 @@ func _brumaria() -> void:
 	_verde(x, z, 30, 84, ["quercia1", "quercia2", "frassino2", "betulla2"], 34)
 	var o: Vector3 = P.molo
 	for i in 3: metti("edifici/molo", o.x - 24 + i * 24, o.z + 32, 0, 0, 1, 900, "molo%d" % i, 1.55)
-	metti("oggetti/veliero", o.x + 14, o.z + 46, 8, -2.0, 0.9, 2000, "nave_porto", 0.0); metti("oggetti/barchetta", o.x - 14, o.z + 34, 20, 0, 1, 400, "", 0.05); metti("oggetti/barchetta", o.x - 33, o.z + 36, -30, 0, 1, 400, "", 0.05)
+	a_galla(metti("oggetti/veliero", o.x + 14, o.z + 46, 8, 0, 0.9, 2000, "nave_porto", -2.0), -2.0, 0.45); a_galla(metti("oggetti/barchetta", o.x - 14, o.z + 34, 20, 0, 1, 400, "", -0.16), -0.16); a_galla(metti("oggetti/barchetta", o.x - 33, o.z + 36, -30, 0, 1, 400, "", -0.16), -0.16)
 	spargi(["barile", "cassa", "sacchi", "pacco2", "barile", "cassa"], o.x - 12, o.z + 4, 9, 14); spargi(["barile", "cassa", "sacchi", "pacco"], o.x + 14, o.z + 4, 8, 10)
 	for i in 4: lampione(o.x - 26 + i * 17, o.z + 14, 90)
 	_interno_taverna(); _interno_bottega()
@@ -294,6 +304,7 @@ func _process(dt: float) -> void:
 	if nodi.has("candele"): nodi.candele.position.y = sin(_t * 0.6) * 0.12
 	# accendi solo le luci piu' vicine
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
+	if G.mare and not galla.is_empty(): _dondola(o)
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue

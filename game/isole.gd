@@ -66,7 +66,7 @@ func _capo() -> void:
 	for q in [[-492.0, -1094.0, 176.0], [-518.0, -1092.0, 188.0], [-404.0, -1100.0, 192.0]]:
 		var n: Node3D = L.metti("arcipelago/palafitta", q[0], q[1], q[2], 0, 1, 1200, "palafitta%d" % k, 2.0); var c: Node3D = L._modello("edifici/capanna"); n.add_child(c); c.position = Vector3(0, 0.02, -1.4); c.scale = Vector3(0.86, 0.86, 0.80); c.rotation_degrees.y = 0
 		for m in c.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 1200.0
-		L.luce(n, n.basis * Vector3(0, 2.1, 3.2), Color(1.0, 0.66, 0.34), 1.6, 8.0); L.metti("oggetti/barchetta", q[0] + 7.5, q[1] + 2.0, 20 + k * 40, 0, 1, 500, "", 0.05); k += 1
+		L.luce(n, n.basis * Vector3(0, 2.1, 3.2), Color(1.0, 0.66, 0.34), 1.6, 8.0); L.a_galla(L.metti("oggetti/barchetta", q[0] + 7.5, q[1] + 2.0, 20 + k * 40, 0, 1, 500, "", -0.16), -0.16); k += 1
 	for q in [["pesce", -1.3, 5.0], ["canna", 1.2, 6.0], ["cassa", 1.1, -4.0], ["barile", 1.2, -5.2]]: L.metti("oggetti/" + q[0], P.molo.x + q[1], P.molo.z + 9 + q[2], k * 50, 0, 1, 140, "", 1.33)
 	# il faro
 	var f: Vector3 = P.faro; L.metti("edifici/faro", f.x, f.z, 0, -0.1, 1, 0, "faro"); L.metti("oggetti/panca2", f.x + 7.5, f.z + 6.5, 40, 0, 1, 160); L.metti("oggetti/tavolo_t", f.x + 8.6, f.z + 4.2, 10, 0, 1, 160, "tavolo_marea"); L.metti("oggetti/barile", f.x - 5.6, f.z + 5.2, 0, 0, 1, 160); L.metti("oggetti/barile", f.x - 6.6, f.z + 4.4, 40, 0, 1, 160)

@@ -63,7 +63,7 @@ def costruisci():
     (DIST / 'manifest.json').write_text(json.dumps(out, indent=1)); print(json.dumps(out, indent=1))
 
 def rilascia():
-    m = json.loads((DIST / 'manifest.json').read_text()); nota = os.environ.get('NOTA', '').strip()[:1500]
+    m = json.loads((DIST / 'manifest.json').read_text()); nota = os.environ.get('NOTA', '').strip()[:9000]
     if (DIST / 'base.pck').exists():
         esegui('gh', 'release', 'create', 'base-' + m['base'], DIST / 'base.pck', DIST / 'importati.tar', DIST / 'MareaArcana.exe', '--prerelease', '--title', 'File di base ' + m['base'], '--notes', 'File tecnici per creare gli aggiornamenti. Per giocare scarica l\'ultima versione, non questa.')
     f = [DIST / 'MareaArcana.exe', DIST / 'manifest.json'] + ([DIST / 'patch.pck'] if (DIST / 'patch.pck').exists() else [])

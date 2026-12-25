@@ -125,6 +125,11 @@ class Mesh:
         for i in range(n-1):
             for k in range(seg):a=i*(seg+1)+k;b=a+seg+1;I+=[a,a+1,b,b,a+1,b+1]
         return s.raw(mat,P,N,U,I,M)
+    def cima(s,pts,r,seg=4,mat='cordame'):
+        # corda sottile: il raggio viaggia nella u, e lo shader la tiene larga almeno un pixel
+        q=Mesh('t');q.tube(mat,pts,r,seg)
+        for P,N,U,I in q.p[mat]:s.raw(mat,P,N,np.stack([np.full(len(P),r),np.asarray(U)[:,1]*.02],1),I)
+        return s
     # collisioni
     def colmesh(s,P,I,M=None):
         P=np.asarray(P,float)

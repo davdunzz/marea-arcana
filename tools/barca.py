@@ -12,7 +12,7 @@ def bt(s):return -.42+(.17*((.3-s)/.3)**2 if s<.3 else 0)+(((s-.55)/.45)**2.6*1.
 def P(s,u,d=0.):
     t=u*math.pi/2;b=max(bb(s)-d,.02);return [b*math.sin(t)**.7,bt(s)+d+(tp(s)-bt(s)-d)*(1-math.cos(t))**.9 if u>0 else bt(s)+d,Z0+LU*s]
 m=Mesh('barca');NS=26;NU=9
-CORDA=(.42,.31,.19,1);m.colors['paglia']=CORDA;m.colors['stendA']=(.10,.27,.38,1)
+CORDA=(.42,.31,.19,1);m.colors['paglia']=CORDA;m.colors['cordame']=CORDA;m.colors['stendA']=(.10,.27,.38,1)
 def fascia(mat,a,b,c,d,s0,s1,k,gira):
     # quadrilatero con la venatura che corre lungo lo scafo, senza stacchi
     q=np.array([a,b,c,d],'f4');n=np.cross(q[1]-q[0],q[3]-q[0]);n=n/max(np.linalg.norm(n),1e-9);v=k*.31;uv=np.array([[s0*2.1+v,v],[s1*2.1+v,v],[s1*2.1+v,v+.10],[s0*2.1+v,v+.10]],'f4');I=[0,1,2,0,2,3]
@@ -62,11 +62,11 @@ m.lathe('ferro',[(.0,.34),(.05,.31),(.11,.25),(.10,.235)],8,T(0,1.02,3.62));m.la
 # corda arrotolata e cime
 for k in range(4):m.tube('paglia',[[.42+(.20-k*.012)*math.cos(a),-.09+k*.035,1.75+(.20-k*.012)*math.sin(a)] for a in np.linspace(0,2*math.pi,15)],.02,5)
 for x in(-1,1):
-    m.tube('paglia',[[0,4.95,1.05],[x*1.02,.70,-.55]],.008,5);m.tube('ferro',[[x*1.02,.72,-.55],[x*1.02,.56,-.55]],.03,5)
-m.tube('paglia',[[0,4.95,1.05],[0,1.40,3.40]],.008,5)
+    m.cima([[0,4.95,1.05],[x*1.02,.70,-.55]],.008);m.tube('ferro',[[x*1.02,.72,-.55],[x*1.02,.56,-.55]],.03,5)
+m.cima([[0,4.95,1.05],[0,1.40,3.40]],.008)
 write(O+'barca.glb',[m]);print('barca',m.tris())
 # ---------- vela, con il perno sull'albero
-v=Mesh('vela');v.colors['paglia']=CORDA;W,H,Y0=3.5,2.5,2.35;nx,ny=14,10
+v=Mesh('vela');v.colors['paglia']=CORDA;v.colors['cordame']=CORDA;W,H,Y0=3.5,2.5,2.35;nx,ny=14,10
 def q(i,j):
     a,b=i/nx*2-1,j/ny;l=W/2*(.93+.07*b);pan=.62*(1-a*a)*math.sin(math.pi*(.12+b*.80))**.8;return [a*l,Y0+H*b+.10*(1-b)*(a*a)*-1+.05*(1-b),.13+pan]
 Pp,N,UV,I=[],[],[],[]
@@ -77,7 +77,7 @@ for j in range(ny):
     for i in range(nx):a=j*(nx+1)+i;I+=[a,a+1,a+nx+2,a,a+nx+2,a+nx+1]
 v.raw('velaMarea',np.array(Pp,'f4'),np.array(N,'f4'),np.array(UV,'f4'),np.array(I,'u4'))
 v.tube('legnoS',[[-W/2-.2,Y0+H+.05,.10],[0,Y0+H+.12,.12],[W/2+.2,Y0+H+.05,.10]],.05,7)
-for x in(-1,1):v.tube('paglia',[[x*W/2*.93,Y0-.05,.13],[x*.98,.66,-1.15]],.008,5)
+for x in(-1,1):v.cima([[x*W/2*.93,Y0-.05,.13],[x*.98,.66,-1.15]],.008)
 for i in range(9):x=(i/8*2-1)*W/2*.98;v.tube('paglia',[[x,Y0+H-.06,.14],[x,Y0+H+.12,.16],[x,Y0+H+.13,.05],[x,Y0+H-.04,.06]],.014,4)
 write(O+'barca_vela.glb',[v]);print('vela',v.tris())
 # ---------- tela dipinta

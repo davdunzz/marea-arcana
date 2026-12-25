@@ -27,7 +27,7 @@ void fragment(){
 		BACKLIGHT=c*.62;ru=.95;alt_=tr*.25+mc*.5;
 	}else if(parte==1){
 		vec3 t=a.y>.55?tavole(op.z,op.x,.215,5.2):(a.z>a.x?tavole(op.x,op.y,.24,2.6):tavole(op.z,op.y,.24,3.4));
-		float l=dot(c,vec3(.33));c=mix(c,vec3(l)*vec3(1.05,.98,.88),.38)*mix(.72,1.14,t.y)*(.52+.98*t.z);c*=mix(.78,1.10,mac);c=mix(c,vec3(.014,.012,.011),t.x*.88);ru=.74;alt_=t.z*.5-t.x*1.2;
+		float l=dot(c,vec3(.33));c=mix(c,vec3(l)*vec3(1.05,.98,.88),.38)*mix(.72,1.14,t.y)*(.52+.98*t.z);c*=mix(.78,1.10,mac);c=mix(c,vec3(.014,.012,.011),t.x*.88);ru=.78;alt_=t.z*.45-t.x*.35;
 	}else if(parte==0){
 		float sella=op.y-op.z*op.z*.0042;vec3 t=a.y>.72?tavole(op.z,op.x,.24,4.4):(a.z>a.x*1.25?tavole(op.x,op.y,.27,3.0):tavole(op.z,sella,.27,5.6));
 		c*=mix(.70,1.16,t.y)*(.48+1.06*t.z)*mix(.76,1.14,mac);
@@ -35,7 +35,7 @@ void fragment(){
 		float cons=smoothstep(.30,.52,t.z*.6+mac*.5);float fa=smoothstep(4.02,4.05,sella)*(1.-smoothstep(4.56,4.59,sella))*step(a.y,.7),ci=(smoothstep(3.86,3.88,sella)*(1.-smoothstep(4.01,4.03,sella))+smoothstep(4.58,4.60,sella)*(1.-smoothstep(4.73,4.75,sella)))*step(a.y,.7);
 		c=mix(c,vec3(.42,.235,.055)*(.5+.75*t.z),fa*cons*.9);c=mix(c,vec3(.022,.017,.015),ci*.92);
 		float lin=2.35+(mac-.5)*.8;c=mix(c,c*vec3(.34,.42,.36)+vec3(.004,.010,.006),1.-smoothstep(lin-.35,lin+.25,op.y));
-		c=mix(c,vec3(.010,.008,.007),t.x*.85);ru=.70;alt_=t.z*.5-t.x*1.2;
+		c=mix(c,vec3(.010,.008,.007),t.x*.85);ru=.72;alt_=t.z*.5-t.x*.7;
 	}else{
 		vec2 q=a.y>.7?op.xz:(a.x>a.z?op.zy:op.xy);float g=texture(rumore,q.yx*vec2(.4,2.6)+op.x*.1).r*.6+texture(rumore,q.yx*vec2(1.1,7.)+.5).r*.4;c*=.62+.78*g;
 		// legature di corda sugli alberi
