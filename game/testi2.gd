@@ -10,7 +10,7 @@ const DIARIO := {
 	"colazione": "Colazione. Finalmente un capitolo con del cibo.",
 	"pozioni": "Pozioni, nei sotterranei. Io resto chiuso, grazie. L'umidità mi arriccia gli angoli.",
 	"nico": "Quel bambino ti guarda da mezz'ora. O sei famoso o hai dell'inchiostro in faccia. Tutt'e due.",
-	"duelli": "La Sala dei Duelli, a est. Ricorda: Q per schivare. E per l'amor del cielo, non di faccia.",
+	"duelli": "La Sala dei Duelli, a est. Ricorda: {schiva} per schivare. E per l'amor del cielo, non di faccia.",
 	"biblioteca": "La biblioteca, primo piano a ovest. Il mio posto preferito al mondo. Comportati bene, mi conoscono.",
 	"volo": "Volo, in cortile. Io vado nella tasca interna. Quella con il bottone.",
 	"creature": "Elio insegna. E parla. Più di sei parole di fila. Devono averlo minacciato.",
@@ -31,7 +31,7 @@ const DIARIO := {
 	"ritorno2": "Nico c'è. Viola c'è. Tu ci sei. Io ci sono, anche se umido. Torniamo su.",
 	"festa": "Lanterne! In Sala Grande! E c'è la torta. Io non mangio, ma mi piace guardare."}
 
-const SPRONI := ["La linea dorata indica la porta giusta. Le scale, purtroppo, hanno le loro idee.", "Con M vedi la pianta della scuola. L'ho disegnata io, a memoria. La tua.", "Una lezione al giorno toglie il Silenzio di torno.", "Hai provato a rifare una lezione? Il voto si può migliorare. Il mio carattere no.", "R per bere un infuso, Q per schivare. Ripetilo con me. Io non posso, sto leggendo."]
+const SPRONI := ["La linea dorata indica la porta giusta. Le scale, purtroppo, hanno le loro idee.", "Con M vedi la pianta della scuola. L'ho disegnata io, a memoria. La tua.", "Una lezione al giorno toglie il Silenzio di torno.", "Hai provato a rifare una lezione? Il voto si può migliorare. Il mio carattere no.", "{infuso} per bere un infuso, {schiva} per schivare. Ripetilo con me. Io non posso, sto leggendo."]
 const LIBERO := ["Il Circolo dei Duelli ha ancora qualcuno che ti aspetta. La Tramontana ti guarda storto apposta.", "Mancano delle figurine dei Presidi. Lo so che le stai cercando anche tu.", "Il professor Silvano rivuole le sue rane. Cioè i suoi compiti. È complicato.", "Potremmo scendere a leggere due nomi. Fa bene a loro. E un po' anche a noi.", "Ci sono ancora stelle cadute, là fuori. Di notte brillano."]
 
 # ---------- Atto primo: la scuola
@@ -61,7 +61,7 @@ const ORTICA_3 := [
 	"Se sbagli te ne accorgi: fa «puf». Se sbagli molto, me ne accorgo io."]
 const ORTICA_4 := [
 	"Fammi vedere. Mmh. Colore giusto, odore discutibile, nessuna esplosione. Per Astralba è un'ottima annata.",
-	"Tre boccette. Tienile in tasca, e quando ti fai male bevine una: tasto R. Se finiscono, torna: il calderone è sempre lì.",
+	"Tre boccette. Tienile in tasca, e quando ti fai male bevine una: tasto {infuso}. Se finiscono, torna: il calderone è sempre lì.",
 	["Tu", "Le manca, la palude?"],
 	"Mi mancano le ranocchie. Qui stonano tutti."]
 const ORTICA := ["Mescolare è un'arte. Girare a vuoto pure, e vedo che ti riesce.", "Il barattolo sul terzo scaffale non è un ingrediente. È un ex studente. Scherzo. Credo.", "Se il calderone borbotta, borbotta anche tu. È buona educazione."]
@@ -80,7 +80,7 @@ const NIVES_1 := [
 	"Sette anni di ritardo. Seduto. No: in piedi. Sulla pedana.",
 	["Tu", "Maestra Tramontana?"],
 	"Nives Tramontana. Qui non si impara a vincere: si impara a restare interi. Il resto viene da sé.",
-	"Primo: la schivata. Tasto Q, e una direzione. Per un istante non ci sei, e il colpo passa. Il manichino tira. Tu, non esserci."]
+	"Primo: la schivata. Tasto {schiva}, e una direzione. Per un istante non ci sei, e il colpo passa. Il manichino tira. Tu, non esserci."]
 const NIVES_2 := [
 	"Accettabile. Secondo: la parata. Scutum tenuto alto è un ombrello. Scutum alzato all'ultimo istante è uno specchio.",
 	"Aspetta. Aspetta ancora. Quando il colpo ti sta già rovinando la giornata: adesso. E torna a chi l'ha mandato."]

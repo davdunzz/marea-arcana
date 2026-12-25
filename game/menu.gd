@@ -1,0 +1,68 @@
+extends RefCounted
+## Menu principale, partite salvate, opzioni e comandi: tutto usabile con mouse, tastiera o controller.
+const G = preload("res://game/g.gd")
+const Comodi = preload("res://game/comodi.gd")
+const LIBRI := ["", "Libro Primo — Il nome nel mare", "Libro Secondo — La notte che manca", "Libro Terzo — Le Isole Senza Nome"]
+
+static func principale(u: CanvasLayer) -> void:
+	var d := Comodi.leggi(); var ha := not d.is_empty(); var r := Control.new(); var gr := TextureRect.new(); var gd := Gradient.new(); gd.colors = PackedColorArray([Color(0.02, 0.04, 0.08, 0.86), Color(0.02, 0.04, 0.08, 0.35), Color(0.02, 0.04, 0.08, 0.0)]); gd.offsets = PackedFloat32Array([0, 0.35, 0.65]); var gt := GradientTexture2D.new(); gt.gradient = gd; gr.texture = gt; gr.set_anchors_preset(Control.PRESET_FULL_RECT); gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.add_child(gr)
+	var v := VBoxContainer.new(); v.anchor_top = 0.5; v.anchor_bottom = 0.5; v.offset_left = 110; v.offset_top = -330; v.custom_minimum_size.x = 430; v.add_theme_constant_override("separation", 11); r.add_child(v); v.add_child(u._lab("Marea Arcana", 100, Color(1, 0.95, 0.84), u.f_tit)); v.add_child(u._lab(LIBRI[clampi(int(d.get("libro", 1)), 1, 3)], 27, u.ORO, u.f_cors)); var sp := Control.new(); sp.custom_minimum_size.y = 26; v.add_child(sp)
+	var l := []; if ha: l.append(["Continua", func(): G.gioco.continua()])
+	l.append(["Nuova partita", func(): nuova(u)]); if ha or Comodi.libero() != 1: l.append(["Partite", func(): partite(u, "menu")])
+	l.append_array([["Opzioni", func(): opzioni(u, "menu")], ["Comandi", func(): comandi(u, "menu")], ["Crediti", u.crediti], ["Esci", func(): G.gioco.get_tree().quit()]])
+	for q in l:
+		var b: Button = u._bott(q[0], q[1], 29); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.custom_minimum_size.x = 330; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
+		if q[0] == "Continua": v.add_child(u._lab("    " + _dove(d), 19, Color(1, 1, 1, 0.6), u.f_cors))
+	var ve: Label = u._lab("versione " + G.gioco.versione(), 16, Color(1, 1, 1, 0.45), u.f_testo); ve.anchor_top = 1; ve.anchor_bottom = 1; ve.offset_top = -44; ve.offset_left = 110; r.add_child(ve); u.apri("menu", r)
+
+static func _dove(d: Dictionary) -> String:
+	## due parole su una partita: dove eri, da quanto giochi
+	var luogo := "Scoglio di Nessuno" if d.get("mappa", "isola") == "isola" else ("Astralba" if String(d.get("dentro", "")) != "" else ("Isole Senza Nome" if d.get("mappa", "") == "arcipelago" else String((d.get("visti", ["Brumaria"]) as Array).back()) if not (d.get("visti", []) as Array).is_empty() else "Brumaria"))
+	var t := luogo; if float(d.get("tempo", 0.0)) > 60.0: t += "  ·  " + Comodi.tempo(float(d.tempo))
+	return t
+
+static func nuova(u: CanvasLayer) -> void:
+	## una partita nuova va nel primo posto libero; se sono tutti pieni, scegli quale lasciare
+	var n := Comodi.libero()
+	if n > 0: G.opz.posto = n; G.gioco.salva_opzioni(); G.gioco.nuova()
+	else: partite(u, "menu", true)
+
+static func partite(u: CanvasLayer, da: String, nuovo := false) -> void:
+	var r: Control = u._sfondo(0.78); var v: VBoxContainer = u._centro(r, 900, 14); v.add_child(u._tit("Dove ricominciamo?" if nuovo else "Partite", 54))
+	if nuovo: var x: Label = u._lab("I tre posti sono pieni. Scegli quale partita lasciare andare.", 22, u.CARTA, u.f_cors); x.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(x)
+	for n in [1, 2, 3]:
+		var d := Comodi.leggi(n); var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", u._stile(Color(0.05, 0.08, 0.13, 0.82), Color(u.ORO, 0.85 if n == int(G.opz.posto) and not d.is_empty() else 0.22), 8, 22, 12)); v.add_child(p); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); p.add_child(h); var c := VBoxContainer.new(); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c)
+		if d.is_empty():
+			c.add_child(u._lab("Posto libero", 25, Color(1, 1, 1, 0.45), u.f_testo)); var b: Button = u._bott("Comincia qui", func(): G.opz.posto = n; G.gioco.salva_opzioni(); G.gioco.nuova(), 22); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); continue
+		c.add_child(u._lab(String(d.get("nome", "Senza nome")), 27, Color.WHITE, u.f_bold)); c.add_child(u._lab(LIBRI[clampi(int(d.get("libro", 1)), 1, 3)] if d.get("mappa", "isola") != "isola" else "Prologo — Lo Scoglio di Nessuno", 20, u.ORO, u.f_cors)); c.add_child(u._lab(_dove(d) + ("  ·  " + String(d.quando).left(16) if d.has("quando") else ""), 18, Color(1, 1, 1, 0.6), u.f_testo))
+		var g: Button = u._bott("Lasciala andare" if nuovo else "Gioca", (func(): u.conferma("Cominciare da capo qui? La partita che c'è andrà persa.", func(): Comodi.cancella(n); G.opz.posto = n; G.gioco.salva_opzioni(); G.gioco.nuova(), "partite")) if nuovo else (func(): G.opz.posto = n; G.gioco.salva_opzioni(); G.gioco.continua()), 22); g.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(g)
+		if not nuovo: var k: Button = u._bott("Cancella", func(): u.conferma("Cancellare questa partita? Non si torna indietro.", func(): Comodi.cancella(n); partite(u, da), "partite", "Sì, cancella"), 22); k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(k)
+	v.add_child(u._bott("Indietro", func(): u._torna(da))); u.apri("partite", r)
+
+static func opzioni(u: CanvasLayer, da: String, pag := 0) -> void:
+	var r: Control = u._sfondo(0.8); var v: VBoxContainer = u._centro(r, 800, 10); v.add_child(u._tit("Opzioni", 54)); var h0 := HBoxContainer.new(); h0.alignment = BoxContainer.ALIGNMENT_CENTER; h0.add_theme_constant_override("separation", 12); v.add_child(h0); var sch := ["Grafica", "Gioco", "Suono"]
+	for i in 3: var b: Button = u._bott(sch[i], func(): opzioni(u, da, i), 24); b.disabled = i == pag; b.add_theme_color_override("font_disabled_color", u.ORO); h0.add_child(b)
+	var sp := Control.new(); sp.custom_minimum_size.y = 6; v.add_child(sp); var corpo := VBoxContainer.new(); corpo.custom_minimum_size = Vector2(800, 470); corpo.add_theme_constant_override("separation", 10); v.add_child(corpo)
+	var riga := func(n: String, c: Control):
+		var h := HBoxContainer.new(); var l: Label = u._lab(n, 24, u.CARTA, u.f_testo); l.custom_minimum_size.x = 350; h.add_child(l); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c); corpo.add_child(h)
+	var scelta := func(k: String, voci: Array) -> Control:
+		var o := OptionButton.new(); o.add_theme_font_override("font", u.f_testo); o.add_theme_font_size_override("font_size", 22); o.add_theme_stylebox_override("normal", u._stile(Color(0.06, 0.09, 0.15, 0.9), Color(1, 1, 1, 0.15), 6, 14, 5)); o.add_theme_stylebox_override("focus", u._stile(Color(0.12, 0.16, 0.25, 0.5), Color(u.ORO, 0.9), 6, 14, 5)); o.get_popup().add_theme_font_override("font", u.f_testo); o.get_popup().add_theme_font_size_override("font_size", 22)
+		for x in voci: o.add_item(G.tt(x))
+		o.selected = int(G.opz.get(k, 0)); o.item_selected.connect(func(i): G.opz[k] = i; G.gioco.applica_opzioni(k)); return o
+	var cursore := func(k: String, a: float, b: float, st: float) -> Control:
+		var s := HSlider.new(); s.min_value = a; s.max_value = b; s.step = st; s.value = float(G.opz.get(k, a)); s.custom_minimum_size.y = 34; s.add_theme_stylebox_override("grabber_area_highlight", u._stile(u.ORO, u.ORO, 3, 0, 3)); s.focus_entered.connect(func(): s.modulate = Color(1.4, 1.25, 0.8)); s.focus_exited.connect(func(): s.modulate = Color.WHITE); s.value_changed.connect(func(x): G.opz[k] = x; G.gioco.applica_opzioni(k)); return s
+	var levetta := func(k: String) -> Control: var c := CheckButton.new(); c.button_pressed = bool(G.opz.get(k, false)); c.focus_entered.connect(func(): c.modulate = Color(1.4, 1.25, 0.8)); c.focus_exited.connect(func(): c.modulate = Color.WHITE); c.toggled.connect(func(x): G.opz[k] = x; G.gioco.applica_opzioni(k)); return c
+	match pag:
+		0: riga.call("Qualità grafica", scelta.call("qualita", ["Bassa — portatili", "Media", "Alta", "Ultra — schede potenti"])); riga.call("Fluidità automatica", levetta.call("fluido")); riga.call("Risoluzione interna", cursore.call("scala", 0.5, 1.0, 0.05)); riga.call("Schermo", scelta.call("schermo", ["Finestra", "Schermo intero"])); riga.call("Limite di fotogrammi", scelta.call("fps", ["Sincronia verticale", "60", "120", "Nessuno"])); riga.call("Campo visivo", cursore.call("fov", 60, 95, 1)); riga.call("Tremolio della camera", cursore.call("scossa", 0, 1, 0.1)); riga.call("Mostra i fotogrammi al secondo", levetta.call("conta")); var n: Label = u._lab("La fluidità automatica abbassa un poco la risoluzione quando la scheda fatica, e la rialza quando può.", 18, Color(1, 1, 1, 0.55), u.f_cors); corpo.add_child(n)
+		1: riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Corsa", scelta.call("corsa", ["Tieni premuto", "Un tocco: si accende e si spegne"])); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Inverti asse verticale", levetta.call("inverti")); riga.call("Scene filmate", scelta.call("scene", ["Sì", "No, vai dritto al gioco"]))
+		2: riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05))
+	v.add_child(u._bott("Indietro", func(): G.gioco.salva_opzioni(); u._torna(da))); u.apri("opzioni", r)
+
+static func comandi(u: CanvasLayer, da: String) -> void:
+	var r: Control = u._sfondo(0.8); var v: VBoxContainer = u._centro(r, 1180, 8); v.add_child(u._tit("Comandi", 48)); var n: Label = u._lab("Clicca su un comando, poi premi il tasto che vuoi. Esc per lasciar perdere.", 20, Color(1, 1, 1, 0.65), u.f_cors); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(n); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 34); g.add_theme_constant_override("v_separation", 6); v.add_child(g)
+	for a in Comodi.NOMI:
+		var h := HBoxContainer.new(); h.custom_minimum_size.x = 570; h.add_theme_constant_override("separation", 10); var l: Label = u._lab(Comodi.NOMI[a], 20, Color.WHITE, u.f_testo); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
+		if G.pad and (Comodi.PULS.has(a) or Comodi.LEVE.has(a)): var c: Label = u._lab(Comodi.nome(a), 19, Color(0.6, 0.85, 1.0), u.f_testo); h.add_child(c)
+		var b: Button = u._bott(Comodi.nome_di(Comodi.attuale(a)), Callable(), 20); b.custom_minimum_size.x = 176; b.pressed.connect(func(): u.cattura(a, b)); h.add_child(b); g.add_child(h)
+	for q in [["1 – 9, rotella, o LB e RB", "Scegli l'incantesimo"], ["Mouse, o levetta destra", "Guarda"]]: var h := HBoxContainer.new(); var l: Label = u._lab(q[1], 20, Color.WHITE, u.f_testo); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l); h.add_child(u._lab(q[0], 20, u.ORO, u.f_testo)); g.add_child(h)
+	var h2 := HBoxContainer.new(); h2.alignment = BoxContainer.ALIGNMENT_CENTER; h2.add_theme_constant_override("separation", 16); v.add_child(h2); h2.add_child(u._bott("Rimetti quelli di prima", func(): Comodi.azzera(); G.gioco.salva_opzioni(); comandi(u, da), 24)); h2.add_child(u._bott("Indietro", func(): G.gioco.salva_opzioni(); u._torna(da), 24)); u._com_da = da; u.apri("comandi", r)

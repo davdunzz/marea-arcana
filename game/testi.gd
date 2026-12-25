@@ -39,7 +39,7 @@ const DIARIO := {
 	"pale": "Eccomi! Cioè: eccone un pezzo, lassù, impigliato nelle pale.",
 	"difesa": "Il sole cala troppo in fretta. Arrivano. Scutum, quando serve!",
 	"spiga": "Bel lavoro. La vecchia al pozzo ci fissa da un'ora. Direi che sa qualcosa.",
-	"elio": "Uno. Ne mancano due. A ovest, oltre il ponte, comincia la Selva Sussurrante. Sussurra davvero. Fischia a Nuvola: con il tasto F fa prima.",
+	"elio": "Uno. Ne mancano due. A ovest, oltre il ponte, comincia la Selva Sussurrante. Sussurra davvero. Fischia a Nuvola: con {cavallo} fa prima.",
 	"cervo": "Il cervo bianco. Nel mio margine c'è un tuo disegno: è lui. Non perderlo di vista.",
 	"funghi": "La Quercia Madre. Dorme. Svegliamola con gentilezza: luce, non fuoco. LUCE, NON FUOCO.",
 	"fonte": "La fonte è a nord-est della Quercia. C'è qualcuno di grosso, a guardia. E non è un ranger.",
@@ -57,7 +57,7 @@ const DIARIO := {
 	"finale": "Manca una pagina sola.",
 	"libero": "E adesso? Adesso si vola. Ci sono stelle cadute, forzieri, isole senza nome. Io porto l'inchiostro."}
 
-const SPRONI := ["La linea dorata in alto indica dove andare. Lo dico così, per dire.", "Se ti perdi, premi M. La mappa l'ho disegnata io.", "Restare fermi è un modo lentissimo di arrivare.", "Sento un'altra pagina. O è fame. No, è una pagina.", "Coraggio. Il prossimo capitolo non si scrive da solo. Beh, tecnicamente sì."]
+const SPRONI := ["La linea dorata in alto indica dove andare. Lo dico così, per dire.", "Se ti perdi, premi {mappa}. La mappa l'ho disegnata io.", "Restare fermi è un modo lentissimo di arrivare.", "Sento un'altra pagina. O è fame. No, è una pagina.", "Coraggio. Il prossimo capitolo non si scrive da solo. Beh, tecnicamente sì."]
 const LIBERO := ["Ci sono ancora stelle cadute da qualche parte. Di notte brillano.", "Sorvoliamo l'isola del lago? L'ultima volta c'era qualcosa di sepolto.", "Prova la corsa degli anelli sopra Astralba. Il record è il tuo. Di quando eri tu.", "Le balene cantano a sud. Voglio sentirle."]
 
 const TOBIA := ["Il mare dà, il mare prende, il mare ti bagna i calzini.", "Tre anni qui. Ho dato un nome a ogni gabbiano. Si chiamano tutti Carlo.", "Se vedi una balena, saluta. Non costa niente."]
@@ -207,3 +207,13 @@ static func eudora_2(nome: String, casa: String) -> Array:
 		["Diario", "%s! Certo! C'era scritto in copertina, sotto la macchia di marmellata. Potevo dirtelo subito." % nome],
 		"Manca una pagina sola, al tuo diario. È rimasta qui ad aspettarti, per tutto questo tempo. Vai a prenderla."]
 const FINALE := ["Il Silenzio ha imparato a bussare.", "Ma stanotte, ad Astralba, ogni finestra è accesa.", "Fine del Libro Primo"]
+
+const MESTIERI := {
+	"drusiano": ["Il ferro è come la gente: se lo scaldi, ascolta.", "Tre colpi per la forma. Il quarto è per me.", "Faccio chiodi. Tutti vogliono spade, ma poi le case stanno su coi chiodi.", "Se senti fischiare, non è il mantice. Sono io. Sono di buon umore."],
+	"iole": ["Ssst. Stanno decidendo.", "Nando parla coi pesci. Io li ascolto. Ne prendo il doppio.", "Il vento gira a sud. Non mi piace: a sud non c'è niente, sulle carte.", "Il mare rende tutto. Tranne le ancore e le scuse."],
+	"gildo": ["Questa l'ho scritta io! Cioè, me la ricordo da qualche parte.", "Vieni stasera alla taverna. Si balla. Bruno fa finta di no, poi balla.", "Una canzone è un nome lungo. Prova a rubarmelo, uno così lungo.", "Suono le stesse quattro note. È l'ordine che cambia."],
+	"adele": ["Questi fiori crescono solo se gli racconti la giornata. Oggi è stata lunga, vero, belli?", "Il salice ha freddo ai piedi. Gli ho fatto un tappeto.", "Non calpestare lì. No, nemmeno lì. Ecco, resta in aria.", "Ogni fiore ha il suo cartellino col nome. L'ho messo io, dopo i Silenti. Per sicurezza."],
+	"paesano3": ["Legna per l'inverno. Quale inverno? Uno a caso.", "Chiedo sempre permesso all'albero. Non ha mai detto di no.", "Elio dice che i lupi hanno paura del rumore. Allora faccio rumore."],
+	"paesano1": ["Il grano canta, qui. La mattina è stonato.", "Stanotte gli spaventapasseri… lascia stare.", "La schiena? Quale schiena?"],
+	"paesana1": ["Un seme, un nome. Mia nonna li chiamava uno per uno.", "Se incontri Nonna Spiga, dille che ho finito la fila.", "Quest'anno il raccolto è più alto di te. Senza offesa."],
+	"paesano2": ["Scavo un pozzo. O una buca. Dipende da come va.", "Ho trovato un cucchiaio! È del settecento. O di mia zia.", "Più giù è fresco. Un giorno resto lì."]}

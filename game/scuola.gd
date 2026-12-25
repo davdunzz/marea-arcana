@@ -443,7 +443,7 @@ func _cancelli(dt: float) -> void:
 
 # ---------- abitanti
 func abita(id: String, nome: String, modello: String, st: String, l: Vector3, gr: float, o := {}) -> Node3D:
-	var n := Npc.new(); n.id = id; n.nome = nome; n.modello = modello; n.gesto = o.get("gesto", "fermo"); n.tono = o.get("tono", 1.0); n.frasi = o.get("frasi", []); n.scala = o.get("scala", 1.0); n.stanza = st; n.ombra = true; add_child(n); var p := to_global(l); n.piazza(p, gradi(gr), p.y); abitanti.append(n); n.visible = false; n.tree_exiting.connect(func(): abitanti.erase(n); passanti.erase(n)); return n
+	var n := Npc.new(); n.id = id; n.nome = nome; n.modello = modello; n.gesto = o.get("gesto", "fermo"); n.tono = o.get("tono", 1.0); n.frasi = o.get("frasi", []); n.scala = o.get("scala", 1.0); n.umore = o.get("umore", "sereno"); n.pose = o.get("pose", []); n.stanza = st; n.ombra = true; add_child(n); var p := to_global(l); n.piazza(p, gradi(gr), p.y); abitanti.append(n); n.visible = false; n.tree_exiting.connect(func(): abitanti.erase(n); passanti.erase(n)); return n
 
 var arredi: Array = []              # oggetti mobili di una stanza: [nodo, stanza]
 func arreda(n: Node3D, st: String, l: Vector3, gr := 0.0) -> Node3D: add_child(n); n.position = l; n.rotation_degrees.y = gr; n.visible = false; arredi.append([n, st]); return n

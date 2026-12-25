@@ -203,6 +203,6 @@ def fontana():
     m.colcyl(3.1,.75,seg=8);m.colcyl(.8,3.3);return m
 if __name__=='__main__':
     A=[[casa('casa1',6,8,1,seed=1)],[casa('casa2',6,8,2,seed=2,balcone=True,abbaini=1)],[casa('casa3',4,6,2,seed=3,portico=True)],[casa('casa4',6,6,2,terra='UnevenBrick',seed=14,abbaini=2)],[casa('casa5',6,10,2,seed=5,abbaini=2,balcone=True)],[casa('casa6',4,8,1,terra='Plaster',seed=6,edera=3)],
-     [casa('taverna',8,12,1,seed=7,aperta=True,abbaini=2)],[casa('bottega',6,8,1,seed=8,aperta=True,porta=(0,0),abbaini=1)],[torre('torre',4)],[torre('torrione',6)],[fienile('fienile')],[faro('faro')],mulino(),[ponte('ponte',52)],[molo('molo',24)],[molo('passerella',90,3)],[capanna()],[porta_citta()],[mura()],[fontana()]]
+     [casa('taverna',8,12,1,seed=7,aperta=True,abbaini=2)],[casa('bottega',6,8,1,seed=8,aperta=True,porta=(0,0),abbaini=1)],[torre('torre',4)],[torre('torrione',6)],[fienile('fienile')],[faro('faro')],mulino(),[ponte('ponte',52)],[molo('molo',24)],[molo('passerella',90,3)],[capanna()],[casa('casa1a',6,8,1,seed=1,aperta=True)],[casa('casa1b',6,8,1,seed=33,aperta=True,abbaini=1)],[casa('casa6a',4,8,1,terra='Plaster',seed=6,edera=3,aperta=True)],[porta_citta()],[mura()],[fontana()]]
     for l in A:
         n=l[0].name;write(O+n+'.glb',l);print(n,l[0].tris(),sorted(l[0].p))

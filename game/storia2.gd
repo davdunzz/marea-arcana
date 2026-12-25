@@ -99,8 +99,10 @@ func _metti(id: String, st: String, l: Vector3, gr: float, o := {}) -> Node3D:
 func _su(id: String, st: String, posto: String, o := {}) -> Node3D: var p: Array = G.scuola.posto(st, posto); return _metti(id, st, Vector3(p[0], p[1], p[2]), p[3], o)
 
 func _chiacchiera(n: Node3D) -> void:
-	if n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()
+	if n.has_meta("dialogo") and n.id not in ["merc", "emp"]: (n.get_meta("dialogo") as Callable).call()
 	elif n.has_meta("fisso") and G.lezioni.corso == "": (n.get_meta("fisso") as Callable).call()
+	elif not G.in_scuola() and G.incarichi.parla(n.id): pass
+	elif n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()
 	else: n.borbotta()
 
 func _fase_ora() -> String:
@@ -170,7 +172,7 @@ func t_risveglio2() -> void:
 	var via := func():
 		_metti("tommaso", "comune", Vector3(1.4, 7, 21.0), 20); incontro("tommaso", Testi2.TOMMASO_1, avanti)
 	if G.dati.get("sveglio2", false): _popola(); via.call()
-	else: _notte(Testi2.APERTURA, 8.2, func(): G.dati.sveglio2 = true; via.call(); G.ui.titolo("Libro Secondo", "La notte che manca", 4.0); G.ui.suggerisci("Scendi le scale del soppalco", 6.0))
+	else: _notte(Testi2.APERTURA, 8.2, func(): G.dati.sveglio2 = true; await Scene.mattina(); via.call(); G.ui.titolo("Libro Secondo", "La notte che manca", 4.0); G.ui.suggerisci("Scendi le scale del soppalco", 6.0))
 func t_colazione() -> void: _popola(); _metti("tommaso", "scale", Vector3(-3.0, 0, 9.4), 180); incontro("eudora", Testi2.EUDORA_3, avanti)
 
 func t_pozioni() -> void:
@@ -196,7 +198,7 @@ func t_biblioteca() -> void:
 
 func t_volo() -> void:
 	if G.cielo.ora > 17.0 or G.cielo.ora < 8.0: _ora(10.5)
-	incontro("brezza", Testi2.BREZZA_2 if int(G.dati.get("volo_persi", 0)) == 0 else ["Rifacciamolo. Il segreto è Shift. L'altro segreto è non guardare il ciuffo."], func(): _punti.clear(); G.lezioni.volo(_dopo_volo))
+	incontro("brezza", Testi2.BREZZA_2 if int(G.dati.get("volo_persi", 0)) == 0 else ["Rifacciamolo. Il segreto è {corri}. L'altro segreto è non guardare il ciuffo."], func(): _punti.clear(); G.lezioni.volo(_dopo_volo))
 func _dopo_volo(ok: bool) -> void:
 	if ok: G.ui.dialogo(npc.brezza, Testi2.LIVIO_3, avanti)
 	else: t_volo()
@@ -426,7 +428,8 @@ func t_aurelio() -> void:
 	G.dati.lettere = []; G.magia.muti.clear(); G.suono.forzato = "aurelio"; G.pg.vita = G.pg.vita_max; G.pg.mana = G.pg.mana_max; if int(G.dati.get("infusi", 0)) < 3: G.dati.infusi = 3
 	var b := Aurelio.new(); b.centro = G.scuola.mondo(Vector3(0, -200, 0)); G.nemici.add_child(b); b.metti(b.centro + Vector3(0, 0.35, 0)); var ko := int(G.dati.get("aur_ko", 0)); b.vita_max *= maxf(0.55, 1.0 - 0.12 * ko); b.vita = b.vita_max; G.nemici.vivi.append(b); b.tree_exiting.connect(func(): G.nemici.vivi.erase(b)); boss = b; _punti = [b]; b.chiamabile = _chiamalo
 	G.ui.rivale = {"nome": "· · · · · · ·", "vita": func(): return b.vita / b.vita_max if is_instance_valid(b) else 0.0, "col": Color(0.52, 0.32, 1.0), "sotto": "Il Primo Silente"}; _ogni = _lettere
-	if ko == 0 and not G.prova: G.ui.titolo("Il Primo Silente", "", 2.4)
+	if ko == 0 and G.regia.si_puo(): await Scene.primo_silente(b)
+	elif ko == 0 and not G.prova: G.ui.titolo("Il Primo Silente", "", 2.4)
 	get_tree().create_timer(2.6 if not G.prova else 0.2).timeout.connect(func(): if is_instance_valid(b): b.comincia())
 func _lettere(_d: float) -> void:
 	var l: Array = G.dati.get("lettere", []); var s := ""
@@ -481,7 +484,8 @@ func _finale2() -> void:
 	_fuochi(); G.scuola.agg_clessidre(false); await get_tree().create_timer(6.0 if not G.prova else 0.1).timeout
 	if attuale() != "festa": return
 	G.pg.fermo = true
-	for r in (Testi2.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi2.FINALE[-1] else r, r if r != Testi2.FINALE[-1] else "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.6).timeout
+	if G.regia.si_puo(): await Scene.finale_secondo(); G.pg.fermo = true; G.ui.titolo(Testi2.FINALE[-1], "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.0).timeout
+	else: for r in (Testi2.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi2.FINALE[-1] else r, r if r != Testi2.FINALE[-1] else "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.6).timeout
 	G.pg.fermo = false; G.dati.finito2 = true; G.ui.diario(Testi2.FINALE_DIARIO); avanti()
 
 func t_libero() -> void:
@@ -565,7 +569,9 @@ func _sfida(k: int) -> void:
 		var in_sala: bool = d.id in ["livio", "nives", "orso"]; if in_sala: _togli(d.id)
 		G.lezioni.duello(k + 1 if k > 0 else 0, d.nome, mod, [Testi.CASE[0][1], Testi.CASE[2][1], Testi.CASE[0][1], Testi.CASE[0][1], Testi.CASE[2][1], Color(0.75, 0.88, 1.0)][k], func(ok: bool):
 			if in_sala: _popola(true)
-			if ok: var pr := int(G.dati.get("circolo", 0)); G.ui.dialogo(null, [[d.nome, d.fine]], Callable()); if k >= pr: G.dati.circolo = k + 1; G.scuola.punti(20 if k < 5 else 50, "Circolo dei Duelli"); G.gioco.monete(12 + k * 6); G.gioco.salva()
+			if ok:
+				G.ui.dialogo(null, [[d.nome, d.fine]], Callable())
+				if k >= int(G.dati.get("circolo", 0)): G.dati.circolo = k + 1; G.scuola.punti(20 if k < 5 else 50, "Circolo dei Duelli"); G.gioco.monete(12 + k * 6); G.gioco.salva()
 			else: G.ui.fumetto(d.nome, "Capita. Bevi qualcosa e riprova.", 4.0)))
 
 func _process(dt: float) -> void:

@@ -1,0 +1,23 @@
+extends Node
+## Foto da punti precisi.  -- dir=/tmp/p ora=11 "nome=nodo,x,y,z,gx,gy,gz"   (nodo: di luoghi.nodi con @, oppure luogo; y relativa al suolo se luogo)
+const G = preload("res://game/g.gd")
+var g: Node
+func fr(n: int) -> void: for i in n: await get_tree().physics_frame
+func _ready() -> void:
+	get_viewport().disable_3d = true; var opz := {"dir": "/tmp/p", "ora": "11", "mappa": "brumaria", "tappa": "eudora", "dopo": "40"}; var l := []
+	for a in OS.get_cmdline_user_args():
+		var q := a.split("="); if q.size() != 2: continue
+		if q[1].count(",") >= 6: l.append([q[0], q[1].split(",")])
+		else: opz[q[0]] = q[1]
+	DirAccess.make_dir_recursive_absolute(opz.dir); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; G.opz.qualita = 2
+	G.dati = {"tappa": opz.tappa, "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [-250, 6, 1110], "yaw": 0.0, "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Davide", "casa": 1, "monete": 40, "ora": float(opz.ora), "cavallo": true, "sveglio2": true}
+	await g._carica_mappa(opz.mappa); await g._entra(); G.nemici.liberi = false; g.applica_opzioni("*"); await fr(30); G.ui.hud.visible = false; G.pg.braccia.visible = false
+	for q in l:
+		var v: PackedStringArray = q[1]; var o := Vector3(float(v[1]), float(v[2]), float(v[3])); var t := Vector3(float(v[4]), float(v[5]), float(v[6])); var a: Vector3; var b: Vector3
+		if v[0].begins_with("@"): var n: Node3D = G.luoghi.nodi[v[0].substr(1)]; a = n.to_global(o); b = n.to_global(t)
+		else: var p: Vector3 = G.luoghi.P[v[0]]; a = Vector3(p.x + o.x, G.alt(p.x + o.x, p.z + o.z) + o.y, p.z + o.z); b = Vector3(p.x + t.x, G.alt(p.x + t.x, p.z + t.z) + t.y, p.z + t.z)
+		G.pg.teletrasporta(a - Vector3(0, 1.62, 0), 0.0); G.mondo.aggiorna(a, true); G.flora.aggiorna(a, true); await fr(int(opz.dopo)); G.cielo.ora = float(opz.ora); G.cielo._agg = 0
+		G.pg.teletrasporta(a - Vector3(0, 1.62, 0), 0.0); var d := b - a; G.pg.yaw = atan2(-d.x, -d.z); G.pg.pitch = atan2(d.y, Vector2(d.x, d.z).length()); G.pg.set_physics_process(false); G.pg.braccia.visible = false; G.ui.hud.visible = false; await fr(6); G.pg.global_position = a - Vector3(0, 1.62, 0); G.pg._agg_cam(0.0, true)
+		get_viewport().disable_3d = false; for i in 4: await get_tree().process_frame
+		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [opz.dir, q[0]], 0.9); get_viewport().disable_3d = true; G.pg.set_physics_process(true); print("foto ", q[0])
+	get_tree().quit()

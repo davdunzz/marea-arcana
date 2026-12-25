@@ -1,12 +1,13 @@
 # Crediti e licenze
 
-Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba e interni della scuola, shader e codice sono originali.
+Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba, interni della scuola, abiti dei personaggi, granchi, spaventapasseri, guardiani di pietra, shader e codice sono originali.
 
 | Materiale | Autore | Licenza |
 |---|---|---|
 | Godot Engine 4.7 | Juan Linietsky, Ariel Manzur e collaboratori | MIT |
 | Medieval Village MegaKit, Modular Character Outfits – Fantasy, Universal Animation Library, animali, pesci, nemici e oggetti | [Quaternius](https://quaternius.com) | CC0 |
-| Dragonessa | [Mesh2Motion](https://mesh2motion.org) | CC0 |
+| Volti, capelli, barbe, occhi e pelle dei personaggi, rimodellati e semplificati | [MakeHuman](http://www.makehumancommunity.org) | CC0 |
+| Dragonessa, serpente, squalo, gabbiani e parte dei gesti dei personaggi | [Mesh2Motion](https://mesh2motion.org) | CC0 |
 | Alberi generati con EZ-Tree | [Daniel Greenheck](https://github.com/dgreenheck/ez-tree) | MIT |
 | Rocce, terreni, rovine e texture | [Poly Haven](https://polyhaven.com), [ambientCG](https://ambientcg.com) | CC0 |
 | Statua «Nemetona_NatureBeauty», ridotta e ricolorata | JOJObrush | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

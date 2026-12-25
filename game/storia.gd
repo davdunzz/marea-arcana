@@ -4,6 +4,7 @@ const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Npc = preload("res://game/npc.gd")
+const Scene = preload("res://game/scene.gd")
 const Testi = preload("res://game/testi.gd")
 var tappe: Array = []
 var i := 0
@@ -17,6 +18,7 @@ var roba: Node3D                   # oggetti di scena della tappa
 var _punti: Array = []
 var _cervo: Node3D
 var _amb := 14.0
+var _rip := false                   # la tappa arriva da un salvataggio: niente scena filmata
 
 func _ready() -> void: _elenco()
 
@@ -94,6 +96,7 @@ func _pulisci() -> void:
 	for n in npc.values(): if is_instance_valid(n): n.segno.visible = false
 
 func _avvia(rip: bool) -> void:
+	_rip = rip
 	var t: Array = tappe[i]; G.ui.obiettivo(t[2] + _conta())
 	if has_method("t_" + t[0]): call("t_" + t[0])
 	if not rip and Testi.DIARIO.has(t[0]): get_tree().create_timer(1.6).timeout.connect(func(): if attuale() == t[0]: G.ui.diario(Testi.DIARIO[t[0]]))
@@ -134,16 +137,19 @@ func _process(dt: float) -> void:
 	if _amb <= 0.0 and not G.pg.fermo:
 		_amb = randf_range(75, 120); var l := _sproni(); if not l.is_empty() and G.suono.combatti <= 0.0: G.ui.diario(l[randi() % l.size()])
 
+func incarichi() -> Node3D: return G.incarichi
 func _sproni() -> Array: return Testi.LIBERO if attuale() == "libero" else Testi.SPRONI
 
 # ---------- mattoni riutilizzabili
 func persona(id: String, nome: String, modello: String, p: Vector3, gradi: float, opz := {}) -> Node3D:
-	var n := Npc.new(); n.id = id; n.nome = nome; n.modello = modello; n.gesto = opz.get("gesto", "fermo"); n.tono = opz.get("tono", 1.0); n.frasi = opz.get("frasi", []); n.scala = opz.get("scala", 1.0); n.giro = opz.get("giro", []); G.luoghi.add_child(n); n.piazza(p, gradi, opz.get("y", INF)); npc[id] = n
+	var n := Npc.new(); n.id = id; n.nome = nome; n.modello = modello; n.gesto = opz.get("gesto", "fermo"); n.tono = opz.get("tono", 1.0); n.frasi = opz.get("frasi", []); n.scala = opz.get("scala", 1.0); n.umore = opz.get("umore", "sereno"); n.pose = opz.get("pose", []); n.giro = opz.get("giro", []); G.luoghi.add_child(n); n.piazza(p, gradi, opz.get("y", INF)); npc[id] = n
 	if not n.frasi.is_empty() or opz.has("parla"): G.gioco.interagibile("npc_" + id, n, 2.8, "Parla con " + nome, func(): _chiacchiera(n), 1.3)
 	return n
 
 func _chiacchiera(n: Node3D) -> void:
-	if n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()
+	if n.has_meta("dialogo") and n.id not in ["merc", "emp"]: (n.get_meta("dialogo") as Callable).call()
+	elif G.incarichi.parla(n.id): pass
+	elif n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()
 	else: n.borbotta()
 
 func incontro(id: String, righe: Array, fine: Callable) -> void:
@@ -242,6 +248,7 @@ func _scena_brumaria() -> void:
 	persona("st2", "Viola, terzo anno", "studente2", Vector3(b.x + 11, 0, b.z - 8), 320, {"tono": 1.3, "frasi": Testi.STUDENTI}); persona("st3", "Kofi, quarto anno", "studente3", Vector3(b.x - 11, 0, b.z - 10), 60, {"tono": 1.0, "frasi": Testi.STUDENTI})
 	var ca: Node3D = G.luoghi.nodi.castello; var gr: float = ca.rotation_degrees.y; var loc := func(x: float, y: float, z: float) -> Vector3: return ca.to_global(Vector3(x, y, z))
 	var q: Vector3 = loc.call(0, 0.36, -45.0); persona("eudora", "Preside Eudora", "eudora", q, gr, {"tono": 1.08, "y": q.y, "frasi": Testi.EUDORA})
+	_mestieri(a, m, c, b, ta)
 	var k := 0
 	for e in [[-6.35, -20.0, 90, "studente1"], [-6.35, -29.0, 90, "studente3"], [-4.05, -24.0, -90, "studente2"], [6.35, -18.0, -90, "studente4"], [6.35, -31.0, -90, "studente1"], [4.05, -26.0, 90, "studente3"], [4.05, -21.0, 90, "studente2"]]: var w: Vector3 = loc.call(e[0], 0.0, e[1]); persona("sala%d" % k, "Studente", e[3], w, gr + e[2], {"tono": 1.2, "y": w.y - 0.02, "gesto": "seduto", "frasi": Testi.STUDENTI}); k += 1
 	var w2: Vector3 = loc.call(-10, 0.05, 50); persona("st6", "Bianca, secondo anno", "studente4", w2, gr + 40, {"tono": 1.3, "y": w2.y, "frasi": Testi.STUDENTI}); w2 = loc.call(8, 0.05, 26); persona("st7", "Tommaso, prefetto", "studente1", w2, gr + 200, {"tono": 1.0, "y": w2.y, "frasi": Testi.STUDENTI})
@@ -250,6 +257,30 @@ func _scena_brumaria() -> void:
 	if fatta("cura"): _drago_amico()
 	if G.pg.modo != "barca": G.barca.appari(Vector3(m.x - 30, 0, m.z + 42), 0.4)
 	if fatta("funghi"): for z in 5: _fungo_acceso(z)
+	G.incarichi.allestisci()
+
+func _mestieri(a: Vector3, m: Vector3, c: Vector3, b: Vector3, ta: Node3D) -> void:
+	## chi lavora, chi rientra, chi la sera si ritrova alla taverna
+	var T := func(x: float, z: float) -> Vector3: return ta.to_global(Vector3(x, 0.06, z))
+	var tr: float = ta.rotation_degrees.y; var ty: float = (T.call(0, 0) as Vector3).y; var fu := Vector3(a.x + 20.5, 0, a.z - 13.0)
+	# la fucina: incudine, braciere, secchio
+	var inc := Node3D.new(); G.luoghi.add_child(inc); inc.global_position = Vector3(fu.x + 0.75, G.alt(fu.x + 0.75, fu.z), fu.z); var fe := Mats.prendi("acciaio")
+	for q in [[Vector3(0.34, 0.42, 0.34), 0.21, "legnoS"], [Vector3(0.24, 0.16, 0.20), 0.50, ""], [Vector3(0.62, 0.15, 0.24), 0.655, ""]]: var bo := BoxMesh.new(); bo.size = q[0]; bo.material = Mats.prendi(q[2]) if q[2] != "" else fe; var mi := MeshInstance3D.new(); mi.mesh = bo; mi.position.y = q[1]; inc.add_child(mi); mi.visibility_range_end = 90.0
+	G.luoghi.braciere(fu.x + 2.2, fu.z - 1.4); G.luoghi.metti("oggetti/secchio", fu.x + 1.7, fu.z + 0.9)
+	var l := {
+		"drusiano": ["Drusiano, il fabbro", 0.7, [[6.5, 19.0, fu, 90, "martella"], [19.0, 23.5, T.call(-2.4, 1.9), tr + 180, "seduto", ty]]],
+		"iole": ["Iole, pescatrice", 1.2, [[5.0, 12.0, Vector3(m.x - 20.0, 0, m.z + 11.0), 0, "lenza_presa"], [12.0, 19.0, Vector3(a.x - 7.5, 0, a.z + 12.6), 160, "fermo"], [19.0, 24.0, T.call(2.3, 2.6), tr + 180, "seduto_parla", ty]]],
+		"gildo": ["Gildo, suonatore", 1.0, [[10.0, 18.5, Vector3(a.x + 3.2, 0, a.z - 6.4), 30, "suona"], [18.5, 1.5, T.call(2.6, -2.2), tr - 25, "suona", ty]]],
+		"adele": ["Adele, giardiniera", 1.15, [[6.5, 19.5, Vector3(b.x + 12.2, 0, b.z + 3.4), 200, "innaffia", INF, []]]],
+		"paesano1": ["Mietitore", 0.85, [[6.0, 18.5, Vector3(c.x - 82, 0, c.z - 78), 40, "miete"], [18.5, 23.0, Vector3(c.x + 4, 0, c.z + 9.5), 200, "fermo"]]],
+		"paesana1": ["Mietitrice", 1.25, [[6.0, 18.5, Vector3(c.x - 88, 0, c.z - 86), 80, "semina"], [18.5, 22.5, Vector3(c.x + 5.6, 0, c.z + 9.0), 240, "fermo"]]],
+		"paesano3": ["Taglialegna", 0.8, [[7.0, 18.0, P("caccia") + Vector3(-9.5, 0, 3.0), 120, "spacca"]]],
+		"paesano2": ["Zappatore", 0.9, [[6.0, 18.5, Vector3(c.x + 74, 0, c.z + 62), 10, "scava"]]]}
+	for id in l: var q: Array = l[id]; var n: Node3D = persona(id, q[0], id, q[2][0][2], q[2][0][3], {"tono": q[1], "frasi": Testi.MESTIERI.get(id, Testi.CAMPI), "gesto": q[2][0][4]}); n.turni = q[2]
+	# la sera, in taverna, si balla; i bambini vanno a letto
+	npc.pp3.turni = [[7.0, 19.5, Vector3(a.x + 10, 0, a.z - 8), 300, "fermo"], [19.5, 1.0, T.call(0.4, 1.6), tr + 60, "balla2", ty]]; npc.pp1.turni = [[7.0, 20.0, Vector3(a.x + 5, 0, a.z + 8), 200, "fermo", INF, npc.pp1.giro], [20.0, 0.5, T.call(-0.7, 0.4), tr + 240, "balla3", ty]]
+	npc.pp4.turni = [[7.5, 20.5, Vector3(a.x + 2, 0, a.z + 5.5), 0, "balla"]]; npc.pp7.turni = [[7.0, 21.0, Vector3(a.x + 7, 0, a.z + 24), 10, "fermo", INF, npc.pp7.giro]]; npc.pp2.turni = [[6.0, 20.0, Vector3(a.x - 6, 0, a.z - 7), 40, "fermo", INF, npc.pp2.giro], [20.0, 1.0, T.call(1.2, -0.6), tr + 200, "applaude", ty]]
+	npc.g2.turni = [[6.0, 19.5, npc.g2.global_position, 0, "fermo"], [19.5, 6.0, npc.g2.global_position, 0, "fermo", INF, [Vector3(a.x - 3.5, 0, a.z - 80), Vector3(a.x - 3.0, 0, a.z - 24), Vector3(a.x - 4.5, 0, a.z + 26)]]]
 
 func _ponte_stato(ok: bool) -> void:
 	var rg := RandomNumberGenerator.new(); rg.seed = 3
@@ -267,11 +298,11 @@ func t_rune() -> void:
 	tot = 3
 	for k in [0, 2, 5]:
 		var n: Node3D = G.luoghi.nodi["menhir%d" % k]; _punti.append(n); G.magia.bersaglio("runa%d" % k, "lux", n.global_position + Vector3(0, 1.6, 0), 1.6, func(): _punti.erase(n); _runa_accesa(k); G.magia.onda(n.global_position + Vector3.UP, Color(0.5, 0.85, 1.0), 6.0); conta())
-	G.ui.obiettivo(tappe[i][2] + _conta()); G.ui.suggerisci("Mira una pietra che brilla e premi il tasto sinistro del mouse", 8.0)
+	G.ui.obiettivo(tappe[i][2] + _conta()); G.ui.suggerisci("Mira una pietra che brilla e premi {lancia}", 8.0)
 func t_tobia() -> void: incontro("tobia", Testi.TOBIA_1, avanti)
 func t_pagina_vis() -> void: pagina("vis", cima("altare_tempio"))
 func t_blocchi() -> void:
-	tot = 3; var fatti := {}; G.ui.suggerisci("Tieni premuto il tasto sinistro su un blocco per sollevarlo, poi lascialo sulla piastra", 10.0)
+	tot = 3; var fatti := {}; G.ui.suggerisci("Tieni premuto {lancia} su un blocco per sollevarlo, poi lascialo sulla piastra", 10.0)
 	for k in 3: var q := Fx.cerchio(roba, Color(0.7, 0.45, 1.0), 1.4); q.global_position = cima("piastra%d" % k, 1.06); q.name = "pc%d" % k
 	_ogni = func(_dt):
 		_punti.clear()
@@ -394,7 +425,7 @@ func k_difesa() -> void:
 	conta()
 	if cont >= tot: G.cielo.nebbia_mira = 0.0
 func t_spiga() -> void: G.cielo.nebbia_mira = 0.0; incontro("spiga", Testi.SPIGA_1, func(): _sigillo("Sigillo della Terra"); _nuvola(); avanti())
-func _nuvola() -> void: G.dati.cavallo = true; dono("Nuvola, cavalla di Nonna Spiga: premi F per chiamarla"); G.ui.suggerisci("Premi F per montare su Nuvola", 12.0)
+func _nuvola() -> void: G.dati.cavallo = true; dono("Nuvola, cavalla di Nonna Spiga: premi {cavallo} per chiamarla"); G.ui.suggerisci("Premi {cavallo} per montare su Nuvola", 12.0)
 func _sigillo(n: String) -> void:
 	if not G.dati.has("sigilli"): G.dati.sigilli = []
 	if not G.dati.sigilli.has(n): G.dati.sigilli.append(n)
@@ -489,6 +520,7 @@ func t_drago() -> void:
 		Fx.magia_aria(n, Color(0.5, 0.2, 1.0), 2.4, 40); Fx.colonna(n, Color(0.45, 0.2, 1.0, 0.5), 30.0, 0.8); G.luoghi.luce(n, Vector3(0, 2.5, 0), Color(0.5, 0.25, 1.0), 3.0, 12.0, true); _punti.append(n)
 		G.magia.bersaglio("cr%d" % k, "fulgur", p + Vector3(0, 2.4, 0), 2.8, func(): _punti.erase(n); G.suono.qui("s_gelum", p, 8, 0.5, 25); Fx.scoppio(G.luoghi, p + Vector3.UP * 2.5, Color(0.6, 0.3, 1.0), 3.0); n.queue_free(); G.suono.fai("s_ruggito", -2, 1.1); conta())
 	G.ui.obiettivo(tappe[i][2] + _conta())
+	if not _rip: await Scene.drago(dr)
 func t_cura() -> void:
 	var dr = null
 	for e in G.nemici.vivi: if is_instance_valid(e) and e.tipo == "drago": dr = e
@@ -499,7 +531,10 @@ func t_cura() -> void:
 func _guarisci(dr: Node3D) -> void:
 	_punti.clear(); G.magia.onda(dr.global_position + Vector3.UP * 2, Color(1.0, 0.9, 0.6), 26.0); Fx.scoppio(G.luoghi, dr.global_position + Vector3.UP * 3, Color(1.0, 0.85, 0.5), 4.0); G.suono.fai("s_ruggito", -2, 1.25); G.suono.combatti = 0.0; dr.anima("ruggito", 0.9, true); G.cielo.nebbia_mira = 0.0
 	await get_tree().create_timer(2.6).timeout
-	G.ui.dialogo(null, Testi.DRAGO, func(): _sigillo("Sigillo della Vetta"); _drago_amico(); avanti())
+	G.ui.dialogo(null, Testi.DRAGO, func():
+		var q: Vector3 = dr.global_position if is_instance_valid(dr) else P("drago")
+		if is_instance_valid(dr) and G.regia.si_puo(): dr.visible = false
+		await Scene.volo_cenerina(q); _sigillo("Sigillo della Vetta"); _drago_amico(); avanti())
 func _drago_amico() -> void:
 	if G.luoghi.nodi.has("amica"): return
 	G.nemici.svuota("cura")
@@ -523,7 +558,9 @@ func _ricuci_ponte() -> void:
 func _segmento(s: Node3D) -> void:
 	G.suono.qui("s_pietra", s.global_position, 5, 0.9, 30); Fx.scoppio(G.luoghi, s.global_position, Color(1, 0.8, 0.3), 2.2)
 	for b in s.find_children("*", "StaticBody3D", true, false): b.collision_layer = 1
-func t_eudora() -> void: incontro("eudora", Testi.EUDORA_1, avanti)
+func t_eudora() -> void:
+	incontro("eudora", Testi.EUDORA_1, avanti)
+	if not _rip: Scene.castello()
 func t_specchio() -> void:
 	var s: Node3D = G.luoghi.nodi.specchio; _punti = [s]; G.gioco.interagibile("spec", s, 5.0, "Guarda nello Specchio", _domande, 2.6)
 func _domande() -> void:

@@ -140,6 +140,30 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.04; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"sabbia": return piatto(col, "", 0.6, 0.0, 0.5)
 		"fiamma": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 1.9, 0.7); return m
+	if nome.begins_with("cap_") or nome.begins_with("ciglia") or nome.begins_with("sopracciglia") or nome.begins_with("barba"):
+		var m := ShaderMaterial.new(); m.shader = sh("capelli"); m.set_shader_parameter("tex", _tx(nome if nome != "barba_ciocche" else "cap_long01")); if not nome.begins_with("cap_"): m.set_shader_parameter("soglia", 0.80 if nome == "ciglia_m" else (0.55 if nome == "ciglia_f" else 0.30)); m.set_shader_parameter("lucido", 0.15)
+		return m
+	if nome in ["stoffa1", "stoffa2", "stoffa3", "ricamo", "stoffaG"]:
+		var m := ShaderMaterial.new(); m.shader = sh("stoffa"); var r := nome == "ricamo"; m.set_shader_parameter("trama", _tx("ricamo_d" if r else "tessuto_d")); m.set_shader_parameter("rilievo", _tx("ricamo_n" if r else "tessuto_n")); m.set_shader_parameter("ricamo", 1.0 if r else 0.0); m.set_shader_parameter("scala", Vector2.ONE if r else Vector2(3, 3)); return m
+	if nome == "pelo": var m := ShaderMaterial.new(); m.shader = sh("pelo"); m.set_shader_parameter("tex", _tx("pelo")); return m
+	if nome == "pagliaC": return piatto(Color(0.80, 0.62, 0.30), "stoffa", 0.9)
+	if nome == "cuoioC": return piatto(Color(0.20, 0.11, 0.06), "stoffa", 0.6)
+	match nome:
+		"chitina": return piatto(Color(0.55, 0.13, 0.055), "pietra", 0.38, 0.0, 0.0, 1.8)
+		"chitina_c": return piatto(Color(0.82, 0.62, 0.42), "pietra", 0.5, 0.0, 0.0, 1.8)
+		"unghia": return piatto(Color(0.10, 0.055, 0.04), "", 0.3)
+		"perla": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.01, 0.01, 0.015); m.roughness = 0.05; m.metallic_specular = 0.9; return m
+		"iuta": var m := _std("tessuto_d", "tessuto_n", "", 0.95); m.albedo_color = Color(0.74, 0.55, 0.32); m.uv1_scale = Vector3(1.5, 1.5, 1); m.normal_scale = 1.4; return m
+		"ala": var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.80, 0.90, 0.95, 0.34); m.roughness = 0.12; m.metallic_specular = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"filo": return piatto(Color(0.07, 0.045, 0.03), "stoffa", 0.9)
+		"brace": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.4, 1.35, 0.25); return m
+		"paglia_c": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("tessuto_d"); m.albedo_color = Color(0.86, 0.64, 0.27); m.roughness = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"nastro_c": return piatto(Color(0.30, 0.05, 0.05), "stoffa", 0.9)
+	if nome == "fibbia": return piatto(Color(0.90, 0.66, 0.26), "", 0.3, 0.85)
+	if nome == "cute": var m := ShaderMaterial.new(); m.shader = sh("pelle"); return m
+	if nome == "denti": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.86, 0.83, 0.76); m.roughness = 0.3; return m
+	if nome == "lingua": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.20, 0.20); m.roughness = 0.4; return m
+	if nome.begins_with("occhio"): var m := StandardMaterial3D.new(); m.albedo_texture = _tx(nome if nome != "occhio" else "occhio_brown"); m.roughness = 0.06; m.metallic_specular = 0.65; return m
 	if nome.begins_with("tappeto"): var m := _std("tappeto_d", "", "", 0.95); m.albedo_color = Color(col.r * 1.7, col.g * 1.7, col.b * 1.7); return m
 	if nome.begins_with("brodo") or nome.begins_with("vaso"): return piatto(col, "", 0.2, 0.0, 1.5)
 	if base is BaseMaterial3D and base.albedo_texture == null:

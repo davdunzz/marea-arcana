@@ -16,9 +16,21 @@ static var luoghi: Node3D
 static var nemici: Node3D
 static var scuola: Node3D         # l'interno di Astralba
 static var lezioni: Node          # lezioni e duelli
+static var regia: Node            # scene filmate
+static var incarichi: Node3D      # piccole storie dei villaggi
+static var pesca: Node3D
+static var vista := Vector3.INF     # durante le scene: dove sta la camera
 static var prova := false         # vero durante i test automatici
 static var opz := {}              # opzioni
 static var dati := {}             # salvataggio in corso
+static var pad := false           # l'ultimo comando e' arrivato da un controller
+
+static func tt(t: String) -> String:
+	## testo da mostrare: al posto di {usa}, {corri}… il nome del tasto di adesso
+	if not t.contains("{"): return t
+	var c = load("res://game/comodi.gd"); t = t.replace("{passi}", c.passi())
+	for a in c.TASTI: if t.contains("{" + a + "}"): t = t.replace("{" + a + "}", c.nome(a))
+	return t
 
 static func ris(p: String) -> Resource:
 	return load(p) if ResourceLoader.exists(p) else null

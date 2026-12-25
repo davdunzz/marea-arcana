@@ -3,6 +3,8 @@ extends CanvasLayer
 const G = preload("res://game/g.gd")
 const Testi = preload("res://game/testi.gd")
 const Pianta = preload("res://game/pianta.gd")
+const Menu = preload("res://game/menu.gd")
+const Comodi = preload("res://game/comodi.gd")
 const ORO := Color(0.93, 0.76, 0.42)
 const CARTA := Color(0.93, 0.87, 0.74)
 const NOTTE_ := Color(0.035, 0.055, 0.095)
@@ -16,6 +18,7 @@ var disegno: Control
 var velo: ColorRect
 var bordo: ColorRect
 var lab_ob: Label
+var lab_inc: Label                 # incarico seguito, sotto l'obiettivo
 var lab_cap: Label
 var pan_ob: Control
 var lab_prompt: Label
@@ -54,8 +57,8 @@ func _ready() -> void:
 	bordo = ColorRect.new(); bordo.set_anchors_preset(Control.PRESET_FULL_RECT); bordo.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sm := ShaderMaterial.new(); var sh := Shader.new(); sh.code = "shader_type canvas_item;uniform float dolore=0.;uniform float acqua=0.;uniform float vig=.32;void fragment(){vec2 p=UV*2.-1.;float r=dot(p*vec2(.85,.95),p*vec2(.85,.95));float v=smoothstep(.45,1.7,r);vec3 c=mix(vec3(0.),vec3(.55,.02,.02),dolore);float a=v*vig+smoothstep(.15,1.3,r)*dolore*.75;c=mix(c,vec3(0.,.16,.2),acqua);a=max(a,acqua*(.18+.05*sin(TIME*1.5+UV.x*8.+UV.y*5.)));COLOR=vec4(c,a);}"; sm.shader = sh; bordo.material = sm; add_child(bordo)
 	hud = Control.new(); hud.set_anchors_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud); hud.visible = false
 	disegno = Control.new(); disegno.set_anchors_preset(Control.PRESET_FULL_RECT); disegno.mouse_filter = Control.MOUSE_FILTER_IGNORE; disegno.draw.connect(_disegna); hud.add_child(disegno)
-	pan_ob = VBoxContainer.new(); pan_ob.position = Vector2(38, 34); pan_ob.custom_minimum_size.x = 470; hud.add_child(pan_ob); lab_cap = _lab("", 17, ORO, f_tit); pan_ob.add_child(lab_cap); lab_ob = _lab("", 23, Color.WHITE, f_testo); lab_ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lab_ob.custom_minimum_size.x = 470; pan_ob.add_child(lab_ob)
-	for l in [lab_cap, lab_ob]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.72)); l.add_theme_constant_override("shadow_outline_size", 7)
+	pan_ob = VBoxContainer.new(); pan_ob.position = Vector2(38, 34); pan_ob.custom_minimum_size.x = 470; hud.add_child(pan_ob); lab_cap = _lab("", 17, ORO, f_tit); pan_ob.add_child(lab_cap); lab_ob = _lab("", 23, Color.WHITE, f_testo); lab_ob.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lab_ob.custom_minimum_size.x = 470; pan_ob.add_child(lab_ob); lab_inc = _lab("", 19, Color(0.62, 0.90, 1.0), f_testo); lab_inc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lab_inc.custom_minimum_size.x = 470; pan_ob.add_child(lab_inc)
+	for l in [lab_cap, lab_ob, lab_inc]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.72)); l.add_theme_constant_override("shadow_outline_size", 7)
 	lab_prompt = _lab("", 24, Color.WHITE, f_testo); hud.add_child(lab_prompt); _ancora(lab_prompt, 0.5, 0.60, 700); lab_sugg = _lab("", 21, Color(0.86, 0.92, 1.0), f_cors); hud.add_child(lab_sugg); _ancora(lab_sugg, 0.5, 0.80, 1100)
 	for l in [lab_prompt, lab_sugg]: l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.72)); l.add_theme_constant_override("shadow_outline_size", 7)
 	pan_diario = PanelContainer.new(); pan_diario.add_theme_stylebox_override("panel", _stile(Color(0.045, 0.06, 0.10, 0.80), Color(0.93, 0.76, 0.42, 0.45), 8, 20, 10)); hud.add_child(pan_diario); lab_diario = _lab("", 23, CARTA, f_cors); lab_diario.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; lab_diario.custom_minimum_size.x = 720; pan_diario.add_child(lab_diario); pan_diario.anchor_left = 0.5; pan_diario.anchor_right = 0.5; pan_diario.anchor_top = 0.0; pan_diario.offset_left = -385; pan_diario.offset_right = 385; pan_diario.offset_top = 96; pan_diario.modulate.a = 0.0; pan_diario.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -64,7 +67,7 @@ func _ready() -> void:
 	velo = ColorRect.new(); velo.set_anchors_preset(Control.PRESET_FULL_RECT); velo.color = Color(0, 0, 0, 1); velo.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(velo)
 
 func _lab(t: String, s: int, c: Color, f: Font) -> Label:
-	var l := Label.new(); l.text = t; l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.42)); l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 4); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
+	var l := Label.new(); l.text = G.tt(t); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", s); l.add_theme_color_override("font_color", c); l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.42)); l.add_theme_constant_override("shadow_offset_x", 1); l.add_theme_constant_override("shadow_offset_y", 1); l.add_theme_constant_override("shadow_outline_size", 4); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 
 func _ancora(c: Label, x: float, y: float, w: float) -> void:
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.anchor_left = x; c.anchor_right = x; c.anchor_top = y; c.anchor_bottom = y; c.offset_left = -w / 2; c.offset_right = w / 2
@@ -73,16 +76,16 @@ func _stile(bg: Color, br: Color, r := 8, mx := 18, my := 12, bw := 1) -> StyleB
 	var s := StyleBoxFlat.new(); s.bg_color = bg; s.border_color = br; s.set_border_width_all(bw); s.set_corner_radius_all(r); s.content_margin_left = mx; s.content_margin_right = mx; s.content_margin_top = my; s.content_margin_bottom = my; s.shadow_color = Color(0, 0, 0, 0.35); s.shadow_size = 8; return s
 
 func _bott(t: String, f: Callable, s := 26) -> Button:
-	var b := Button.new(); b.text = t; b.add_theme_font_override("font", f_testo); b.add_theme_font_size_override("font_size", s); b.add_theme_color_override("font_color", Color(0.90, 0.90, 0.88)); b.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.52)); b.add_theme_color_override("font_focus_color", Color(1.0, 0.86, 0.52)); b.add_theme_color_override("font_pressed_color", ORO)
+	var b := Button.new(); b.text = G.tt(t); b.add_theme_font_override("font", f_testo); b.add_theme_font_size_override("font_size", s); b.add_theme_color_override("font_color", Color(0.90, 0.90, 0.88)); b.add_theme_color_override("font_hover_color", Color(1.0, 0.86, 0.52)); b.add_theme_color_override("font_focus_color", Color(1.0, 0.86, 0.52)); b.add_theme_color_override("font_pressed_color", ORO)
 	b.add_theme_stylebox_override("normal", _stile(Color(0.06, 0.09, 0.15, 0.72), Color(1, 1, 1, 0.10), 6, 22, 7)); b.add_theme_stylebox_override("hover", _stile(Color(0.12, 0.16, 0.25, 0.88), Color(0.93, 0.76, 0.42, 0.8), 6, 22, 7)); b.add_theme_stylebox_override("focus", _stile(Color(0.12, 0.16, 0.25, 0.6), Color(0.93, 0.76, 0.42, 0.8), 6, 22, 7)); b.add_theme_stylebox_override("pressed", _stile(Color(0.18, 0.16, 0.12, 0.9), ORO, 6, 22, 7)); b.add_theme_stylebox_override("disabled", _stile(Color(0.05, 0.06, 0.09, 0.5), Color(1, 1, 1, 0.05), 6, 22, 7))
-	b.pressed.connect(func(): G.suono.fai("s_clic", -8); f.call()); b.mouse_entered.connect(func(): if not b.disabled: G.suono.fai("s_passa", -16)); return b
+	b.pressed.connect(func(): G.suono.fai("s_clic", -8); if f.is_valid(): f.call()); b.mouse_entered.connect(func(): if not b.disabled: G.suono.fai("s_passa", -16)); return b
 
 # ---------- dialoghi
 func _crea_dialogo() -> void:
 	pan_dial = PanelContainer.new(); pan_dial.add_theme_stylebox_override("panel", _stile(Color(0.035, 0.05, 0.085, 0.92), Color(0.93, 0.76, 0.42, 0.55), 12, 34, 22)); pan_dial.anchor_left = 0.5; pan_dial.anchor_right = 0.5; pan_dial.anchor_top = 1; pan_dial.anchor_bottom = 1; pan_dial.offset_left = -520; pan_dial.offset_right = 520; pan_dial.offset_top = -270; pan_dial.offset_bottom = -44; pan_dial.grow_vertical = Control.GROW_DIRECTION_BEGIN; add_child(pan_dial); pan_dial.visible = false
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); pan_dial.add_child(v); lab_chi = _lab("", 25, ORO, f_tit); v.add_child(lab_chi)
 	lab_dice = RichTextLabel.new(); lab_dice.bbcode_enabled = false; lab_dice.fit_content = true; lab_dice.scroll_active = false; lab_dice.custom_minimum_size = Vector2(960, 76); lab_dice.add_theme_font_override("normal_font", f_testo); lab_dice.add_theme_font_size_override("normal_font_size", 27); lab_dice.add_theme_color_override("default_color", Color(0.95, 0.94, 0.90)); lab_dice.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(lab_dice)
-	box_scelte = VBoxContainer.new(); box_scelte.add_theme_constant_override("separation", 6); v.add_child(box_scelte); lab_cont = _lab("Clic o E per continuare", 17, Color(1, 1, 1, 0.45), f_cors); lab_cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; v.add_child(lab_cont)
+	box_scelte = VBoxContainer.new(); box_scelte.add_theme_constant_override("separation", 6); v.add_child(box_scelte); lab_cont = _lab(G.tt("{lancia} o {usa} per continuare"), 17, Color(1, 1, 1, 0.45), f_cors); lab_cont.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; v.add_child(lab_cont)
 
 func dialogo(n: Node3D, righe: Array, fine: Callable) -> void:
 	dial = {"npc": n, "righe": righe.duplicate(), "fine": fine, "k": -1, "car": 0.0, "lun": 0, "scelta": false, "voce": 0.0}; G.pg.fermo = true; pan_dial.visible = true; pan_dial.modulate.a = 0.0; create_tween().tween_property(pan_dial, "modulate:a", 1.0, 0.2); coda_diario.clear(); t_diario = 0.0
@@ -93,19 +96,24 @@ func _prossima() -> void:
 	for c in box_scelte.get_children(): c.queue_free()
 	dial.k += 1; dial.scelta = false
 	if dial.k >= dial.righe.size():
-		var f: Callable = dial.fine; var n = dial.npc; dial = {}; pan_dial.visible = false; G.pg.fermo = false; G.gioco.mouse(); if n and is_instance_valid(n): n.parla_t = 0.0
+		var f: Callable = dial.fine; var n = dial.npc; dial = {}; pan_dial.visible = false; G.pg.fermo = false; G.gioco.mouse(); if n and is_instance_valid(n): n.parla_t = 0.0; if n.has_method("zitto"): n.zitto()
 		if f.is_valid(): f.call()
 		return
 	var r = dial.righe[dial.k]
 	if r is Dictionary:
 		dial.scelta = true; lab_cont.visible = false; lab_dice.visible_characters = -1; var i := 1
 		for s in r.scelte: var b := _bott("%d.  %s" % [i, s[0]], _scegli.bind(i - 1), 24); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; box_scelte.add_child(b); i += 1
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; return
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; if G.pad: _fuoco.call_deferred(box_scelte)
+		return
 	var chi: String = dial.npc.nome if dial.npc else ""; var t: String
 	if r is Array: chi = r[0]; t = r[1]
 	else: t = r
 	if chi == "Tu" and G.dati.has("nome"): chi = G.dati.nome
-	lab_chi.text = chi; lab_chi.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0) if r is Array and r[0] == "Tu" else ORO); lab_dice.text = t; lab_dice.visible_characters = 0; dial.car = 0.0; dial.lun = t.length(); lab_cont.visible = true; dial.tu = r is Array and r[0] == "Tu"
+	t = G.tt(t)
+	lab_chi.text = chi; lab_chi.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0) if r is Array and r[0] == "Tu" else ORO); lab_dice.text = t; lab_dice.visible_characters = 0; dial.car = 0.0; dial.lun = t.length(); lab_cont.visible = true; dial.tu = r is Array and r[0] == "Tu"; dial.testo = t
+	if dial.npc and dial.npc.has_method("battuta"):
+		if dial.tu: dial.npc.umore_ascolta()
+		else: dial.npc.battuta(t)
 
 func _scegli(k: int) -> void:
 	if dial.is_empty() or not dial.scelta: return
@@ -120,9 +128,10 @@ func avanza() -> void:
 
 # ---------- messaggi
 func obiettivo(t: String) -> void:
-	lab_ob.text = t; lab_cap.text = "PROLOGO · SCOGLIO DI NESSUNO" if G.mondo and G.mondo.nome == "isola" else ("BRUMARIA" if G.storia.attuale() == "libero" else ("LIBRO SECONDO · LA NOTTE CHE MANCA" if G.storia.libro() == 2 else "LIBRO PRIMO · BRUMARIA")); pan_ob.modulate = Color(1.6, 1.4, 0.9); create_tween().tween_property(pan_ob, "modulate", Color.WHITE, 1.2)
-func diario(t: String) -> void: if not t in coda_diario and lab_diario.text != t: coda_diario.append(t)
-func suggerisci(t: String, d := 6.0) -> void: lab_sugg.text = t; _t_sugg = d
+	lab_ob.text = G.tt(t); lab_cap.text = "PROLOGO · SCOGLIO DI NESSUNO" if G.mondo and G.mondo.nome == "isola" else ("BRUMARIA" if G.storia.attuale() == "libero" else ("LIBRO SECONDO · LA NOTTE CHE MANCA" if G.storia.libro() == 2 else "LIBRO PRIMO · BRUMARIA")); pan_ob.modulate = Color(1.6, 1.4, 0.9); create_tween().tween_property(pan_ob, "modulate", Color.WHITE, 1.2)
+func incarico(t: String) -> void: lab_inc.text = G.tt("✦ " + t) if t != "" else ""
+func diario(t: String) -> void: t = G.tt(t); if not t in coda_diario and lab_diario.text != t: coda_diario.append(t)
+func suggerisci(t: String, d := 6.0) -> void: lab_sugg.text = G.tt(t); _t_sugg = d
 func fumetto(chi: String, t: String, d := 4.0) -> void: suggerisci("%s: «%s»" % [chi, t], d)
 func notifica(t: String, ic := "") -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", _stile(Color(0.045, 0.06, 0.10, 0.88), Color(0.93, 0.76, 0.42, 0.6), 8, 18, 10)); var h := HBoxContainer.new(); p.add_child(h); if ic != "" and icone.has(ic): var x := TextureRect.new(); x.texture = icone[ic]; x.custom_minimum_size = Vector2(40, 40); x.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; h.add_child(x)
@@ -130,15 +139,33 @@ func notifica(t: String, ic := "") -> void:
 	while pan_note.get_child_count() > 4: var c := pan_note.get_child(0); pan_note.remove_child(c); c.queue_free()
 func _crea_titolo() -> void:
 	pan_tit = VBoxContainer.new(); pan_tit.set_anchors_preset(Control.PRESET_FULL_RECT); pan_tit.alignment = BoxContainer.ALIGNMENT_CENTER; pan_tit.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(pan_tit); lab_t1 = _lab("", 82, Color(1, 0.95, 0.84), f_tit); lab_t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lab_t2 = _lab("", 28, ORO, f_cors); lab_t2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; pan_tit.add_child(lab_t1); pan_tit.add_child(lab_t2); pan_tit.modulate.a = 0
-func titolo(a: String, b := "", d := 3.6) -> void: lab_t1.text = a; lab_t2.text = b; var tw := pan_tit.create_tween(); tw.tween_property(pan_tit, "modulate:a", 1.0, 1.0); tw.tween_interval(d); tw.tween_property(pan_tit, "modulate:a", 0.0, 1.2)
+var _tw_tit: Tween
+func togli_titolo() -> void:
+	if _tw_tit and _tw_tit.is_valid(): _tw_tit.kill()
+	pan_tit.modulate.a = 0.0
+func titolo(a: String, b := "", d := 3.6) -> void: lab_t1.text = G.tt(a); lab_t2.text = G.tt(b); togli_titolo(); var tw := pan_tit.create_tween(); _tw_tit = tw; tw.tween_property(pan_tit, "modulate:a", 1.0, 1.0); tw.tween_interval(d); tw.tween_property(pan_tit, "modulate:a", 0.0, 1.2)
 func dissolvi(a: float, t: float) -> void:
 	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE; var tw := velo.create_tween(); tw.tween_property(velo, "color:a", a, t); await tw.finished
+func grandezza() -> void:
+	## testi piu' grandi per chi gioca dal divano
+	var k: float = [1.0, 1.22, 1.45][clampi(int(G.opz.get("testi", 0)), 0, 2)]
+	for q in [[lab_dice, 27], [lab_sugg, 21], [lab_ob, 23], [lab_inc, 19], [lab_cap, 17], [lab_prompt, 24], [lab_diario, 23], [lab_chi, 25], [lab_cont, 17]]: q[0].add_theme_font_size_override("normal_font_size" if q[0] is RichTextLabel else "font_size", int(q[1] * k))
+	pan_dial.offset_left = -520 * lerpf(1.0, k, 0.6); pan_dial.offset_right = 520 * lerpf(1.0, k, 0.6); lab_dice.custom_minimum_size.x = 960 * lerpf(1.0, k, 0.6)
+func grandezza_su(l: Label, n: int) -> void: l.add_theme_font_size_override("font_size", int(n * ([1.0, 1.22, 1.45][clampi(int(G.opz.get("testi", 0)), 0, 2)] as float)))
 func lampo_danno(k: float) -> void: _dol = maxf(_dol, k)
 func lampo_mana() -> void: _mana_l = 1.0
-func segno_colpo(m: bool) -> void: _colpo = 1.0; _colpo_m = m
+var _colpo_q := 1.0
+func segno_colpo(m: bool, q := 1.0) -> void: _colpo = 1.0; _colpo_m = m; _colpo_q = q
 func agg_incantesimi() -> void: disegno.queue_redraw()
+var lab_fps: Label
+func conta(fps: float, gpu: float, picco: float, sc: float) -> void:
+	if not bool(G.opz.get("conta", false)):
+		if lab_fps: lab_fps.queue_free(); lab_fps = null
+		return
+	if lab_fps == null: lab_fps = _lab("", 16, Color(0.7, 1.0, 0.75), f_sans); lab_fps.position = Vector2(38, 8); add_child(lab_fps)
+	lab_fps.text = "%d fps  ·  scheda %.1f ms  ·  picco %.0f ms  ·  risoluzione %d%%  ·  %s" % [int(round(fps)), gpu, picco, int(sc * 100), RenderingServer.get_video_adapter_name()]
 var _segn := {}
-func segnala(t: String, c: Color) -> void: _segn = {"t": t, "c": c, "k": 1.0}
+func segnala(t: String, c: Color) -> void: _segn = {"t": G.tt(t), "c": c, "k": 1.0}
 var rivale := {}                    # duello o scontro: {"nome", "vita": Callable, "col", "sotto"}
 var pannello: Control               # ricetta, istruzioni della lezione
 var quadrante := {}                 # gioco a tempo: {a, z, l, n, tot}
@@ -154,7 +181,7 @@ func _process(dt: float) -> void:
 	# dialogo che si scrive
 	if not dial.is_empty() and not dial.scelta:
 		if dial.car < dial.lun:
-			dial.car += dt * (46.0 if not auto_avanza else 4000.0); lab_dice.visible_characters = int(dial.car); dial.voce -= dt
+			dial.car += dt * (46.0 if not auto_avanza else 4000.0); lab_dice.visible_characters = int(dial.car); dial.voce -= dt; if dial.npc and not dial.tu and int(dial.car) < dial.lun and dial.npc.has_method("lettera"): dial.npc.lettera(dial.testo[int(dial.car)])
 			if dial.voce <= 0.0 and not dial.tu: dial.voce = 0.085; var n = dial.npc; if n: n.parla_t = 0.4; G.suono.voce(n.global_position + Vector3(0, 1.5, 0), n.tono) ; 
 		elif auto_avanza: _prossima()
 	elif not dial.is_empty() and auto_avanza: _scegli(0)
@@ -175,17 +202,22 @@ func _disegna() -> void:
 	if not dg and schermo == null:
 		var h: bool = not (G.dati.get("incantesimi", []) as Array).is_empty(); var col: Color = G.magia.colore(G.magia.scelto) if h else Color.WHITE
 		disegno.draw_circle(c, 2.6, Color(0, 0, 0, 0.4)); disegno.draw_circle(c, 1.9, Color(1, 1, 1, 0.92)); if h: disegno.draw_arc(c, 11 + G.magia.attesa * 9.0, 0, TAU, 40, Color(col, 0.55), 1.6, true)
-		if _colpo > 0.0: var k := 9.0 + (1.0 - _colpo) * 8.0; var cc := Color(1.0, 0.35, 0.25, _colpo) if _colpo_m else Color(1, 1, 1, _colpo); for a in 4: var d := Vector2.from_angle(PI / 4 + a * PI / 2); disegno.draw_line(c + d * k, c + d * (k + 9), cc, 2.4, true)
+		if _colpo > 0.0:
+			var k := 9.0 + (1.0 - _colpo) * 8.0 + (2.0 if _colpo_q > 1.12 else 0.0); var cc := Color(1, 1, 1, _colpo)
+			if _colpo_m: cc = Color(1.0, 0.35, 0.25, _colpo)
+			elif _colpo_q > 1.12: cc = Color(1.0, 0.82, 0.30, _colpo)
+			elif _colpo_q < 0.9: cc = Color(0.55, 0.62, 0.72, _colpo)
+			for a in 4: var d := Vector2.from_angle(PI / 4 + a * PI / 2); disegno.draw_line(c + d * k, c + d * (k + 9), cc, 2.4, true)
 	_bussola(S)
 	if dg: return
 	if not _segn.is_empty(): _segn.k -= get_process_delta_time() * 1.4; if _segn.k > 0.0: disegno.draw_string(f_tit, Vector2(c.x - 300, c.y - 70 - (1.0 - _segn.k) * 34), _segn.t, HORIZONTAL_ALIGNMENT_CENTER, 600, 34, Color(_segn.c, clampf(_segn.k * 2.0, 0, 1)))
 	if not quadrante.is_empty():
-		var q := Vector2(c.x, S.y * 0.70); var R := 66.0; disegno.draw_circle(q, R + 14, Color(0.03, 0.05, 0.09, 0.72)); disegno.draw_arc(q, R, 0, TAU, 64, Color(1, 1, 1, 0.22), 9.0, true); var z: float = -float(quadrante.z) - PI / 2; disegno.draw_arc(q, R, z - quadrante.l * 0.5, z + quadrante.l * 0.5, 24, Color(0.45, 1.0, 0.6, 0.95), 11.0, true); var a: float = -float(quadrante.a) - PI / 2; disegno.draw_line(q + Vector2.from_angle(a) * 22, q + Vector2.from_angle(a) * (R + 9), Color(1, 0.9, 0.55), 4.5, true); disegno.draw_string(f_tit, q + Vector2(-40, 10), "%d/%d" % [quadrante.n, quadrante.tot], HORIZONTAL_ALIGNMENT_CENTER, 80, 26, Color(1, 0.95, 0.84)); disegno.draw_string(f_bold, q + Vector2(-90, R + 42), "E quando passa sul verde", HORIZONTAL_ALIGNMENT_CENTER, 180, 17, Color(1, 1, 1, 0.8))
+		var q := Vector2(c.x, S.y * 0.70); var R := 66.0; disegno.draw_circle(q, R + 14, Color(0.03, 0.05, 0.09, 0.72)); disegno.draw_arc(q, R, 0, TAU, 64, Color(1, 1, 1, 0.22), 9.0, true); var z: float = -float(quadrante.z) - PI / 2; disegno.draw_arc(q, R, z - quadrante.l * 0.5, z + quadrante.l * 0.5, 24, Color(0.45, 1.0, 0.6, 0.95), 11.0, true); var a: float = -float(quadrante.a) - PI / 2; disegno.draw_line(q + Vector2.from_angle(a) * 22, q + Vector2.from_angle(a) * (R + 9), Color(1, 0.9, 0.55), 4.5, true); disegno.draw_string(f_tit, q + Vector2(-40, 10), "%d/%d" % [quadrante.n, quadrante.tot], HORIZONTAL_ALIGNMENT_CENTER, 80, 26, Color(1, 0.95, 0.84)); disegno.draw_string(f_bold, q + Vector2(-90, R + 42), G.tt("{usa} quando passa sul verde"), HORIZONTAL_ALIGNMENT_CENTER, 180, 17, Color(1, 1, 1, 0.8))
 	if not rivale.is_empty():
 		var v: float = rivale.vita.call(); var w := 460.0; _barra(Vector2(c.x - w / 2, 128), w, 12, v, rivale.col, (rivale.col as Color).lightened(0.35)); disegno.draw_string(f_tit, Vector2(c.x - 300, 118), rivale.nome, HORIZONTAL_ALIGNMENT_CENTER, 600, 26, Color(1, 0.95, 0.84)); if rivale.get("sotto", "") != "": disegno.draw_string(f_cors, Vector2(c.x - 300, 162), rivale.sotto, HORIZONTAL_ALIGNMENT_CENTER, 600, 19, Color(1, 1, 1, 0.75))
 	# vita e mana
 	var x := 40.0; var y := S.y - 62.0; _barra(Vector2(x, y), 270, 13, G.pg.vita / G.pg.vita_max, Color(0.80, 0.22, 0.22), Color(1.0, 0.45, 0.38)); _barra(Vector2(x, y + 22), 270 * clampf(G.pg.mana_max / 100.0, 1.0, 1.7), 9, G.pg.mana / G.pg.mana_max, Color(0.22, 0.42, 0.85).lerp(Color(1, 0.3, 0.3), _mana_l), Color(0.50, 0.78, 1.0))
-	var inf: String = "    Infusi %d (R)" % int(G.dati.infusi) if G.dati.has("infusi") else ""
+	var inf: String = G.tt("    Infusi %d ({infuso})") % int(G.dati.infusi) if G.dati.has("infusi") else ""
 	disegno.draw_string(f_sans, Vector2(x, y - 12), "Stelle %d/24    Monete %d%s" % [(G.dati.get("stelle", []) as Array).size(), int(G.dati.get("monete", 0)), inf] if G.mondo.nome == "brumaria" else "", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.92, 0.7, 0.8))
 	# incantesimi
 	var l: Array = G.magia.ORDINE.filter(G.magia.conosce); var w := 58.0; var x0 := S.x - 40.0 - l.size() * (w + 9) + 9
@@ -217,6 +249,7 @@ func _bussola(S: Vector2) -> void:
 		if t != "": disegno.draw_string(f_bold, Vector2(px - 20, y + 4), t, HORIZONTAL_ALIGNMENT_CENTER, 40, 22 if t.length() == 1 else 16, Color(1, 0.95, 0.85, al * 0.95))
 		else: disegno.draw_line(Vector2(px, y + 5), Vector2(px, y + 12), Color(1, 1, 1, al * 0.4), 1.0, true)
 	var m: Vector3 = G.storia.meta_attuale(); var se: Vector3 = G.gioco.segnalino; var lista := [[m, ORO, true]]; if se != Vector3.INF: lista.append([se, Color(0.5, 0.85, 1.0), false])
+	var mi: Vector3 = G.incarichi.meta(); if mi != Vector3.INF: lista.append([mi, Color(0.62, 0.92, 1.0), false])
 	for q in lista:
 		if q[0] == Vector3.INF: continue
 		var v: Vector3 = q[0] - G.pg.global_position; var d := clampf(pos.call(atan2(-v.x, -v.z)), -1.13, 1.13); var px := cx + d / 1.15 * w / 2; var p := Vector2(px, y + 24); disegno.draw_colored_polygon([p + Vector2(0, -8), p + Vector2(6.5, 0), p + Vector2(0, 8), p + Vector2(-6.5, 0)], q[1])
@@ -228,7 +261,7 @@ func _bussola(S: Vector2) -> void:
 
 # ---------- schermate
 func apri(n: String, c: Control) -> void:
-	chiudi(false); nome_schermo = n; schermo = c; c.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(c); move_child(velo, -1); c.modulate.a = 0; c.create_tween().tween_property(c, "modulate:a", 1.0, 0.18); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	chiudi(false); nome_schermo = n; schermo = c; c.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(c); move_child(velo, -1); c.modulate.a = 0; c.create_tween().tween_property(c, "modulate:a", 1.0, 0.18); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; if G.pad: _fuoco.call_deferred(c)
 func chiudi(m := true) -> void:
 	if schermo and is_instance_valid(schermo): schermo.queue_free()
 	schermo = null; nome_schermo = ""
@@ -268,24 +301,8 @@ func chiedi_nome(f: Callable) -> void:
 	e.text_submitted.connect(ok); var bt := _bott("È il mio nome", ok); bt.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(bt); G.pg.fermo = true; apri("nome", r); e.grab_focus()
 	if auto_avanza: e.text = "Davide"; ok.call_deferred()
 
-func mostra_diario(pag := 0) -> void:
-	var r := _sfondo(0.8); var v := _centro(r, 1180, 10); var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 16); v.add_child(th); var t := _lab("Il diario", 50, CARTA, f_tit); th.add_child(t); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 34); v.add_child(h)
-	if G.storia.libro() == 2:
-		var sp := Control.new(); sp.custom_minimum_size.x = 30; th.add_child(sp); for q in [["Magia e cronaca", 0], ["Scuola", 1]]: var b := _bott(q[0], func(): mostra_diario(q[1]), 21); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = pag == q[1]; b.add_theme_color_override("font_disabled_color", ORO); th.add_child(b)
-	if pag == 1:
-		var a := VBoxContainer.new(); a.custom_minimum_size.x = 560; a.add_theme_constant_override("separation", 7); h.add_child(a); Pianta.pagella(self, a, 560); var b := VBoxContainer.new(); b.custom_minimum_size.x = 560; b.add_theme_constant_override("separation", 7); h.add_child(b); Pianta.album(self, b, 560); v.add_child(_bott("Chiudi", chiudi, 22)); apri("diario", r); return
-	var s1 := VBoxContainer.new(); s1.custom_minimum_size.x = 560; s1.add_theme_constant_override("separation", 7); h.add_child(s1); s1.add_child(_lab("Incantesimi", 27, ORO, f_tit))
-	for s in G.magia.ORDINE:
-		var ok: bool = G.magia.conosce(s); var hb := HBoxContainer.new(); hb.add_theme_constant_override("separation", 14); var ic := TextureRect.new(); ic.texture = icone[s]; ic.custom_minimum_size = Vector2(44, 44); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.modulate = G.magia.INFO[s].col if ok else Color(1, 1, 1, 0.12); hb.add_child(ic); var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", -2); vb.add_child(_lab(G.magia.INFO[s].nome if ok else "Pagina mancante", 22, Color.WHITE if ok else Color(1, 1, 1, 0.35), f_bold))
-		if ok: var d := _lab(G.magia.INFO[s].uso, 17, Color(1, 1, 1, 0.7), f_testo); d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; d.custom_minimum_size.x = 480; vb.add_child(d)
-		hb.add_child(vb); s1.add_child(hb)
-	var s2 := VBoxContainer.new(); s2.custom_minimum_size.x = 560; s2.add_theme_constant_override("separation", 8); h.add_child(s2); s2.add_child(_lab("Adesso", 27, ORO, f_tit)); var o := _lab(lab_ob.text, 24, Color.WHITE, f_testo); o.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; o.custom_minimum_size.x = 540; s2.add_child(o); s2.add_child(_lab("Finora", 27, ORO, f_tit))
-	var righe := ["%s" % (G.dati.get("nome", "Nome: ancora un vuoto, dopo la virgola")), "Sigilli: %d su 3" % (G.dati.get("sigilli", []) as Array).size(), "Stelle cadute: %d su 24  (ogni 4: +10 mana)" % (G.dati.get("stelle", []) as Array).size(), "Forzieri: %d su 18" % (G.dati.get("forzieri", []) as Array).size(), "Messaggi in bottiglia: %d su 8" % (G.dati.get("bottiglie", []) as Array).size(), "Silenti restituiti alla pace: %d" % int(G.dati.get("sconfitti", 0))]
-	if G.dati.has("casa"): righe.insert(1, Testi.CASE[int(G.dati.casa)][0])
-	if G.dati.has("record"): righe.append("Miglior tempo della corsa: %.1f s" % float(G.dati.record))
-	for q in righe: s2.add_child(_lab(q, 22, Color(1, 1, 1, 0.85), f_testo))
-	for q in G.dati.get("bottiglie", []): if int(q) < G.gioco.BOTTIGLIE.size(): var bl := _lab("«%s»" % G.gioco.BOTTIGLIE[int(q)], 17, Color(CARTA, 0.75), f_cors); bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bl.custom_minimum_size.x = 540; s2.add_child(bl)
-	v.add_child(_bott("Chiudi", chiudi, 22)); apri("diario", r)
+const Diario = preload("res://game/diario.gd")
+func mostra_diario(pag := 0) -> void: Diario.mostra(self, pag)
 
 func mostra_mappa(mondo := false) -> void:
 	if G.in_scuola() and not mondo: Pianta.mostra(self); return
@@ -295,6 +312,7 @@ func mostra_mappa(mondo := false) -> void:
 	var d := Control.new(); d.size = m.size; d.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_child(d)
 	d.draw.connect(func():
 		var q: Vector3 = G.storia.meta_attuale(); if q != Vector3.INF: var p: Vector2 = P.call(q); d.draw_circle(p, 11, Color(0.75, 0.12, 0.08, 0.25)); d.draw_colored_polygon([p + Vector2(0, -11), p + Vector2(8, 0), p + Vector2(0, 11), p + Vector2(-8, 0)], Color(0.80, 0.15, 0.10))
+		for id in G.incarichi.lav: for z in G.incarichi.punti(id): var p: Vector2 = P.call(z); d.draw_colored_polygon([p + Vector2(0, -9), p + Vector2(7, 0), p + Vector2(0, 9), p + Vector2(-7, 0)], Color(0.05, 0.45, 0.62) if id == G.incarichi.scelto else Color(0.25, 0.42, 0.5, 0.7))
 		if G.gioco.segnalino != Vector3.INF: var p: Vector2 = P.call(G.gioco.segnalino); d.draw_circle(p, 7, Color(0.1, 0.35, 0.65)); d.draw_arc(p, 12, 0, TAU, 24, Color(0.1, 0.35, 0.65), 2.0, true)
 		if G.barca.pronta and G.pg.modo != "barca": var p: Vector2 = P.call(G.barca.global_position); d.draw_colored_polygon([p + Vector2(-8, 1), p + Vector2(8, 1), p + Vector2(4, 6), p + Vector2(-4, 6)], ink); d.draw_line(p + Vector2(0, 1), p + Vector2(0, -9), ink, 1.6); d.draw_colored_polygon([p + Vector2(1, -9), p + Vector2(7, -1), p + Vector2(1, -1)], ink)
 		var a: Vector2 = P.call(G.pg.global_position); var y: float = -G.pg.yaw; var R := Transform2D(y, a); d.draw_colored_polygon([R * Vector2(0, -14), R * Vector2(9, 9), R * Vector2(0, 4), R * Vector2(-9, 9)], Color(0.10, 0.22, 0.55)); d.draw_polyline([R * Vector2(0, -14), R * Vector2(9, 9), R * Vector2(0, 4), R * Vector2(-9, 9), R * Vector2(0, -14)], Color(1, 1, 1, 0.85), 1.5, true))
@@ -307,46 +325,55 @@ func mostra_mappa(mondo := false) -> void:
 	v.add_child(_bott("Chiudi", chiudi, 22)); apri("mappa", r)
 
 func menu_pausa() -> void:
-	var r := _sfondo(0.62); var v := _centro(r, 420); v.add_child(_tit("Pausa", 60)); for q in [["Riprendi", chiudi], ["Diario", mostra_diario], ["Mappa", mostra_mappa], ["Opzioni", func(): opzioni("pausa")], ["Comandi", func(): comandi("pausa")], ["Sono incastrato", func(): chiudi(); G.gioco.sblocca()], ["Salva e torna al menu", func(): G.gioco.al_menu()]]: v.add_child(_bott(q[0], q[1]))
+	var r := _sfondo(0.62); var v := _centro(r, 420, 10); v.add_child(_tit("Pausa", 60)); for q in [["Riprendi", chiudi], ["Diario", mostra_diario], ["Mappa", mostra_mappa], ["Modalità foto", func(): chiudi(); G.gioco.foto()], ["Opzioni", func(): opzioni("pausa")], ["Comandi", func(): comandi("pausa")], ["Sono incastrato", func(): chiudi(); G.gioco.sblocca()], ["Salva e torna al menu", func(): G.gioco.al_menu()]]: v.add_child(_bott(q[0], q[1]))
 	apri("pausa", r)
 func _tit(t: String, s: int) -> Label: var l := _lab(t, s, Color(1, 0.95, 0.84), f_tit); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
 
-func menu_principale(ha: bool) -> void:
-	var r := Control.new(); var gr := TextureRect.new(); var gd := Gradient.new(); gd.colors = PackedColorArray([Color(0.02, 0.04, 0.08, 0.86), Color(0.02, 0.04, 0.08, 0.35), Color(0.02, 0.04, 0.08, 0.0)]); gd.offsets = PackedFloat32Array([0, 0.35, 0.65]); var gt := GradientTexture2D.new(); gt.gradient = gd; gr.texture = gt; gr.set_anchors_preset(Control.PRESET_FULL_RECT); gr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.add_child(gr)
-	var v := VBoxContainer.new(); v.anchor_top = 0.5; v.anchor_bottom = 0.5; v.offset_left = 110; v.offset_top = -300; v.custom_minimum_size.x = 430; v.add_theme_constant_override("separation", 12); r.add_child(v); var t := _lab("Marea Arcana", 100, Color(1, 0.95, 0.84), f_tit); v.add_child(t); var s := _lab("Libro Secondo — La notte che manca" if ha and G.gioco.libro_salvato() == 2 else "Libro Primo — Il nome nel mare", 27, ORO, f_cors); v.add_child(s); var sp := Control.new(); sp.custom_minimum_size.y = 34; v.add_child(sp)
-	var l := []; if ha: l.append(["Continua", func(): G.gioco.continua()])
-	l.append(["Nuova partita", func(): (conferma("Cominciare da capo? Il salvataggio attuale andrà perso.", func(): G.gioco.nuova(), "menu") if ha else G.gioco.nuova())]); l.append(["Opzioni", func(): opzioni("menu")]); l.append(["Comandi", func(): comandi("menu")]); l.append(["Crediti", crediti]); l.append(["Esci", func(): G.gioco.get_tree().quit()])
-	for q in l: var b := _bott(q[0], q[1], 29); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.custom_minimum_size.x = 330; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
-	var ve := _lab("versione " + G.gioco.versione(), 16, Color(1, 1, 1, 0.45), f_testo); ve.anchor_top = 1; ve.anchor_bottom = 1; ve.offset_top = -44; ve.offset_left = 110; r.add_child(ve); apri("menu", r)
+func menu_principale(_ha := false) -> void: Menu.principale(self)
 
 func _torna(da: String) -> void:
 	match da:
 		"menu": G.gioco.mostra_menu()
 		"pausa": menu_pausa()
+		"partite": Menu.partite(self, "menu")
 		_: chiudi()
-func conferma(t: String, f: Callable, da: String) -> void:
-	var r := _sfondo(0.7); var v := _centro(r, 560, 16); var l := _lab(t, 28, CARTA, f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 560; v.add_child(l); v.add_child(_bott("Sì, da capo", f)); v.add_child(_bott("Annulla", func(): _torna(da))); apri("conferma", r)
-func comandi(da: String) -> void:
-	var r := _sfondo(0.78); var v := _centro(r, 720, 8); v.add_child(_tit("Comandi", 50)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 50); g.add_theme_constant_override("v_separation", 5); v.add_child(g)
-	for q in [["W A S D", "Muoviti · in barca: vela e timone"], ["Mouse", "Guarda"], ["Shift", "Corri"], ["Spazio", "Salta · tieni premuto in aria per planare"], ["Clic sinistro", "Lancia l'incantesimo scelto"], ["Clic destro", "Scaglia ciò che sollevi con Vis"], ["1 – 9 o rotella", "Scegli l'incantesimo"], ["E", "Parla, raccogli, sali e scendi"], ["Q", "Schiva"], ["R", "Bevi un infuso (dalla lezione di Pozioni)"], ["F", "Chiama Nuvola, la cavalla (da Colledoro in poi)"], ["C", "Scendi di quota sulla scopa"], ["J", "Diario"], ["M", "Mappa · dentro la scuola: la pianta"], ["F11", "Schermo intero"], ["Esc", "Pausa"]]: g.add_child(_lab(q[0], 23, ORO, f_bold)); g.add_child(_lab(q[1], 23, Color.WHITE, f_testo))
-	v.add_child(_bott("Indietro", func(): _torna(da))); apri("comandi", r)
+func conferma(t: String, f: Callable, da: String, si := "Sì, da capo") -> void:
+	var r := _sfondo(0.7); var v := _centro(r, 560, 16); var l := _lab(t, 28, CARTA, f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 560; v.add_child(l); v.add_child(_bott(si, f)); v.add_child(_bott("Annulla", func(): _torna(da))); apri("conferma", r)
+func comandi(da: String) -> void: Menu.comandi(self, da)
+var _com_da := "menu"
+var _catt := ""                     # comando che aspetta un tasto nuovo
+var _catt_b: Button
+var _catt_t := 0
+func cattura(a: String, b: Button) -> void:
+	if _catt != "" and is_instance_valid(_catt_b): _catt_b.text = Comodi.nome_di(Comodi.attuale(_catt))
+	_catt = a; _catt_b = b; _catt_t = Engine.get_process_frames(); b.text = G.tt("Premi un tasto…"); b.release_focus()
+func _input(e: InputEvent) -> void:
+	# tastiera o controller? i nomi dei tasti cambiano da soli
+	var era: bool = G.pad
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5): G.pad = true
+	elif e is InputEventKey or e is InputEventMouseButton or (e is InputEventMouseMotion and e.relative.length() > 6.0): G.pad = false
+	if era != G.pad: lab_cont.text = G.tt("{lancia} o {usa} per continuare")
+	if _catt != "":
+		if Engine.get_process_frames() <= _catt_t + 1: return
+		var q := {}
+		if e is InputEventKey and e.pressed and not e.echo:
+			if e.physical_keycode != KEY_ESCAPE: q = {"k": e.physical_keycode}
+			else: _catt = ""; get_viewport().set_input_as_handled(); Menu.comandi(self, _com_da)
+		elif e is InputEventMouseButton and e.pressed and e.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: q = {"m": e.button_index}
+		if not q.is_empty(): var a := _catt; _catt = ""; get_viewport().set_input_as_handled(); Comodi.riassegna(a, q); G.suono.fai("s_clic", -8); G.gioco.salva_opzioni(); Menu.comandi(self, _com_da)
+		return
+	# col controller, senza niente di scelto: si parte dalla prima voce
+	if G.pad and e.is_pressed() and get_viewport().gui_get_focus_owner() == null:
+		if schermo and is_instance_valid(schermo): _fuoco(schermo)
+		elif not dial.is_empty() and dial.scelta: _fuoco(box_scelte)
+func _fuoco(c: Node) -> void:
+	for b in c.find_children("*", "Button", true, false): if b.is_visible_in_tree() and not b.disabled and b.focus_mode != Control.FOCUS_NONE: b.grab_focus(); return
 func crediti() -> void:
 	var r := _sfondo(0.85); var v := _centro(r, 900, 7); v.add_child(_tit("Marea Arcana", 54))
-	for t in ["Un gioco di Davide La Bianca, costruito con Godot Engine (MIT)", "Modelli medievali, personaggi, animali e animazioni: Quaternius (CC0)", "Dragonessa: Mesh2Motion (CC0) · Alberi: EZ-Tree di Daniel Greenheck (MIT)", "Rocce, terreni e rovine: Poly Haven e ambientCG (CC0)", "«Nemetona_NatureBeauty» di JOJObrush e «Portal Frame» di soidev (CC BY 4.0, modificati)", "Effetti di fuoco: Babylon.js Assets (CC BY 4.0) · Fumo e rune: PlayCanvas (MIT)", "Vetrate: The Metropolitan Museum of Art, Open Access", "Suoni strumentali: FluidR3 GM (MIT) · Passi: Fantozzi's Footsteps (CC0)", "Caratteri: Alegreya, IM Fell English (OFL)", "Storia, musica, castello, interni della scuola, mappe ed effetti sonori: originali"]: var l := _lab(t, 21, Color(1, 1, 1, 0.85), f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	for t in ["Un gioco di Davide La Bianca, costruito con Godot Engine (MIT)", "Modelli medievali, personaggi, animali e animazioni: Quaternius (CC0)", "Volti e capelli: MakeHuman (CC0) · Dragonessa, serpenti, gabbiani e gesti: Mesh2Motion (CC0)", "Alberi: EZ-Tree di Daniel Greenheck (MIT)", "Rocce, terreni e rovine: Poly Haven e ambientCG (CC0)", "«Nemetona_NatureBeauty» di JOJObrush e «Portal Frame» di soidev (CC BY 4.0, modificati)", "Effetti di fuoco: Babylon.js Assets (CC BY 4.0) · Fumo e rune: PlayCanvas (MIT)", "Vetrate: The Metropolitan Museum of Art, Open Access", "Suoni strumentali: FluidR3 GM (MIT) · Passi: Fantozzi's Footsteps (CC0)", "Caratteri: Alegreya, IM Fell English (OFL)", "Storia, musica, castello, interni della scuola, abiti, mappe ed effetti sonori: originali"]: var l := _lab(t, 21, Color(1, 1, 1, 0.85), f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
 	v.add_child(_bott("Indietro", func(): _torna("menu"))); apri("crediti", r)
 
-func opzioni(da: String) -> void:
-	var r := _sfondo(0.8); var v := _centro(r, 760, 9); v.add_child(_tit("Opzioni", 54))
-	var riga := func(n: String, c: Control):
-		var h := HBoxContainer.new(); var l := _lab(n, 24, CARTA, f_testo); l.custom_minimum_size.x = 330; h.add_child(l); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c); v.add_child(h)
-	var scelta := func(k: String, voci: Array):
-		var o := OptionButton.new(); o.add_theme_font_override("font", f_testo); o.add_theme_font_size_override("font_size", 22); o.add_theme_stylebox_override("normal", _stile(Color(0.06, 0.09, 0.15, 0.9), Color(1, 1, 1, 0.15), 6, 14, 5)); o.get_popup().add_theme_font_override("font", f_testo); o.get_popup().add_theme_font_size_override("font_size", 22)
-		for x in voci: o.add_item(x)
-		o.selected = int(G.opz.get(k, 0)); o.item_selected.connect(func(i): G.opz[k] = i; G.gioco.applica_opzioni(k)); return o
-	var cursore := func(k: String, a: float, b: float, st: float):
-		var s := HSlider.new(); s.min_value = a; s.max_value = b; s.step = st; s.value = float(G.opz.get(k, a)); s.custom_minimum_size.y = 34; s.value_changed.connect(func(x): G.opz[k] = x; G.gioco.applica_opzioni(k)); return s
-	riga.call("Qualità grafica", scelta.call("qualita", ["Bassa — portatili", "Media", "Alta", "Ultra — schede potenti"])); riga.call("Schermo", scelta.call("schermo", ["Finestra", "Schermo intero"])); riga.call("Limite di fotogrammi", scelta.call("fps", ["Sincronia verticale", "60", "120", "Nessuno"])); riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Risoluzione interna", cursore.call("scala", 0.5, 1.0, 0.05)); riga.call("Campo visivo", cursore.call("fov", 60, 95, 1)); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Tremolio della camera", cursore.call("scossa", 0, 1, 0.1)); riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05))
-	var ck := CheckButton.new(); ck.button_pressed = bool(G.opz.get("inverti", false)); ck.toggled.connect(func(x): G.opz["inverti"] = x); riga.call("Inverti asse verticale", ck); v.add_child(_bott("Indietro", func(): G.gioco.salva_opzioni(); _torna(da))); apri("opzioni", r)
+func opzioni(da: String) -> void: Menu.opzioni(self, da)
 
 func negozio(tit: String, voci: Array) -> void:
 	var r := _sfondo(0.7); var v := _centro(r, 720, 10); v.add_child(_tit(tit, 46)); var m := _lab("Hai %d monete" % int(G.dati.get("monete", 0)), 24, ORO, f_testo); m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(m)

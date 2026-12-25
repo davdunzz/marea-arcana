@@ -106,16 +106,22 @@ func aggiorna(o: Vector3, subito := false) -> void:
 					var q: MultiMeshInstance3D = t.nodi[i]; i += 1; q.position = Vector3((p.x + a) * s, 0, (p.y + b) * s)
 					var y: float = m.altezza(q.position.x + s * 0.5, q.position.z + s * 0.5); q.custom_aabb = AABB(Vector3(-1, y - 14, -1), Vector3(s + 2, 28, s + 2)); q.visible = y > -8
 
+var mat_erba: Array = []
+func pavimenti() -> void:
+	## niente erba dentro le case dove si entra
+	var l := []; if G.luoghi and G.mondo.nome == "brumaria": for k in G.luoghi.CASE: var n: Node3D = G.luoghi.nodi.get(k); if n: l.append(Vector4(n.global_position.x, n.global_position.z, cos(n.rotation.y), sin(n.rotation.y)))
+	for m in mat_erba: m.set_shader_parameter("case_", l); m.set_shader_parameter("n_case", l.size())
+
 func _erba() -> void:
 	var m = G.mondo
 	for t in tappeti:
 		for x in t.nodi: x.queue_free()
-	tappeti.clear()
+	tappeti.clear(); mat_erba.clear()
 	if qualita_erba <= 0.0: return
 	var q := qualita_erba
 	# [maglia, lato, raggio in tessere, densita' al m2, distanza da, a, altezza, fiori]
 	for d in [["erba_0", 8.0, 3, 15.0 * minf(q, 1.2), 0.0, 25.0, 0.52, 0], ["erba_1", 16.0, 4, 3.2 * q, 22.0, 66.0, 0.55, 0], ["fiori_0", 16.0, 2, 2.0 * q, 0.0, 34.0, 0.62, 1]]:
-		var mat := ShaderMaterial.new(); mat.shader = Mats.sh("erba")
+		var mat := ShaderMaterial.new(); mat.shader = Mats.sh("erba"); mat_erba.append(mat)
 		for x in [["altezze", m.tex_h], ["controllo", m.tex_ctrl], ["bioma", m.tex_bio], ["meta", m.meta], ["cella", m.cella], ["da", d[4]], ["a", d[5]], ["alto", d[6]], ["fiori", d[7]]]: mat.set_shader_parameter(x[0], x[1])
 		var me: ArrayMesh = Mats.maglia("natura/erba", d[0]).duplicate(); var out := ArrayMesh.new()
 		for i in me.get_surface_count():
@@ -133,6 +139,7 @@ func _erba() -> void:
 		for i in (2 * d[2] + 1) * (2 * d[2] + 1):
 			var g := MultiMeshInstance3D.new(); g.multimesh = mms[i % 2]; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(g); tp.nodi.append(g)
 		tappeti.append(tp)
+	pavimenti()
 
 func _forma(s: String, sc: float) -> Array:
 	var sp: Array = SPECIE[s]; var q := maxf(snappedf(sc, 0.25), 0.25); var k := s + str(q)

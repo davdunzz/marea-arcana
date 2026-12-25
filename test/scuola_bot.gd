@@ -271,7 +271,7 @@ func statue() -> bool:
 		var bl = null; for q in G.pg.get_tree().get_nodes_in_group("mobili"): if G.scuola.to_local(q.global_position).y < -50.0 and q.global_position.distance_to(G.pg.global_position) < 60.0: bl = q; break
 		if bl == null: b.male("mancano i blocchi"); return false
 		var pi: Vector3 = G.scuola.punto("cripta", "piastra%d" % k); if G.storia._punti.size() == 1 and G.storia._punti[0] is Vector3: pi = G.storia._punti[0]
-		var pl: Vector3 = G.scuola.to_local(pi); if not await passo(G.scuola.mondo(Vector3(pl.x * 0.55, -60, -66.0)), 0.6): return false
+		var pl: Vector3 = G.scuola.to_local(pi); if not await passo(G.scuola.mondo(Vector3(pl.x * 0.55, -60, -66.0)), 2.6): return false
 		for z in 6:
 			if not is_instance_valid(bl) or bl.freeze: break
 			b._guarda_a(bl.global_position); await b.passo_(); await b.passo_(); G.magia.scegli("vis"); G.magia.auto_tieni = true; while G.magia.attesa > 0.0: await b.passo_()

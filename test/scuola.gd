@@ -27,7 +27,7 @@ func _ready() -> void:
 			G.dati.merge({"stanze": ["scale", "biblioteca", "comune", "pozioni"], "voti": {"Pozioni": 3, "Duelli": 1, "Volo": 2}, "figurine": [0, 3, 10, 11], "circolo": 2, "rane": 3, "volpe": "Biscotto", "muro142": true}, true)
 			match opz.schermo:
 				"mappa": G.ui.mostra_mappa()
-				"diario": G.ui.mostra_diario(1)
+				"diario": G.ui.mostra_diario(5)
 				"comandi": G.ui.comandi("pausa")
 			for i in 30: await get_tree().process_frame
 		if opz.has("regime"):

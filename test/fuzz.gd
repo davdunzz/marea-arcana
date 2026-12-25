@@ -140,7 +140,7 @@ func _scuola() -> void:
 			if randf() < 0.08: G.nemici.crea(["silente", "cancellatore", "armatura"][randi() % 3], G.pg.global_position + Vector3(randf_range(-4, 4), 0.2, randf_range(-4, 4)))
 			if randf() < 0.35: g._cerca(); if not g.vicino.is_empty(): g.usa()
 			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_mappa(randf() < 0.3); await fr(3); _premi_a_caso()
-			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(randi() % 2); await fr(3); _premi_a_caso()
+			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(G.ui.Diario.pagine().pick_random()[1]); await fr(3); _premi_a_caso()
 			await fr(randi_range(15, 60)); _ctrl_s(che)
 			if randf() < 0.3: G.magia.rilascia()
 			if G.pg.fermo: await _calma_s()

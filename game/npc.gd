@@ -3,6 +3,22 @@ extends Node3D
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Pg = preload("res://game/pg.gd")
+const Persone = preload("res://game/persone.gd")
+const Volto = preload("res://game/volto.gd")
+const RIPOSO := ["fermo", "fermo2", "fermo3", "conserte", "fermo"]      # chi non ha un mestiere cambia posa ogni tanto
+# attrezzi in mano, per mestiere: modello, osso, dove, gradi, scala, suono a ogni giro
+const ARNESI := {
+	"martella": ["oggetti/martello", "hand_r", Vector3(-0.076, 0.08, 0.03), Vector3(0, 0, 90), 0.127, "s_campana"],
+	"spacca": ["oggetti/ascia", "hand_r", Vector3(0, 0.08, 0.03), Vector3(0, 0, 90), 1.0, "p_legno1"],
+	"scava": ["oggetti/pala", "hand_r", Vector3(0.165, 0.08, 0.03), Vector3(0, 0, 90), 0.33, "p_erba2"],
+	"innaffia": ["oggetti/secchio", "hand_r", Vector3(0, 0.10, 0.02), Vector3(0, 0, 0), 0.7, ""],
+	"lenza_presa": ["oggetti/canna_pesca", "hand_r", Vector3(-0.32, 0.08, 0.03), Vector3(0, 0, 90), 0.36, ""],
+	"lanterna": ["oggetti/lanterna", "hand_r", Vector3(0, 0.12, 0.0), Vector3(180, 0, 0), 0.8, ""]}
+var turni: Array = []              # [dalle, alle, posto, gradi, gesto, (y)]: dove sta a ogni ora. Fuori orario e' a casa
+var _turno := -2
+var _tt := 0.0
+var _arn: Node3D
+var _pa := 0.0
 var id := ""
 var nome := ""
 var modello := ""
@@ -29,15 +45,28 @@ var prec := ""
 var stanza := ""
 var ombra := false                 # chiazza scura sotto i piedi: negli interni le luci non proiettano ombre
 var occupato := false
+var volto: Volto
+var umore := "sereno"              # come sta di solito
+var pose: Array = []               # se non vuoto: alterna queste
+var _g1 := ""                      # gesto singolo in corso
+var _tg := 0.0
+var _tp := 0.0
+var _posa := ""
+var _detto := ""                   # frase al volo: le labbra la seguono
+var _dk := 0.0
+var _salutato := false
 
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; mod = Mats.scena("personaggi/" + modello); add_child(mod); mod.scale = Vector3.ONE * scala
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var chi := Persone.trova(id, modello); mod = Persone.crea(chi) if chi != "" else Mats.scena("personaggi/" + modello); add_child(mod); mod.scale = Vector3.ONE * scala
+	if mod.has_meta("mosse"): volto = Volto.new(mod); volto.umore = umore
+	_donna = chi != "" and String(Persone.dati()[chi].testa.sesso) == "f"; _posa = gesto; if pose.is_empty() and gesto == "fermo": pose = RIPOSO
 	anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a(gesto); anim.seek(randf() * 2.0)
-	for m in mod.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 120
+	for m in mod.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 120 if m.name != "barba" and not String(m.get_parent().name).begins_with("occhi") else (70 if m.name == "barba" else 32)
 	var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); c.shape = CapsuleShape3D.new(); c.shape.radius = 0.34; c.shape.height = 1.8 * scala; c.position.y = 0.9 * scala; b.add_child(c); add_child(b)
 	if ombra: var o := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.25, 1.25) * scala; q.orientation = PlaneMesh.FACE_Y; q.material = _macchia(); o.mesh = q; o.position.y = 0.025; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
+	if ARNESI.has(gesto): _arn = arma(mod, gesto)
 	_sguardo()
-	segno = Label3D.new(); segno.text = "!"; segno.font = load("res://assets/fonts/IMFell.ttf"); segno.font_size = 110; segno.pixel_size = 0.005; segno.modulate = Color(1.0, 0.82, 0.35); segno.outline_modulate = Color(0.15, 0.08, 0.0); segno.outline_size = 18; segno.billboard = BaseMaterial3D.BILLBOARD_ENABLED; segno.position.y = 2.45 * scala; segno.visible = false; segno.no_depth_test = true; add_child(segno)
+	segno = Label3D.new(); segno.layers = 1 << 19; segno.text = "!"; segno.font = load("res://assets/fonts/IMFell.ttf"); segno.font_size = 110; segno.pixel_size = 0.005; segno.modulate = Color(1.0, 0.82, 0.35); segno.outline_modulate = Color(0.15, 0.08, 0.0); segno.outline_size = 18; segno.billboard = BaseMaterial3D.BILLBOARD_ENABLED; segno.position.y = 2.45 * scala; segno.visible = false; segno.no_depth_test = true; add_child(segno)
 
 static var _mac: StandardMaterial3D
 static func _macchia() -> StandardMaterial3D:
@@ -53,12 +82,32 @@ func _sguardo() -> void:
 	if sk.is_empty() or (sk[0] as Skeleton3D).find_bone("Head") < 0: return
 	_occhi = LookAtModifier3D.new(); _occhi.bone_name = "Head"; _occhi.forward_axis = SkeletonModifier3D.BONE_AXIS_PLUS_Z; _occhi.primary_rotation_axis = Vector3.AXIS_Y; _occhi.use_secondary_rotation = true; _occhi.use_angle_limitation = true; _occhi.symmetry_limitation = true; _occhi.primary_limit_angle = deg_to_rad(130); _occhi.primary_damp_threshold = 0.7; _occhi.secondary_limit_angle = deg_to_rad(50); _occhi.secondary_damp_threshold = 0.6; _occhi.duration = 0.35; _occhi.influence = 0.0; sk[0].add_child(_occhi)
 
+static func arma(m: Node3D, g: String) -> Node3D:
+	if not ARNESI.has(g): return null
+	var q: Array = ARNESI[g]; var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]; var at := BoneAttachment3D.new(); at.bone_name = q[1]; sk.add_child(at); var o := Mats.scena(q[0]); at.add_child(o); o.position = q[2]; o.rotation_degrees = q[3]; o.scale = Vector3.ONE * (q[4] as float); return at
+func mestiere(g: String) -> void:
+	## cambia lavoro: gesto e attrezzo
+	if _arn and is_instance_valid(_arn): _arn.queue_free()
+	gesto = g; _posa = g; pose = RIPOSO if g == "fermo" else []; _arn = arma(mod, g); _an = ""; _a(g)
+
+func _orario() -> void:
+	## ogni tanto guarda che ore sono. Si sposta solo quando nessuno lo vede
+	var h: float = G.cielo.ora; var k := -1
+	for i in turni.size(): var a: float = turni[i][0]; var b: float = turni[i][1]; if (h >= a and h < b) if a < b else (h >= a or h < b): k = i
+	if k == _turno: return
+	var v: Vector3 = global_position - G.pg.cam.global_position; if _turno != -2 and visible and v.length() < 45.0 and v.normalized().dot(-G.pg.cam.global_basis.z) > 0.35: return
+	_turno = k; visible = k >= 0; for c in get_children(): if c is StaticBody3D: c.collision_layer = 1 if k >= 0 else 0
+	if k < 0: G.gioco.togli_interagibile("npc_" + id); return
+	var t: Array = turni[k]; giro = t[6] if t.size() > 6 else []; piazza(t[2], t[3], t[5] if t.size() > 5 else INF); mestiere(t[4])
+	if not G.gioco.ha_interagibile("npc_" + id) and not frasi.is_empty(): G.gioco.interagibile("npc_" + id, self, 2.8, "Parla con " + nome, func(): G.storia._chiacchiera(self), 1.3)
+
 func piazza(p: Vector3, gradi: float, y := INF) -> void: _y_fisso = y; global_position = Vector3(p.x, G.alt(p.x, p.z) if y == INF else y, p.z); _yaw = deg_to_rad(gradi); _yaw0 = _yaw; mod.rotation.y = _yaw
 func _a(n: String, v := 1.0) -> void: if _an != n: _an = n; anim.play(n, 0.3, v)
 
 func _process(dt: float) -> void:
 	if G.pg == null: return
-	var v: Vector3 = G.pg.global_position - global_position; var d := v.length(); anim.active = d < 90.0
+	if not turni.is_empty(): _tt -= dt; if _tt <= 0.0: _tt = randf_range(1.5, 3.0); _orario()
+	var v: Vector3 = (G.pg.global_position if G.vista == Vector3.INF else G.vista) - global_position; var d := v.length(); anim.active = d < 90.0
 	if d > 90.0 or not is_visible_in_tree():
 		if not rotta.is_empty(): _marcia(dt, 9e9)
 		anim.active = false; return
@@ -67,6 +116,7 @@ func _process(dt: float) -> void:
 	if _occhi:
 		if _occhi.target_node.is_empty(): _occhi.target_node = _occhi.get_path_to(G.pg.cam)
 		_occhi.influence = G.segui(_occhi.influence, 0.85 if d < 6.5 and not occupato else 0.0, 4, dt)
+	if volto and d < 16.0: _viso(dt, d, v)
 	if occupato: _a(gesto); return
 	if nodo != "" and d < 1.05: _cedi(dt, v)
 	if not rotta.is_empty():
@@ -79,12 +129,22 @@ func _process(dt: float) -> void:
 			if w.length() < 0.5: _k = (_k + 1) % giro.size(); _att = randf_range(1.5, 6.0)
 			else: cammina = true; mira = atan2(w.x, w.z); global_position += w.normalized() * 1.35 * dt; if _y_fisso == INF: global_position.y = G.alt(global_position.x, global_position.z)
 	_yaw = lerp_angle(_yaw, mira, 1.0 - exp(-dt * 5.0)); if not seduto: mod.rotation.y = _yaw
-	if parla_t > 0.0: _a("seduto_parla" if seduto else "parla")
-	elif cammina: _a("cammina", 0.9)
-	else: _a(gesto)
+	_tg -= dt
+	if cammina: _g1 = ""; _a("cammina_f" if _donna else "cammina", 0.9)
+	elif _g1 != "" and _tg > 0.0 and not seduto: _a(_g1)
+	elif parla_t > 0.0: _a("seduto_parla" if seduto else "parla")
+	else:
+		_g1 = ""; _tp -= dt
+		if _tp <= 0.0 and pose.size() > 1: _tp = randf_range(7.0, 16.0); _posa = pose[randi() % pose.size()]
+		_a(_posa if pose.size() > 1 else gesto)
+	# il rumore del mestiere, a ogni giro di gesto
+	if _arn and d < 26.0 and _an == gesto:
+		var pa := anim.current_animation_position; if pa < _pa and String(ARNESI[gesto][5]) != "": G.suono.qui(ARNESI[gesto][5], global_position + Vector3(0, 0.8, 0), -11, 2.6 if gesto == "martella" else 0.9, 7.0)
+		_pa = pa
 	# frasi al volo quando passi vicino
 	if d < 4.5 and not _vic:
 		_vic = true
+		if not _salutato and not seduto and gesto in ["fermo", "conserte"] and rotta.is_empty() and randf() < 0.6: _salutato = true; gesticola("saluta")
 		if not frasi.is_empty() and not G.pg.fermo and randf() < 0.75: borbotta()
 	elif d > 9.0: _vic = false
 
@@ -104,7 +164,32 @@ func _cedi(dt: float, v: Vector3) -> void:
 
 func borbotta() -> void:
 	var i := randi() % frasi.size(); if i == _ult: i = (i + 1) % frasi.size()
-	_ult = i; G.ui.fumetto(nome, frasi[i], 4.5); parla_t = 2.4; voce(5)
+	_ult = i; G.ui.fumetto(nome, frasi[i], 4.5); parla_t = 2.4; voce(5); _detto = frasi[i]; _dk = 0.0
+	if volto: var u: String = Volto.da_testo(_detto); volto.umore = u if u != "" else umore
+
+var _donna := false
+func gesticola(n: String) -> void:
+	## un gesto solo, poi torna com'era
+	if not anim.has_animation(n) or occupato: return
+	_g1 = n; _an = ""; _a(n); _tg = anim.get_animation(n).length - 0.1
+
+func battuta(t: String) -> void:
+	## comincia una battuta di dialogo: umore dalla punteggiatura, qualche gesto
+	if volto: var u: String = Volto.da_testo(t); volto.umore = u if u != "" else umore
+	var l := t.to_lower()
+	if l.begins_with("no") and l.length() > 2 and l[2] in [",", ".", "!", " "]: gesticola("nega")
+	elif l.begins_with("sì") or l.begins_with("esatto") or l.begins_with("bravo") or l.begins_with("brava") or l.begins_with("bene"): gesticola("annuisce")
+
+func umore_ascolta() -> void: if volto: volto.umore = "curioso"
+func zitto() -> void: if volto: volto.umore = umore
+func lettera(c: String) -> void: if volto: volto.lettera(c)
+
+func _viso(dt: float, d: float, v: Vector3) -> void:
+	if _detto != "":
+		var k0 := int(_dk); _dk += dt * 15.0; if int(_dk) != k0 and int(_dk) < _detto.length(): volto.lettera(_detto[int(_dk)])
+		if _dk > minf(_detto.length(), 40.0): _detto = ""; volto.umore = umore
+	var guarda := d < 7.0 and not occupato and _an != "dorme"; if _an == "dorme": volto.umore = "dorme"
+	volto.agg(dt, G.pg.cam.global_position if guarda else Vector3.INF, self)
 
 func voce(n: int) -> void:
 	for i in n: create_tween().tween_callback(func(): G.suono.voce(global_position + Vector3(0, 1.6, 0), tono)).set_delay(i * 0.13 + randf() * 0.03)

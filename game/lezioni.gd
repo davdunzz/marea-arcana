@@ -3,6 +3,7 @@ extends Node
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
+const Persone = preload("res://game/persone.gd")
 const Pg = preload("res://game/pg.gd")
 const Testi2 = preload("res://game/testi2.gd")
 const Duellante = preload("res://game/duellante.gd")
@@ -126,7 +127,7 @@ func _mescola() -> void:
 func _pozione_fatta() -> void:
 	Fx.colonna(cald, RICETTE[ric].col, 5.0, 0.7); Fx.scoppio(G.magia, cald.global_position + Vector3.UP * 2.0, RICETTE[ric].col, 2.0); G.gioco.cambia_testo("calderone", "Calderone")
 	match ric:
-		"infuso": G.dati.infusi = 3; G.ui.notifica("Tre infusi di marea: R per bere")
+		"infuso": G.dati.infusi = 3; G.ui.notifica("Tre infusi di marea: {infuso} per bere")
 		"vento": effetti.vento = 300.0; G.ui.notifica("Filo di Vento: più veloce, per cinque minuti")
 		"brace": effetti.brace = 300.0; G.ui.notifica("Inchiostro di Brace: incantesimi più forti, per cinque minuti")
 	if fine_.is_valid(): voto("Pozioni", err, fine_)
@@ -151,8 +152,8 @@ func in_pedana(yaw := 0.0) -> void:
 
 func addestra(tipo: String, f: Callable) -> void:
 	pulisci(); corso = tipo; fine_ = f; err = 0.0; _t = -2.2; _k = 0; _recinta(); in_pedana(); var m := Mats.scena("scuola/manichino"); G.scuola.add_child(m); m.global_position = _pos("duelli", "pedana_b") - _arena().ax * 3.0; m.rotation_degrees.y = -90; _tmp.append(m); _base = int(G.dati.get("schivate_ok" if tipo == "schivata" else "parate", 0))
-	if tipo == "schivata": G.ui.mostra_pannello("La schivata", ["Aspetta il colpo", "Q (con A, D o S) un attimo prima che arrivi", "Tre volte"], -1, "")
-	else: G.magia.impara("scutum"); G.magia.scegli("scutum"); G.ui.mostra_pannello("La parata", ["Scegli Scutum (tasto 6)", "Clic all'ultimo istante: il colpo torna indietro", "Tre volte"], -1, "")
+	if tipo == "schivata": G.ui.mostra_pannello("La schivata", ["Aspetta il colpo", "{schiva} (con una direzione) un attimo prima che arrivi", "Tre volte"], -1, "")
+	else: G.magia.impara("scutum"); G.magia.scegli("scutum"); G.ui.mostra_pannello("La parata", ["Scegli Scutum (tasto 6)", "{lancia} all'ultimo istante: il colpo torna indietro", "Tre volte"], -1, "")
 
 func _addestra(dt: float) -> void:
 	_t += dt; var chiave := "schivate_ok" if corso == "schivata" else "parate"; var fatte := int(G.dati.get(chiave, 0)) - _base; G.pg.mana = maxf(G.pg.mana, 60.0); G.pg.vita = maxf(G.pg.vita, 40.0)
@@ -207,9 +208,9 @@ const ANELLI := [Vector3(0, 18, 56), Vector3(0, 36, 104), Vector3(72, 46, 94), V
 func volo(f: Callable) -> void:
 	pulisci(); corso = "volo"; fine_ = f; var c: Node3D = G.luoghi.nodi.castello; var pt := []
 	for a in ANELLI: var p := c.to_global(a); p.y = maxf(p.y, G.mondo.altezza(p.x, p.z) + 14.0); pt.append(p)
-	var r := Node3D.new(); G.luoghi.add_child(r); var s := Mats.scena("oggetti/scopa"); r.add_child(s); s.scale = Vector3.ONE * 1.25; var m := Mats.scena("personaggi/livio"); r.add_child(m); m.position = Vector3(0, -0.72, 0.05); var an := AnimationPlayer.new(); m.add_child(an); an.add_animation_library("", Pg.libreria()); an.play("guida"); Fx.magia_aria(r, Color(0.72, 0.42, 1.0), 0.6, 18); _tmp.append(r)
+	var r := Node3D.new(); G.luoghi.add_child(r); var s := Mats.scena("oggetti/scopa"); r.add_child(s); s.scale = Vector3.ONE * 1.25; var m := Persone.crea("livio"); r.add_child(m); m.position = Vector3(0, -0.72, 0.05); var an := AnimationPlayer.new(); m.add_child(an); an.add_animation_library("", Pg.libreria()); an.play("guida"); Fx.magia_aria(r, Color(0.72, 0.42, 1.0), 0.6, 18); _tmp.append(r)
 	var via := c.to_global(Vector3(3.2, 1.4, 34)); r.global_position = via; var lin: Array = [via] + pt; var lung := 0.0; for i in lin.size() - 1: lung += (lin[i] as Vector3).distance_to(lin[i + 1])
-	gara = {"k": -1, "pt": pt, "lin": lin, "s": 0.0, "lung": lung, "r": r, "t": -3.2, "n": null, "fuori": 0.0}; G.pg.teletrasporta(c.to_global(Vector3(-2.0, 0.6, 34)), c.global_rotation.y + PI); G.pg.sali_scopa(); G.pg.v_scopa = Vector3.ZERO; _anello(); G.ui.suggerisci("Pronti… Shift per andare a tutta velocità", 3.0)
+	gara = {"k": -1, "pt": pt, "lin": lin, "s": 0.0, "lung": lung, "r": r, "t": -3.2, "n": null, "fuori": 0.0}; G.pg.teletrasporta(c.to_global(Vector3(-2.0, 0.6, 34)), c.global_rotation.y + PI); G.pg.sali_scopa(); G.pg.v_scopa = Vector3.ZERO; _anello(); G.ui.suggerisci("Pronti… {corri} per andare a tutta velocità", 3.0)
 func _anello() -> void:
 	gara.k += 1; if is_instance_valid(gara.n): gara.n.queue_free()
 	if gara.k >= gara.pt.size(): _fine_volo(true); return

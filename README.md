@@ -6,6 +6,8 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 **Libro Primo — Il nome nel mare.** Lo Scoglio di Nessuno, la traversata, i tre Sigilli, l'arrivo ad Astralba.
 **Libro Secondo — La notte che manca.** La scuola da dentro: lezioni di pozioni, duelli, volo, creature e astronomia, le Case e i loro punti, un bambino di cui nessuno si ricorda più e una scala che non porta da nessuna parte. Chi aveva già finito il Libro Primo riprende da qui.
 
+**Fra un capitolo e l'altro.** Diciotto incarichi nei villaggi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), la pesca con quattordici specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
+
 ## Scarica e gioca
 
 **[Scarica MareaArcana.exe](https://github.com/davdunzz/marea-arcana/releases/latest/download/MareaArcana.exe)** e aprilo. È un file solo, niente da installare.
@@ -34,18 +36,20 @@ Il numero di versione è in [`VERSIONE`](VERSIONE); il terzo numero cresce da so
 | Q, R | schivare, bere un infuso |
 | F | chiamare la cavalla Nuvola |
 | J, M, Esc | diario, mappa (dentro la scuola: la pianta, con un clic si va nelle stanze già viste), pausa |
+| P | modalità foto: il tempo si ferma, la camera è libera |
 
-Funziona anche con un controller.
+I tasti si cambiano in *Opzioni*. Funziona anche con un controller, menu compresi. Le partite salvate sono tre, indipendenti.
 
 ## Per chi sviluppa
 
 Progetto [Godot 4.7.2](https://godotengine.org), GDScript, senza plugin né DLL.
 
 - `boot/` avvio e aggiornamento automatico (parte prima di ogni patch)
-- `game/` il gioco: `gioco.gd` regia e salvataggi, `storia.gd` e `storia2.gd` missioni, `testi.gd` e `testi2.gd` dialoghi, `scuola.gd` gli interni di Astralba, `lezioni.gd` le lezioni, `magia.gd` incantesimi, `mondo.gd` terreno, `mare.gd` onde, `cielo.gd` tempo e luce
+- `game/` il gioco: `gioco.gd` regia e salvataggi, `storia.gd` e `storia2.gd` missioni, `testi*.gd` dialoghi, `incarichi.gd` e `testi_inc.gd` incarichi dei villaggi, `scene.gd` e `regia.gd` scene filmate, `arte.gd` livelli, congiunzioni e bestiario, `nemico.gd` e `bestie.gd` creature, `pesca.gd` la pesca, `scuola.gd` gli interni di Astralba, `lezioni.gd` le lezioni, `magia.gd` incantesimi, `mondo.gd` terreno, `mare.gd` onde, `cielo.gd` tempo e luce
 - `shaders/`, `assets/`
 - `tools/` generatori di mappe, modelli, musica e suoni (leggono i pacchetti originali da cartelle locali, indicate in cima a ogni file); `pubblica.py` crea le versioni
 - `tools/scuola.py` modella le stanze della scuola e ne precalcola la luce con Blender Cycles (`pip install bpy`): `python3 tools/scuola.py biblioteca spp=96`
 - `test/partita.tscn` bot che gioca la storia: `godot --headless --path . --fixed-fps 60 res://test/partita.tscn -- da=risveglio a=libero`
+- `test/incarichi.tscn` bot che finisce tutti gli incarichi e pesca, `test/lotta.tscn` ogni creatura contro ogni incantesimo, `test/fuzz.tscn` azioni a caso
 
 Crediti e licenze dei materiali in [CREDITS.md](CREDITS.md).

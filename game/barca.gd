@@ -35,7 +35,7 @@ func raffica() -> void: spinta = 1.0; G.pg.scossa = 0.2
 
 func sali() -> void:
 	G.pg.smonta()
-	G.pg.modo = "barca"; G.pg.yaw = rotta + PI; G.pg.pitch = -0.05; G.suono.fai("s_cigolio", -4); corpo.collision_layer = 0; G.ui.suggerisci("W vela · S frena · A D timone · E scendi", 7.0)
+	G.pg.modo = "barca"; G.pg.yaw = rotta + PI; G.pg.pitch = -0.05; G.suono.fai("s_cigolio", -4); corpo.collision_layer = 0; G.ui.suggerisci("{avanti} vela · {indietro} frena · {sinistra} {destra} timone · {usa} scendi", 7.0)
 
 func scendi() -> void:
 	# cerca terra o molo vicino, altrimenti in acqua accanto alla barca

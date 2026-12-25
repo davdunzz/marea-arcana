@@ -58,6 +58,8 @@ var _dir_sc := Vector3.ZERO
 var _att_sc := 0.0
 var intoccabile := 0.0
 var _incl := 0.0
+var veleno := 0.0
+var _t_vel := 0.0
 
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(50); floor_snap_length = 0.45; safe_margin = 0.02; floor_stop_on_slope = true
@@ -77,6 +79,10 @@ static func libreria() -> AnimationLibrary:
 	if _lib == null:
 		var s: Node = (load("res://assets/models/personaggi/anim.glb") as PackedScene).instantiate(); _lib = (s.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library(""); s.free()
 		for a in _lib.get_animation_list(): _lib.get_animation(a).loop_mode = Animation.LOOP_NONE if a in ["muore", "colpito", "interagisce", "prende", "inc_entra", "inc_lancia", "inc_esce", "attacca"] else Animation.LOOP_LINEAR
+		# gesti, mestieri e malanni: seconda raccolta
+		var s2: Node = (load("res://assets/models/personaggi/anim2.glb") as PackedScene).instantiate(); var l2: AnimationLibrary = (s2.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).get_animation_library("")
+		for a in l2.get_animation_list(): if not _lib.has_animation(a): _lib.add_animation(a, l2.get_animation(a))
+		s2.free()
 	return _lib
 
 func bacchetta(n: int) -> void:
@@ -109,7 +115,7 @@ func bevi() -> void:
 	if fermo or vita <= 0.0 or not G.dati.has("infusi"): return
 	if n <= 0: G.ui.suggerisci("Niente infusi. Se ne preparano altri nell'aula di Pozioni", 3.0); return
 	if vita >= vita_max - 1.0: G.ui.suggerisci("Stai benissimo. Tienilo per dopo", 2.0); return
-	G.dati.infusi = n - 1; vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
+	veleno = 0.0; G.dati.infusi = n - 1; vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
 
 func trascina(perno: Vector3, da: float) -> void:
 	## la scala che gira porta con se' chi ci sta sopra
@@ -138,7 +144,7 @@ func monta() -> void:
 	if G.cielo.interno > 0.4: G.ui.suggerisci("Nuvola non entra: all'aperto, su", 3.0); return
 	cavallo = Mats.scena("creature/nuvola"); get_parent().add_child(cavallo); cavallo.scale = Vector3.ONE * 0.47; cavallo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _cav_an = cavallo.find_children("*", "AnimationPlayer", true, false)[0]; _cav_n = ""; _cav_yaw = yaw; sella = true
 	for q in ["Idle", "Walk", "Gallop"]: _cav_an.get_animation("AnimalArmature|" + q).loop_mode = Animation.LOOP_LINEAR
-	Fx.scoppio(get_parent(), global_position + Vector3.UP, Color(0.75, 0.88, 1.0), 1.6); G.suono.fai("s_stella", -6, 0.8); G.ui.suggerisci("Shift per galoppare · Spazio per saltare · F per smontare", 5.0)
+	Fx.scoppio(get_parent(), global_position + Vector3.UP, Color(0.75, 0.88, 1.0), 1.6); G.suono.fai("s_stella", -6, 0.8); G.ui.suggerisci("{corri} per galoppare · {salta} per saltare · {cavallo} per smontare", 5.0)
 
 func smonta() -> void:
 	if not sella: return
@@ -166,6 +172,9 @@ func input_mov() -> Vector2:
 func _physics_process(dt: float) -> void:
 	if G.mondo == null or not G.gioco.in_gioco: return
 	_dolore = maxf(_dolore - dt, 0.0); _att_sc = maxf(_att_sc - dt, 0.0); intoccabile = maxf(intoccabile - dt, 0.0)
+	if veleno > 0.0 and vita > 0.0:
+		veleno -= dt; _t_vel -= dt; _dolore = maxf(_dolore, 1.0)
+		if _t_vel <= 0.0: _t_vel = 0.8; vita = maxf(vita - 3.0, 1.0); G.ui.lampo_danno(0.18); G.ui.segnala("Veleno", Color(0.55, 0.95, 0.35))
 	if vita > 0.0 and _dolore <= 0.0: vita = minf(vita + dt * 7.0, vita_max)
 	mana = minf(mana + dt * (9.0 if not G.magia.trattiene() else -4.0), mana_max)
 	match modo:
@@ -182,10 +191,18 @@ func _physics_process(dt: float) -> void:
 		_fuori -= dt
 		if _fuori <= 0.0: _fuori = 12.0; G.ui.diario("La nebbia, qui, non ha un dietro. Meglio tornare verso terra.")
 
+var _corsa := false
+func _corre(i: Vector2) -> bool:
+	## corsa a pressione continua, oppure un tocco per accenderla (si spegne quando ti fermi)
+	if fermo: return false
+	if int(G.opz.get("corsa", 0)) == 0 and not G.pad: return Input.is_action_pressed("corri")
+	if Input.is_action_just_pressed("corri"): _corsa = not _corsa
+	if i.length() < 0.15: _corsa = false
+	return _corsa
 func _acqua() -> float: return G.mare.livello(global_position.x, global_position.z) if G.mondo.altezza(global_position.x, global_position.z) < 1.4 else -100.0
 
 func _a_piedi(dt: float) -> void:
-	var i := input_mov(); var b := Basis(Vector3.UP, yaw); var d := b * Vector3(i.x, 0, i.y); var correre := (Input.is_action_pressed("corri") and not fermo) or auto_corri
+	var i := input_mov(); var b := Basis(Vector3.UP, yaw); var d := b * Vector3(i.x, 0, i.y); var correre := _corre(i) or auto_corri
 	var li := _acqua(); var prof := li - global_position.y; var nuota := prof > 1.15
 	if nuota:
 		if sella: smonta()
@@ -249,18 +266,18 @@ func superficie() -> String:
 func _in_barca(_dt: float) -> void: velocity = Vector3.ZERO; global_position = G.barca.posto(); reset_physics_interpolation()
 
 func _in_scopa(dt: float) -> void:
-	var i := input_mov(); var dir := -cam.global_basis.z; var lat := cam.global_basis.x; var vm := 34.0 if (Input.is_action_pressed("corri") or auto_corri) else 17.0
+	var i := input_mov(); var dir := -cam.global_basis.z; var lat := cam.global_basis.x; var gv: int = G.magia.grado("volatus"); var vm := (34.0 if (Input.is_action_pressed("corri") or auto_corri) else 17.0) * (1.0 + (0.14 if gv >= 1 else 0.0) + (0.16 if gv >= 3 else 0.0)); G.magia.Arte.usa("volatus", velocity.length() * dt / 55.0)
 	var su := (1.0 if Input.is_action_pressed("salta") and not fermo else 0.0) - (1.0 if Input.is_action_pressed("scendi") and not fermo else 0.0)
 	var mira := dir * -i.y * vm + lat * i.x * vm * 0.55 + Vector3.UP * su * 11.0; v_scopa = v_scopa.lerp(mira, 1.0 - exp(-dt * 1.9)); velocity = v_scopa; floor_snap_length = 0.0; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var y0 := maxf(G.alt(global_position.x, global_position.z), 0.0); if global_position.y > 520.0: velocity.y = minf(velocity.y, (560.0 - global_position.y) * 0.4)
 	move_and_slide(); v_scopa = velocity
 	if global_position.y < y0 + 0.7: global_position.y = G.segui(global_position.y, y0 + 0.7, 12, dt); v_scopa.y = maxf(v_scopa.y, 0.0)
-	mana = minf(mana + dt * 2.0, mana_max)
+	mana = minf(mana + dt * (2.0 if gv < 4 else 9.0), mana_max)
 
 func sali_scopa() -> void:
 	if modo == "barca" or modo == "scopa": return
 	smonta()
-	modo = "scopa"; v_scopa = velocity + Vector3.UP * 5.0; scopa = Mats.scena("oggetti/scopa"); cam.add_child(scopa); scopa.position = Vector3(0, -0.50, -0.35); scopa.scale = Vector3(1.7, 1.7, 1.0); scopa.rotation_degrees.x = 9.0; Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18); G.suono.fai("s_volatus", -3); G.ui.suggerisci("W per volare dove guardi · Spazio sali · C scendi · Shift più veloce", 7.0)
+	modo = "scopa"; v_scopa = velocity + Vector3.UP * 5.0; scopa = Mats.scena("oggetti/scopa"); cam.add_child(scopa); scopa.position = Vector3(0, -0.50, -0.35); scopa.scale = Vector3(1.7, 1.7, 1.0); scopa.rotation_degrees.x = 9.0; Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18); if G.magia.grado("volatus") >= 4: Fx.emetti(scopa, {"n": 60, "vita": 1.8, "m": Fx.mat(3, 3.4), "dim": 0.11, "vel": 0.2, "vel2": 0.9, "forma": 0.35, "pos": Vector3(0, 0, 0.9), "col": [Color(1.0, 0.95, 0.7), Color(0.75, 0.65, 1.0), Color(0.6, 0.5, 1.0, 0)], "aabb": 40.0}); G.suono.fai("s_volatus", -3); G.ui.suggerisci("{avanti} per volare dove guardi · {salta} sali · {scendi} scendi · {corri} più veloce", 7.0)
 
 func scendi_scopa() -> void:
 	if modo != "scopa": return

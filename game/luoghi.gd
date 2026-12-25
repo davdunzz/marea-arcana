@@ -137,14 +137,14 @@ func _brumaria() -> void:
 	var p: Vector3 = P.portolume; var x := p.x; var z := p.z
 	_strada_di_case(x - 17, z + 74, z + 24, -1, ["casa2", "casa1", "casa3", "casa4"]); _strada_di_case(x + 17, z + 74, z + 24, 1, ["casa3", "casa5", "casa6", "casa2"])
 	_strada_di_case(x - 16, z - 24, z - 76, -1, ["casa5", "casa1", "casa2"], 14); _strada_di_case(x + 16, z - 24, z - 76, 1, ["casa4", "casa2", "casa1"], 14)
-	for q in [["casa1", -48, 34, 70], ["casa6", -50, -8, 95], ["casa2", -44, -34, 80], ["casa4", 48, 30, -80], ["casa5", 50, -30, -95], ["torre", 44, 2, -90], ["casa3", -42, 58, 60], ["fienile", 46, -62, -60]]: casa(q[0], x + q[1], z + q[2], q[3])
-	casa("taverna", x - 26, z + 2, 90, "taverna"); casa("bottega", x + 23, z + 3, -90, "bottega")
+	for q in [["casa2", -44, -34, 80], ["casa4", 48, 30, -80], ["casa5", 50, -30, -95], ["torre", 44, 2, -90], ["casa3", -42, 58, 60], ["fienile", 46, -62, -60]]: casa(q[0], x + q[1], z + q[2], q[3])
+	casa("casa1b", x - 48, z + 34, 70, "casa_zita"); casa("casa1a", x - 50, z - 8, 95, "casa_ettore"); casa("casa6a", x + 36, z + 66, -95, "casa_pino"); casa("taverna", x - 26, z + 2, 90, "taverna"); casa("bottega", x + 23, z + 3, -90, "bottega")
 	metti("edifici/fontana", x, z, 0, 0.02, 1, 500); casa("porta", x + 1, z - 88, 0)
 	for q in [["banco1", -9, 11, 150], ["banco2", 9, 11, 215], ["banco1", 10, -10, 320], ["banco2", -10, -11, 40], ["carretto", 13, 1, 90], ["pozzo", -40, 14, 0]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
 	for q in [[-9, 9], [9, 9], [9, -9], [-9, -9]]: spargi(["barile", "cassa", "sacchi", "pacco", "zucca", "cavolo", "sacco"], x + q[0] * 1.3, z + q[1] * 1.35, 2.4, 4)
 	for i in 7: lampione(x + (9.0 if i % 2 else -9.0), z - 74 + i * 25.0, 180 if i % 2 else 0)
 	for q in [[-14, -6], [14, -6], [-14, 8], [14, 8]]: metti("oggetti/panca", x + q[0], z + q[1], 90 if q[0] > 0 else -90, 0, 1, 140)
-	for q in [["casa4", -34, 44, 86], ["casa6", -36, 64, 95], ["casa3", 34, 46, -84], ["casa1", 36, 66, -95], ["casa1", -34, -52, 92], ["casa5", -36, -72, 88], ["casa6", 35, -54, -92], ["casa3", 36, -74, -86], ["casa6", -30, 22, 78], ["casa3", 30, 21, -100], ["casa4", -30, -20, 98], ["casa1", 31, -19, -78]]: casa(q[0], x + q[1], z + q[2], q[3])
+	for q in [["casa4", -34, 44, 86], ["casa6", -36, 64, 95], ["casa3", 34, 46, -84], ["casa1", -34, -52, 92], ["casa5", -36, -72, 88], ["casa6", 35, -54, -92], ["casa3", 36, -74, -86], ["casa6", -30, 22, 78], ["casa3", 30, 21, -100], ["casa4", -30, -20, 98], ["casa1", 31, -19, -78]]: casa(q[0], x + q[1], z + q[2], q[3])
 	_piazza(x, z, 14.5, ["quercia1", "frassino1", "betulla1"])
 	for q in [["banco2", 0, 15, 180], ["banco1", -5, 14.5, 170], ["banco1", 5, -15, 10], ["banco2", -4, -15.5, 350], ["carretto", -14, 14, 220], ["gazebo", 0, -24, 0]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
 	_verde(x, z, 30, 84, ["quercia1", "quercia2", "frassino2", "betulla2"], 34)
@@ -161,7 +161,8 @@ func _brumaria() -> void:
 		var n := metti("edifici/passerella" if l > 60 else "edifici/ponte", c.x, c.z, an, 0, 1, 2000, "ponte_" + String(q[4]), (ya + yb) * 0.5 + 0.1); n.scale.z = (l + 4) / (90.0 if l > 60 else 52.0); n.rotation.x = -atan2(yb - ya, l)
 	# ---------- Colledoro, i campi
 	p = P.colledoro; x = p.x; z = p.z
-	for q in [["casa1", -20, 18, 100], ["casa6", 20, 24, -80], ["casa2", -22, -14, 80], ["casa3", 22, -12, -100], ["fienile", 44, 4, -70], ["casa4", -46, 6, 95], ["fienile", -40, -44, 40], ["casa6", 8, -40, 10], ["casa1", 30, 48, -130]]: casa(q[0], x + q[1], z + q[2], q[3])
+	casa("casa1a", x - 20, z + 18, 100, "casa_spiga")
+	for q in [["casa6", 20, 24, -80], ["casa2", -22, -14, 80], ["casa3", 22, -12, -100], ["fienile", 44, 4, -70], ["casa4", -46, 6, 95], ["fienile", -40, -44, 40], ["casa6", 8, -40, 10], ["casa1", 30, 48, -130]]: casa(q[0], x + q[1], z + q[2], q[3])
 	metti("oggetti/pozzo", x + 3, z + 2, 20, 0, 1, 260); metti("oggetti/gazebo", x - 8, z - 6, 30, 0, 1, 300); metti("oggetti/carretto", x + 13, z + 8, 200, 0, 1, 260); metti("oggetti/banco2", x - 9, z + 10, 130, 0, 1, 260)
 	spargi(["fieno", "fieno", "zucca", "sacchi", "barile", "zucca"], x + 36, z - 14, 9, 14); spargi(["fieno", "zucca", "cassa", "cavolo"], x - 34, z - 30, 9, 12)
 	for i in 4: lampione(x + [-9, 10, -8, 9][i], z + [22, 16, -16, -22][i], i * 90)
@@ -210,9 +211,9 @@ func _brumaria() -> void:
 	# ---------- Borgosalice, il paese dei maghi
 	p = P.borgosalice; x = p.x; z = p.z
 	var blu := {"MI_RoundTiles": "TegoleBlu"}
-	for q in [["casa2", -19, 40, 90], ["casa5", -19, 24, 88], ["casa3", -18, -22, 92], ["casa4", -19, -38, 90], ["casa5", 19, 42, -92], ["casa3", 18, 26, -88], ["casa2", 19, -24, -90], ["casa1", 19, -40, -86], ["casa1", -48, 18, 70], ["casa4", 48, 12, -80], ["casa6", -46, -20, 100], ["casa2", 46, -26, -100], ["casa5", -30, 62, 130], ["casa3", 34, 64, -120]]:
+	for q in [["casa2", -19, 40, 90], ["casa5", -19, 24, 88], ["casa3", -18, -22, 92], ["casa4", -19, -38, 90], ["casa5", 19, 42, -92], ["casa3", 18, 26, -88], ["casa2", 19, -24, -90], ["casa1", 19, -40, -86], ["casa4", 48, 12, -80], ["casa6", -46, -20, 100], ["casa2", 46, -26, -100], ["casa5", -30, 62, 130], ["casa3", 34, 64, -120]]:
 		var y := G.alt(x + q[1], z + q[2]); metti("edifici/" + q[0], x + q[1], z + q[2], q[3], 0.05, 1, 1500, "", y, blu)
-	metti("edifici/bottega", x - 23, z, 90, 0.05, 1, 1500, "emporio", INF, blu); metti("edifici/taverna", x + 26, z, -90, 0.05, 1, 1500, "", INF, blu); metti("edifici/torrione", x + 1, z - 62, 0, 0, 1, 2500, "", INF, blu)
+	metti("edifici/casa1b", x - 48, z + 18, 70, 0.05, 1, 1500, "casa_studenti", INF, blu); metti("edifici/bottega", x - 23, z, 90, 0.05, 1, 1500, "emporio", INF, blu); metti("edifici/taverna", x + 26, z, -90, 0.05, 1, 1500, "", INF, blu); metti("edifici/torrione", x + 1, z - 62, 0, 0, 1, 2500, "", INF, blu)
 	metti("oggetti/statua", x, z, 0, 0.0, 1.5, 700); metti("edifici/fontana", x, z + 1, 0, -0.25, 1, 500)
 	for i in 8: lampione(x + (8.5 if i % 2 else -8.5), z - 48 + i * 14.0, 180 if i % 2 else 0)
 	for q in [["banco2", -9, 12, 140], ["banco1", 10, -11, 320], ["panca", 13, 8, 90], ["panca", -13, -8, -90], ["carretto", -10, -14, 30]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
@@ -221,6 +222,8 @@ func _brumaria() -> void:
 	for q in [["banco1", -5, 15, 170], ["banco2", 5, 15, 190], ["gazebo", 12, -20, 0], ["banco2", -11, -16, 20], ["trespolo", 6, 6, 40], ["libreria", 9, 15.5, 190]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 240)
 	for i in 10: var a := i * TAU / 10; var l := metti("oggetti/candela_vol", x + cos(a) * 11.0, z + sin(a) * 11.0, 0, 3.4 + (i % 3) * 0.7, 2.2, 160); luce(l, Vector3(0, 0.3, 0), Color(1.0, 0.76, 0.42), 1.0, 6.0)
 	_interno_emporio()
+	for k in CASE: _interno_casa(k)
+	if G.flora: G.flora.pavimenti()
 	# ---------- Astralba
 	p = P.astralba; var g: Vector3 = P.cancello; var dir := Vector3(g.x - p.x, 0, g.z - p.z).normalized(); var ry := rad_to_deg(atan2(dir.x, dir.z))
 	var cast := metti("castello/castello", p.x, p.z, ry, 0.05, 1, 6000, "castello", 92.0)
@@ -241,6 +244,16 @@ func _brumaria() -> void:
 
 func _dentro(base: Node3D, lista: Array) -> void:
 	for q in lista: var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4] if q.size() > 4 else 0.06, q[2]); n.rotation_degrees.y = q[3]; base.add_child(n); for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 45
+
+## case dove si puo' entrare: [mezza larghezza, mezza profondita', mobili]
+const CASE := {
+	"casa_ettore": [2.8, 3.8, [["letto", 0.35, -2.55, 0], ["cassettone", -1.75, -3.3, 0], ["tavolo", 1.95, 0.3, 0], ["sedia", 1.05, 0.3, 90], ["libreria", -2.6, 0.2, 90], ["tappeto", -0.3, 0.8, 0], ["candela", 2.0, -0.3, 0, 0.86], ["libro_ap", -2.0, -3.3, 15, 1.01], ["vaso", 2.35, 3.2, 0], ["sgabello", -2.2, 2.6, 20], ["lanterna", 0, 0.4, 0, 2.5], ["secchio", -2.4, 3.3, 0], ["libro", 2.25, 0.75, 70, 0.86]]],
+	"casa_zita": [2.8, 3.8, [["tavolo_t", 0.6, -0.7, 0], ["cavolo", 0.1, -0.7, 0, 0.86], ["mela", 0.6, -0.5, 0, 0.86], ["mela", 0.72, -0.66, 40, 0.86], ["zucca", 1.3, -0.8, 0, 0.86], ["scaffale_poz", -2.6, -1.4, 90], ["barile", 2.3, -3.2, 0], ["barile", 1.45, -3.35, 30], ["sacchi", -1.9, -3.2, 20], ["sacco", -1.0, -3.3, 80], ["calderone", 2.0, 2.5, 0], ["letto", -2.15, 2.3, 180], ["candela", 1.0, -0.95, 0, 0.86], ["lanterna", 0, 0.6, 0, 2.5]]],
+	"casa_pino": [1.85, 3.8, [["letto", -1.15, -2.6, 0], ["cassa", 1.3, -3.3, 10], ["cassa", 1.25, -2.3, 30], ["lanterna", 1.3, -3.3, 0, 0.98], ["barile", -1.35, 0.6, 0], ["pesce", -1.35, 0.6, 40, 1.08], ["canna", -1.7, 1.6, 0], ["tavolo", 1.2, 0.0, 0], ["sgabello", 0.35, 0.0, 0], ["candela", 1.2, 0.3, 0, 0.86], ["secchio", -1.5, 2.9, 0]]],
+	"casa_spiga": [2.8, 3.8, [["letto", -2.15, -2.5, 0], ["libreria", 0.4, -3.6, 0], ["cassettone", 2.35, -2.3, -90], ["tavolo", 1.3, 0.9, 90], ["sedia", 0.2, 0.9, 90], ["sedia", 2.35, 0.9, -90], ["tappeto", -0.7, 0.3, 0], ["vaso", -2.4, 0.6, 0], ["vaso", -2.4, 1.3, 40], ["vaso", 2.4, 3.3, 0], ["candela", 1.3, 0.9, 0, 0.86], ["zucca", 1.7, 1.05, 20, 0.86], ["lanterna", -0.3, 0.3, 0, 2.5]]],
+	"casa_studenti": [2.8, 3.8, [["letto", -2.15, -2.5, 0], ["letto", 2.15, -2.5, 0], ["libreria", 0, -3.6, 0], ["tavolo_t", -1.2, 1.2, 90], ["sedia", -0.1, 0.7, -90], ["sedia", -0.1, 1.7, -90], ["libro_ap", -1.2, 1.5, 100, 0.86], ["libro_ap", -1.1, 0.7, 70, 0.86], ["pozione2", -1.5, 1.1, 0, 0.86], ["pozione4", -0.9, 1.9, 0, 0.86], ["calderone", 2.1, 0.6, 0], ["leggio", 2.3, 2.6, -70], ["scopa", 2.7, 1.8, 0, 1.2], ["tappeto", 0.7, 1.0, 0], ["candela_vol", -1.2, 1.2, 0, 2.0], ["candela_vol", 0.9, 0.2, 0, 2.2], ["cavolo", 2.0, -1.0, 0]]]}
+func _interno_casa(k: String) -> void:
+	var b: Node3D = nodi[k]; _dentro(b, (CASE[k][2] as Array).filter(func(q): return ResourceLoader.exists("res://assets/models/oggetti/%s.glb" % q[0]))); luce(b, b.basis * Vector3(0, 2.2, 0.4), Color(1.0, 0.66, 0.34), 2.0, 8.0, true, true); luce(b, b.basis * Vector3(0, 2.0, -2.6), Color(1.0, 0.60, 0.30), 1.2, 6.0, true, true)
 
 func _interno_taverna() -> void:
 	var b: Node3D = nodi.taverna

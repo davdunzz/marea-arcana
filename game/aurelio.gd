@@ -17,6 +17,17 @@ var morto := false
 var arrabbiato := true
 var stordito := 0.0
 var gelato := 0.0
+# cio' che le congiunzioni si aspettano da ogni avversario: qui quasi tutto scivola via
+var brucia := 0.0
+var tempra := 0.0
+var legato := 0.0
+var travolto := 0.0
+var abbagliato := 0.0
+func gela(t: float) -> void: gelato = maxf(gelato, minf(t, 0.8))
+func accendi(_t: float) -> void: pass
+func lega(_t: float) -> void: pass
+func solleva(_t: float) -> void: pass
+func risucchia(_p: Vector3, _dt: float, _r: float) -> void: pass
 var invulnerabile := true
 var centro := Vector3.ZERO
 var perse := 0                     # lettere gia' cadute
@@ -63,6 +74,7 @@ func _a(n: String, v := 1.0, forza := false) -> void:
 func comincia() -> void: invulnerabile = false; _att = 1.2
 
 func danno(q: float, magia := "", da := Vector3.ZERO) -> void:
+	if G.magia: G.magia.Arte.usa(magia, 0.8)
 	if morto or invulnerabile or in_ginocchio: return
 	if _int > 0.0: G.suono.qui("s_vuoto", pos_centro(), -8, 1.2); return
 	vita -= minf(q, 90.0) * {"lux": 1.5, "ignis": 1.1, "fulgur": 1.1}.get(magia, 1.0); _lam = 1.0; G.suono.combatti = 9.0; G.suono.qui("s_colpo", pos_centro(), -2, 0.8); G.ui.segno_colpo(false)

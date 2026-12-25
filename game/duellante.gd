@@ -3,6 +3,8 @@ extends Node3D
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
+const Persone = preload("res://game/persone.gd")
+const Volto = preload("res://game/volto.gd")
 const Pg = preload("res://game/pg.gd")
 # vita, danno, attesa fra gli attacchi, velocita' dei colpi, probabilita' di parare e di scansarsi, mosse
 const LIVELLI := [
@@ -26,8 +28,20 @@ var morto := false                 # "finito": non e' piu' un bersaglio
 var arrabbiato := true
 var stordito := 0.0
 var gelato := 0.0
+# cio' che le congiunzioni si aspettano da ogni avversario: qui quasi tutto scivola via
+var brucia := 0.0
+var tempra := 0.0
+var legato := 0.0
+var travolto := 0.0
+var abbagliato := 0.0
+func gela(t: float) -> void: gelato = maxf(gelato, minf(t, 1.4))
+func accendi(_t: float) -> void: pass
+func lega(_t: float) -> void: pass
+func solleva(_t: float) -> void: pass
+func risucchia(_p: Vector3, _dt: float, _r: float) -> void: pass
 var invulnerabile := true          # finche' non si comincia
 var mod: Node3D
+var volto: Volto
 var anim: AnimationPlayer
 var an := ""
 var arena := {}                    # {c, ax, lx, lz, y}: centro, asse, mezza lunghezza, mezza larghezza
@@ -50,7 +64,8 @@ var _rit := 0.0
 
 func _ready() -> void:
 	d = LIVELLI[clampi(livello, 0, LIVELLI.size() - 1)]; vita_max = d.vita * [0.8, 1.0, 1.25][int(G.opz.get("difficolta", 1))]; vita = vita_max; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	mod = Mats.scena("personaggi/" + modello); add_child(mod); anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a("torcia")
+	var chi: String = Persone.trova(modello, modello); mod = Persone.crea(chi) if chi != "" else Mats.scena("personaggi/" + modello); volto = Volto.new(mod) if mod.has_meta("mosse") else null; if volto: volto.umore = "serio"
+	add_child(mod); anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a("torcia")
 	var sk: Array = mod.find_children("*", "Skeleton3D", true, false); var b := BoneAttachment3D.new(); b.bone_name = "hand_l"; sk[0].add_child(b); _mano = b; var w := Mats.scena("oggetti/bacchetta%d" % (1 + livello % 3)); b.add_child(w); w.position = Vector3(0.0, 0.088, 0.030); w.rotation_degrees = Vector3(0, 0, -72); w.scale = Vector3.ONE * 1.15
 	_bolla = MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 1.25; m.height = 2.5; m.radial_segments = 32; m.rings = 16; var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("tipo", 1); t.set_shader_parameter("sfuma", 0.12); t.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); t.set_shader_parameter("colore", tinta); m.material = t; _bolla.mesh = m; _bolla.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_bolla); _bolla.position.y = 1.0; _bolla.visible = false
 
@@ -64,6 +79,7 @@ func _a(n: String, v := 1.0, forza := false) -> void:
 func comincia() -> void: attivo = true; invulnerabile = false; _att = 1.0
 
 func danno(q: float, magia := "", da := Vector3.ZERO) -> void:
+	if G.magia: G.magia.Arte.usa(magia, 0.8)
 	if morto or invulnerabile: return
 	if _scudo > 0.0:
 		G.suono.qui("s_scutum", pos_centro(), 0, 1.3); G.ui.segnala("Parato", Color(1, 1, 1, 0.8))
@@ -91,6 +107,7 @@ func _process(dt: float) -> void:
 	stordito = 0.0; gelato = maxf(gelato - dt, 0.0); _colp = maxf(_colp - dt, 0.0); _occupato = maxf(_occupato - dt, 0.0); anim.speed_scale = 0.35 if gelato > 0.0 else 1.0
 	if _scudo > 0.0: _scudo -= dt; _bolla.visible = _scudo > 0.0; (_bolla.mesh as SphereMesh).material.set_shader_parameter("vita", clampf(_scudo * 2.5, 0.0, 0.6))
 	var v: Vector3 = G.pg.global_position - global_position; v.y = 0; _yaw = lerp_angle(_yaw, atan2(v.x, v.z), 1.0 - exp(-dt * 9.0)); mod.rotation.y = _yaw
+	if volto: volto.umore = "paura" if vita < vita_max * 0.25 else ("arrabbiato" if _colp > 0.0 else "serio"); volto.agg(dt, G.pg.cam.global_position, self)
 	if not attivo: return
 	G.suono.combatti = maxf(G.suono.combatti, 3.0)
 	# movimento: distanza giusta lungo la pedana, passi di lato

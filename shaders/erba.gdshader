@@ -10,6 +10,8 @@ uniform float da=0.;      // distanza minima di questo livello
 uniform float a=26.;      // distanza massima
 uniform float alto=.62;
 uniform int fiori=0;
+uniform vec4 case_[8];   // pavimenti delle case aperte: centro x,z e coseno, seno della rotazione
+uniform int n_case=0;
 global uniform vec4 vento;
 global uniform float orologio;
 global uniform vec3 occhio;
@@ -23,6 +25,7 @@ void vertex(){
 	float mac=vn(p*.16),mac2=vn(p*.045+4.);
 	float den=ct.a*(.45+.8*mac);if(fiori==1)den=ct.a*bio.a*smoothstep(.5,.78,vn(p*.10+31.))*.8;
 	float k=step(r,den)*(1.-smoothstep(a*.78,a,d+r2*3.))*(da>0.?smoothstep(da-4.,da,d+r2*3.):1.)*step(.25,y);
+	if(k>0.)for(int i=0;i<n_case;i++){vec2 q=p-case_[i].xy;if(abs(dot(q,vec2(case_[i].z,-case_[i].w)))<3.15&&abs(dot(q,vec2(case_[i].w,case_[i].z)))<4.15)k=0.;}
 	float hh=alto*(.55+.65*mac2+.35*r2)*mix(.75,1.15,ct.a)*(1.+bio.g*.6);if(fiori==1)hh=alto*(.75+.4*r2);
 	vec3 v=mat3(MODEL_MATRIX)*vec3(VERTEX.x,0.,VERTEX.z);t=VERTEX.y;v.y=t*hh;
 	float raff=sin(orologio*1.5+dot(p,vento.xy)*.22)*.5+.5;raff*=sin(orologio*.63+dot(p,vento.xy)*.07+mac*5.)*.35+.75;
