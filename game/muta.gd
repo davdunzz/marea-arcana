@@ -26,7 +26,7 @@ var _veliero: Node3D
 var _drago: Node3D
 
 func _ready() -> void:
-	tipo = "muta"; nome = "La Muta"; raggio = 6.0; invulnerabile = true; vita_max = 1500.0 * [0.7, 1.0, 1.25][int(G.opz.get("difficolta", 1))]; vita = vita_max; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	tipo = "muta"; nome = "La Muta"; raggio = 6.0; invulnerabile = true; vita_max = 1500.0 * [0.7, 1.0, 1.25][int(G.opz.get("difficolta", 1))] * lerpf(1.0, G.rinforzo().x, 0.7); vita = vita_max; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	testa = Node3D.new(); add_child(testa); testa.scale = Vector3.ONE * SC; mi = MeshInstance3D.new(); mi.mesh = Mats.maglia("arcipelago/muta", "testa"); testa.add_child(mi); mi.extra_cull_margin = 20.0
 	for s in [-1, 1]: var o := MeshInstance3D.new(); o.mesh = Mats.maglia("arcipelago/muta", "occhio_r" if s < 0 else "occhio_l"); testa.add_child(o); o.position = Vector3(4.35 * s, -3.6, 6.55); o.rotation.y = deg_to_rad(18.0 * s); occhi.append(o)
 

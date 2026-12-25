@@ -73,7 +73,7 @@ func _process(dt: float) -> void:
 	var e := smoothstep(-0.02, 0.24, s) * 1.9
 	if not giorno: cs = Color(0.50, 0.63, 0.95); e = smoothstep(0.02, 0.2, -s) * 0.46
 	e *= lerpf(1.0, 0.16, tempesta)
-	lampo = maxf(lampo - dt * 5.0, 0.0)
+	lampo = maxf(lampo - dt * 5.0, 0.0); if bool(G.opz.get("lampi", false)): lampo = minf(lampo, 0.12)
 	if tempesta > 0.55:
 		_prox -= dt
 		if _prox <= 0.0:

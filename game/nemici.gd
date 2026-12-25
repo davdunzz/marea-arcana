@@ -31,7 +31,7 @@ func _process(dt: float) -> void:
 		if p.y < 0.6 or sicuro(p) or G.mondo.normale(p.x, p.z).y < 0.75: continue
 		var q := _chi(p, notte, G.mondo.bioma(p.x, p.z), G.mondo.controllo(p.x, p.z))
 		if q[0] == "": continue
-		for i in int(q[1]): var z := p + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)); crea(q[0], z)
+		for i in int(q[1]): var z := p + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)); crea(q[0], z, "", 1.32 if int(G.dati.get("giro", 0)) > 0 and randf() < 0.18 else 1.0)
 		break
 
 func _chi(p: Vector3, notte: float, b: Color, c: Color) -> Array:

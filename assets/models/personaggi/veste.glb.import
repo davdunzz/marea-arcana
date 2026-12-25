@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://t54hn28dkgu2"
-path="res://.godot/imported/braccia.glb-4df06a5e0f0d7fc37fc112b44690e518.scn"
+uid="uid://dqteilioe86tp"
+path="res://.godot/imported/veste.glb-3833712a337c3ad51dcfcbdf9b966590.scn"
 
 [deps]
 
-source_file="res://assets/models/personaggi/braccia.glb"
-dest_files=["res://.godot/imported/braccia.glb-4df06a5e0f0d7fc37fc112b44690e518.scn"]
+source_file="res://assets/models/personaggi/veste.glb"
+dest_files=["res://.godot/imported/veste.glb-3833712a337c3ad51dcfcbdf9b966590.scn"]
 
 [params]
 

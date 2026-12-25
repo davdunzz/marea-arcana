@@ -21,11 +21,12 @@ if sys.argv[1] == 'caso':
         return bene, t if bene else f'{t}\n--- {q} uscita {r.returncode}\n' + '\n'.join(l for l in o.split('\n') if l.strip() and 'leaked' not in l)[-3500:]
     b, t = una(['res://test/ciclo.tscn']); print(t, flush=True); ok = b
     with cf.ThreadPoolExecutor(3) as ex:
-        for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25'], ['res://test/riprese.tscn'], ['res://test/riprese3.tscn'], ['res://test/lotta.tscn'], ['res://test/incarichi.tscn']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10), ('arcipelago', 260, 4), ('arcipelago', 260, 8), ('arcipelago', 260, 11))]): print(t, flush=True); ok = ok and b
+        for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25'], ['res://test/riprese.tscn'], ['res://test/riprese3.tscn'], ['res://test/lotta.tscn'], ['res://test/incarichi.tscn'], ['res://test/partita.tscn', 'da=libero', 'a=libero', 'extra=1', 'ricordi=1']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10), ('arcipelago', 260, 4), ('arcipelago', 260, 8), ('arcipelago', 260, 11))]): print(t, flush=True); ok = ok and b
     sys.exit(0 if ok else 1)
 giri = [('risveglio', 'approdo'), ('varco', 'elio'), ('elio', 'ortica'), ('ortica', 'cancello'), ('cancello', 'risveglio2'),
         ('risveglio2', 'volo'), ('volo', 'tracce'), ('tracce', 'eudora2'), ('eudora2', 'scafo3'),      # Libro Secondo: scuola, mistero, cripta
         ('brezza3', 'tre_isole'), ('tre_isole', 'sirene3'), ('sirene3', 'muta3'), ('muta3', 'libero3'),      # Libro Terzo: le isole, il mare, la Muta, e ritorno
+        ('risveglio', 'elio', 'giro=1'),      # il nuovo giro: si riparte con gli incantesimi e nemici piu' forti
         ('libero', 'libero', 'extra=1')]      # figurine, rane, lettere, circolo dei duelli, lezioni rifatte
 ok = True
 with cf.ThreadPoolExecutor(int(os.environ.get('INSIEME', '3'))) as ex:

@@ -38,7 +38,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
 	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); b2.b = self; b3.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
 	var k := -1; for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == opz.da: k = i
-	if opz.da == "risveglio": await g._carica_mappa("isola"); g.nuova()
+	if opz.has("giro"):          # da capo dopo il finale, con quello che si sa gia'
+		await g._carica_mappa("isola"); G.dati = {"tappa": "libero", "libro": 3, "finito": true, "finito2": true, "finito3": true, "giro": int(opz.giro) - 1, "incantesimi": G.magia.ORDINE.duplicate(), "maestria": {"ignis": 260, "gelum": 200, "fulgur": 200, "lux": 90, "vis": 90, "ventus": 120, "nexus": 60, "scutum": 90, "volatus": 60}, "mana_max": 260.0, "vita_max": 160.0, "potere": 3, "infusi": 4, "stelle": [1, 2, 3, 4], "inc": {"cane": 99, "dondola": 99}, "canna": 1, "monete": 200, "casa": 2, "nome": "Prova", "mago": {"veste": 3, "legno": 1, "magia": 2, "pelle": 4}, "bestie": {}, "ricordi": {"fonte": 80.0}}
+		load("res://game/ricordi.gd").nuovo_giro(); if G.dati.has("casa") or G.dati.has("sigilli") or int(G.dati.giro) != int(opz.giro) or not G.magia.conosce("fulgur") or G.magia.conosce("volatus") or int((G.dati.inc as Dictionary).get("dondola", -1)) != -1: male("il nuovo giro porta con se' le cose sbagliate: %s" % G.dati)
+	elif opz.da == "risveglio": await g._carica_mappa("isola"); g.nuova()
 	else:
 		var inc := []; for i in k: var n: String = G.storia.tappe[i][0]; if n.begins_with("pagina_"): inc.append(n.substr(7))
 		if k > ind("pale"): inc.append("scutum")
@@ -66,6 +69,7 @@ func _ready() -> void:
 			if opz.da == "luce3": var ar: Array = d.luoghi.arrivo; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
 			elif mp == "arcipelago" and opz.da in ["sirene3", "sotto3", "bonaccia3", "tre_isole"]: var ar: Array = {"sirene3": [-600, 700], "sotto3": [330, 1040], "bonaccia3": [330, 1190], "tre_isole": [-440, -1050]}[opz.da]; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
 		if opz.has("extra"): G.dati.merge({"libro": 3, "finito3": true, "nome_isola": "Casa Storta", "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"], "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
+		if opz.has("duro"): G.dati.giro = int(opz.duro); G.dati.canna = 1;      # i nemici del nuovo giro, partendo da una tappa qualsiasi
 		if opz.da == "varco": G.dati.barca = [d.luoghi.caletta[0] + 14, d.luoghi.caletta[1] + 8, 1.2]; G.dati.in_barca = true
 		var f := FileAccess.open(g.SALVA, FileAccess.WRITE); f.store_string(JSON.stringify(G.dati)); f.close(); g.continua()
 	while not g.in_gioco or G.pg.fermo: await passo_()
@@ -80,8 +84,23 @@ func _ready() -> void:
 		if G.storia.attuale() == t: male("tappa %s: nessun avanzamento" % t); break
 		log_("ok %-16s in %5.0f s  vita %d  svenimenti %d" % [t, t_sim - t0, int(G.pg.vita), giu])
 		while G.pg.fermo or not g.in_gioco or G.ui.schermo != null or not G.ui.dial.is_empty(): await _chiudi_schermi()
-	if opz.has("extra"): await b2.extra()
+	if opz.has("ricordi"): await _ricordi()
+	if opz.has("extra") and not opz.has("ricordi"): await b2.extra()
 	log_("FINE tappa=%s problemi=%d svenimenti=%d" % [G.storia.attuale(), problemi, giu]); get_tree().quit(1 if problemi else 0)
+
+var _ric := false
+func _ricordi() -> void:
+	## rivive gli scontri uno per uno, li vince davvero, e ogni volta torna dov'era
+	var R = load("res://game/ricordi.gd"); G.dati.finito3 = true; var solo: PackedStringArray = String(opz.ricordi).split(",")
+	for q in R.LISTA:
+		if opz.ricordi != "1" and not q[0] in solo: continue
+		var p: Vector3 = G.pg.global_position; var mp: String = G.mondo.nome; var mo := int(G.dati.get("monete", 0)); var t0 := t_sim; R.comincia(q[0]); await finche(func(): return R.dentro(), 20.0); await aspetta(0.5); await finche(func(): return g.in_gioco and not g._in and not G.pg.fermo, 60.0)
+		if G.storia.attuale() != q[1] or G.mondo.nome != q[2]: male("ricordo %s: parte da %s su %s" % [q[0], G.storia.attuale(), G.mondo.nome]); return
+		log_("ricordo %s: comincio" % q[0]); _ric = true; var ok: bool = await tappa(q[1]); _ric = false; if not ok and R.dentro(): male("ricordo %s non vinto" % q[0]); return
+		await finche(func(): return not R.dentro() and g.in_gioco and not g._in and not G.pg.fermo, 60.0); await aspetta(1.0)
+		if R.dentro() or G.storia.attuale() != "libero" or G.mondo.nome != mp or G.pg.global_position.distance_to(p) > 12.0: male("ricordo %s: il ritorno e' sbagliato (%s, %s, %.0f m)" % [q[0], G.storia.attuale(), G.mondo.nome, G.pg.global_position.distance_to(p)])
+		if not (G.dati.get("ricordi", {}) as Dictionary).has(q[0]) or int(G.dati.monete) <= mo: male("ricordo %s: niente premio" % q[0])
+		log_("ricordo %-8s vinto in %4.0f s, tempo segnato %s" % [q[0], t_sim - t0, R.tempo(float(G.dati.ricordi.get(q[0], 0)))])
 
 func ind(n: String) -> int:
 	for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == n: return i
@@ -198,10 +217,12 @@ func _guarda_a(p: Vector3) -> void:
 func d2(p: Vector3) -> float: return Vector2(p.x - G.pg.global_position.x, p.z - G.pg.global_position.z).length()
 
 func vai(p: Vector3, r := 2.0, pre := true) -> bool:
+	if _ric and not load("res://game/ricordi.gd").dentro(): return true      # il ricordo e' finito: niente piu' da raggiungere
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	if d2(p) < r: return true
 	if opz.tele == "1" and d2(p) > 70.0: _tele(p, 45.0); await aspetta(0.4)
 	for giro in 12:
+		if _ric and not load("res://game/ricordi.gd").dentro(): G.pg.auto_mov = Vector2.ZERO; return true
 		if G.pg.modo == "acqua":
 			var t := t_sim
 			while G.pg.modo == "acqua" and t_sim - t < 60.0: var v: Vector3 = p - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.auto_mov = Vector2(0, -1); G.pg.auto_corri = true; await passo_()
@@ -368,7 +389,11 @@ func _scala(f: Node3D) -> bool:
 	G.pg.auto_mov = Vector2.ZERO; return G.pg.global_position.y - c.y > 18.0
 
 func imbarca() -> bool:
-	if not await vai(G.barca.global_position, 5.4): return false
+	# vicino al molo si va dritti alla barca, anche a nuoto: come farebbe chiunque
+	var q: Vector3 = G.barca.global_position; if d2(q) > 34.0: await vai(q, 28.0)
+	var t1 := t_sim
+	while d2(q) > 4.8 and t_sim - t1 < 22.0: var v: Vector3 = q - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = 0.0; G.pg.auto_mov = Vector2(0, -1); G.pg.auto_corri = true; await passo_()
+	G.pg.auto_mov = Vector2.ZERO; if d2(q) > 5.4: if not await vai(q, 5.4): return false
 	_guarda_a(G.barca.global_position); await aspetta(0.3); g._cerca(); if g.vicino.get("id", "") != "sali": male("non posso salire sulla barca"); return false
 	g.usa(); return true
 func naviga(meta: Callable, fine: Callable) -> bool:
@@ -397,7 +422,7 @@ func attracca() -> bool:
 	return false
 
 func segui_cervo() -> bool:
-	var t0 := t_sim
+	var t0 := t_sim; var ca: Vector3 = G.storia.P("caccia"); if d2(ca) < 13.0: await vai(ca + Vector3(9, 0, -3), 2.5); await vai(ca + Vector3(3, 0, 15), 3.0)      # prima si gira attorno alla capanna
 	while G.storia.attuale() == "cervo" and t_sim - t0 < 300.0:
 		var c: Node3D = G.storia._cervo; if d2(c.global_position) > 8.0: await vai(c.global_position, 7.5) if d2(c.global_position) < 58.0 else await vai(c.global_position, 25.0)
 		else: await passo_()

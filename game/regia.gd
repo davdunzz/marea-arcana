@@ -3,6 +3,7 @@ extends Node
 const G = preload("res://game/g.gd")
 var attiva := false
 var forza := false                 # le prove visive la accendono: durante i test automatici le scene non partono
+var filtro := {}                   # solo per il filmato di presentazione: quali piani girare, e quanto lunghi
 var cam: Camera3D
 var scena: Node3D                  # oggetti di scena, tolti alla fine
 var _salta := false
@@ -59,6 +60,10 @@ func gira(piani: Array, opz := {}) -> void:
 		for p in piani: for e in p.get("ev", []): if e.size() > 2 and e[2]: (e[1] as Callable).call()
 		if is_instance_valid(scena): scena.queue_free()
 		scena = null; return
+	if not filtro.is_empty():
+		var l := []
+		for k in filtro: var p: Dictionary = piani[k]; p.erase("detti"); p.erase("chiude"); l.append(p); if float(filtro[k]) > 0.0: p.t = filtro[k]
+		piani = l
 	attiva = true; _salta = false; _tenuto = 0.0; G.cielo.cielo_scena = float(opz.get("cielo", -1.0)); var g = G.gioco; var era_hud: bool = G.ui.hud.visible; var era_fermo: bool = G.pg.fermo; var era_sotto: bool = G.cielo.sotto; G.pg.fermo = true; G.ui.hud.visible = false; G.pg.braccia.visible = false; G.pg.set_process(false); G.pg.intoccabile = 99.0; _crea_ui(); _bande(1.0 if opz.get("nero", false) else 0.0)
 	cam = Camera3D.new(); add_child(cam); cam.cull_mask = 0x7FFFF; cam.far = 9000; cam.near = 0.08; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.global_transform = G.pg.cam.global_transform; cam.fov = G.pg.cam.fov; var ult: Vector3 = G.pg.cam.global_position; var primo := true; var era_mus: String = G.suono.forzato; if opz.has("musica"): G.suono.forzato = opz.musica
 	if not opz.get("nero", false): await G.ui.dissolvi(1.0, 0.35)
@@ -76,7 +81,7 @@ func gira(piani: Array, opz := {}) -> void:
 				var m0 := _v(p.guarda); if o0.distance_to(m0) > 0.05: cam.look_at_from_position(o0, m0, Vector3.UP if absf((m0 - o0).normalized().y) < 0.99 else Vector3.RIGHT)
 				G.vista = o0; G.cielo._agg = 0.0; for z in 14: await get_tree().process_frame
 			G.ui.dissolvi(0.0, float(p.get("apre", 0.7)))
-		primo = false; _t = 0.0
+		primo = false; _t = 0.0; if not filtro.is_empty(): print("PIANO ", Engine.get_process_frames(), " ", T)
 		while _t < T and not _salta:
 			var k := clampf(_t / T, 0.0, 1.0); if p.get("dolce", true): k = k * k * (3.0 - 2.0 * k)
 			var o := cur.sample_baked(cur.get_baked_length() * k) if cur else (_v(p.da).lerp(_v(p.a), k) if p.has("a") else _v(p.da)); var m := _v(p.guarda); if p.has("guarda_a"): m = m.lerp(_v(p.guarda_a), k)

@@ -13,8 +13,13 @@ static func principale(u: CanvasLayer) -> void:
 	for q in l:
 		var b: Button = u._bott(q[0], q[1], 29); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.custom_minimum_size.x = 330; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
 		if q[0] == "Continua": v.add_child(u._lab("    " + _dove(d), 19, Color(1, 1, 1, 0.6), u.f_cors))
+	# con scritte e menu ingranditi la colonna dev'essere tutta visibile, "Esci" compreso
+	(func(): if is_instance_valid(v): var spazio: float = u.get_viewport().get_visible_rect().size.y - v.position.y - 62.0; if v.get_combined_minimum_size().y > spazio: v.scale = Vector2.ONE * (spazio / v.get_combined_minimum_size().y)).call_deferred()
 	var ve: Label = u._lab("versione " + G.gioco.versione(), 16, Color(1, 1, 1, 0.45), u.f_testo); ve.anchor_top = 1; ve.anchor_bottom = 1; ve.offset_top = -44; ve.offset_left = 110; r.add_child(ve)
-	var li: Button = u._bott("Italiano" if G.Lingua.en else "English", func(): G.opz.lingua = "it" if G.Lingua.en else "en"; G.gioco.applica_opzioni("lingua"); G.gioco.salva_opzioni(); G.gioco.mostra_menu(), 19); li.anchor_left = 1; li.anchor_right = 1; li.anchor_top = 1; li.anchor_bottom = 1; li.offset_left = -190; li.offset_right = -44; li.offset_top = -78; li.offset_bottom = -38; r.add_child(li); u.apri("menu", r)
+	var li: Button = u._bott("Italiano" if G.Lingua.en else "English", func(): G.opz.lingua = "it" if G.Lingua.en else "en"; G.gioco.applica_opzioni("lingua"); G.gioco.salva_opzioni(); G.gioco.mostra_menu(), 19); li.anchor_left = 1; li.anchor_right = 1; li.anchor_top = 1; li.anchor_bottom = 1; li.offset_left = -190; li.offset_right = -44; li.offset_top = -78; li.offset_bottom = -38; r.add_child(li)
+	var ra: Button = u._bott("Rapporto di gioco", func(): G.rapporto.mostra(u, "menu"), 19); ra.anchor_left = 1; ra.anchor_right = 1; ra.anchor_top = 1; ra.anchor_bottom = 1; ra.offset_left = -400; ra.offset_right = -204; ra.offset_top = -78; ra.offset_bottom = -38; r.add_child(ra)
+	if G.rapporto and not G.rapporto.caduto.is_empty(): var av: Label = u._lab("L'altra volta il gioco si è chiuso di colpo. Se ti va, qui c'è un rapporto già pronto da mandare.", 19, u.CARTA, u.f_cors); av.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; av.anchor_left = 1; av.anchor_right = 1; av.anchor_top = 1; av.anchor_bottom = 1; av.offset_left = -900; av.offset_right = -44; av.offset_top = -112; av.offset_bottom = -86; r.add_child(av)
+	u.apri("menu", r)
 
 static func _dove(d: Dictionary) -> String:
 	## due parole su una partita: dove eri, da quanto giochi
@@ -41,8 +46,8 @@ static func partite(u: CanvasLayer, da: String, nuovo := false) -> void:
 	v.add_child(u._bott("Indietro", func(): u._torna(da))); u.apri("partite", r)
 
 static func opzioni(u: CanvasLayer, da: String, pag := 0) -> void:
-	var r: Control = u._sfondo(0.8); var v: VBoxContainer = u._centro(r, 800, 10); v.add_child(u._tit("Opzioni", 54)); var h0 := HBoxContainer.new(); h0.alignment = BoxContainer.ALIGNMENT_CENTER; h0.add_theme_constant_override("separation", 12); v.add_child(h0); var sch := ["Grafica", "Gioco", "Suono"]
-	for i in 3: var b: Button = u._bott(sch[i], func(): opzioni(u, da, i), 24); b.disabled = i == pag; b.add_theme_color_override("font_disabled_color", u.ORO); h0.add_child(b)
+	var r: Control = u._sfondo(0.8); var v: VBoxContainer = u._centro(r, 800, 10); v.add_child(u._tit("Opzioni", 54)); var h0 := HBoxContainer.new(); h0.alignment = BoxContainer.ALIGNMENT_CENTER; h0.add_theme_constant_override("separation", 12); v.add_child(h0); var sch := {0: "Grafica", 1: "Gioco", 3: "Leggibilità", 2: "Suono"}
+	for i: int in sch: var b: Button = u._bott(sch[i], func(): opzioni(u, da, i), 24); b.disabled = i == pag; b.add_theme_color_override("font_disabled_color", u.ORO); h0.add_child(b)
 	var sp := Control.new(); sp.custom_minimum_size.y = 6; v.add_child(sp); var corpo := VBoxContainer.new(); corpo.custom_minimum_size = Vector2(800, 470); corpo.add_theme_constant_override("separation", 10); v.add_child(corpo)
 	var riga := func(n: String, c: Control):
 		var h := HBoxContainer.new(); var l: Label = u._lab(n, 24, u.CARTA, u.f_testo); l.custom_minimum_size.x = 350; h.add_child(l); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(c); corpo.add_child(h)
@@ -58,7 +63,11 @@ static func opzioni(u: CanvasLayer, da: String, pag := 0) -> void:
 		1:
 			var o: OptionButton = scelta.call("", ["Italiano", "English"]); o.selected = 1 if G.Lingua.en else 0; for c in o.item_selected.get_connections(): o.item_selected.disconnect(c.callable)
 			o.item_selected.connect(func(i): G.opz.lingua = ["it", "en"][i]; G.gioco.applica_opzioni("lingua"); G.gioco.salva_opzioni(); opzioni(u, da, 1)); riga.call("Lingua · Language", o)
-			riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Corsa", scelta.call("corsa", ["Tieni premuto", "Un tocco: si accende e si spegne"])); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Inverti asse verticale", levetta.call("inverti")); riga.call("Scene filmate", scelta.call("scene", ["Sì", "No, vai dritto al gioco"]))
+			riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Corsa", scelta.call("corsa", ["Tieni premuto", "Un tocco: si accende e si spegne"])); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Inverti asse verticale", levetta.call("inverti")); riga.call("Scene filmate", scelta.call("scene", ["Sì", "No, vai dritto al gioco"]))
+		3:
+			riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Grandezza di menu e scritte", scelta.call("interfaccia", ["Normale", "Grande", "Molto grande"])); riga.call("Fondo scuro dietro alle scritte", levetta.call("contrasto")); riga.call("Colori", scelta.call("colori", ["Come sono", "Protanopia: il rosso si confonde", "Deuteranopia: il verde si confonde", "Tritanopia: il blu si confonde"]))
+			riga.call("Meno lampi", levetta.call("lampi")); riga.call("Dondolio mentre cammini", cursore.call("dondolio", 0, 1, 0.1)); var vo: bool = load("res://game/agio.gd").voce() != ""; var le: CheckButton = levetta.call("leggi"); le.disabled = not vo; riga.call("Leggi i dialoghi ad alta voce", le)
+			corpo.add_child(u._lab("La lettura usa la voce del computer." if vo else "Questo computer non ha una voce nella lingua del gioco: si aggiunge dalle impostazioni di Windows.", 18, Color(1, 1, 1, 0.55), u.f_cors))
 		2: riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05))
 	v.add_child(u._bott("Indietro", func(): G.gioco.salva_opzioni(); u._torna(da))); u.apri("opzioni", r)
 

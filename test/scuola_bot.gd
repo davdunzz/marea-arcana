@@ -235,7 +235,16 @@ func registro() -> bool:
 	if int(G.dati.punti[int(G.dati.casa)]) != pt - 5: b.male("le armature non vedono nessuno")
 	await b.aspetta(0.6); await calmo(); if L().distance_to(Vector3(-15.8, 7, 0)) > 3.0: b.male("beccato, ma non riportato alla porta: %s" % L())
 	G.pg.teletrasporta(G.scuola.mondo(Vector3(-44.9, 7.05, -6.9)), 0.0); await b.aspetta(0.2); if not await usa("leva", 1.8): return false
-	await b.aspetta(2.6); G.pg.teletrasporta(G.scuola.mondo(Vector3(-44.8, 7.05, 0)), 0.0); if not await passo(G.scuola.mondo(Vector3(-48.6, 7, 0)), 0.5): return false
+	await b.aspetta(2.6)
+	# se una guardia lo vede proprio li' torna alla porta: si riprova, come farebbe chiunque
+	for giro in 5:
+		G.pg.teletrasporta(G.scuola.mondo(Vector3(-44.8, 7.05, 0)), 0.0); await b.aspetta(0.1); var fino: float = b.t_sim + 6.0
+		while b.t_sim < fino and L().x < -40.0 and L().distance_to(Vector3(-48.6, 7, 0)) > 0.6:
+			if G.pg.fermo: await calmo(); continue
+			var v: Vector3 = G.scuola.mondo(Vector3(-48.6, 7, 0)) - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = 0.0; G.pg.auto_corri = true; G.pg.auto_mov = Vector2(0, -1); await b.passo_()
+		G.pg.auto_mov = Vector2.ZERO; await calmo()
+		if L().distance_to(Vector3(-48.6, 7, 0)) < 1.2: break
+		b.log_("  visto dalle guardie vicino al Registro, giro %d" % giro); await b.aspetta(1.5)
 	return await usa("registro", 1.6)
 
 func scala142() -> bool:

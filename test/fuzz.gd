@@ -100,7 +100,7 @@ func prova(k: int) -> void:
 		"barca": var p := _mare(); g._posa(p + Vector3.UP, 0.0); G.barca.appari(p, randf() * TAU); G.barca.sali()
 		"menu":
 			for z in 6:
-				var w: int = randi() % 7
+				var w: int = randi() % 11
 				match w:
 					0: G.ui.mostra_mappa()
 					1: G.ui.mostra_diario()
@@ -109,6 +109,10 @@ func prova(k: int) -> void:
 					4: G.ui.comandi("pausa")
 					5: g.negozio("merc"); await fr(2); for b in G.ui.schermo.find_children("*", "Button", true, false): if not b.disabled and randf() < 0.3: b.pressed.emit(); break
 					6: g.negozio("emp")
+					7: G.ui.mostra_diario(7)
+					8: G.ui.mostra_diario(8); await fr(2); for z2 in 3: _premi_a_caso(); await fr(2)
+					9: G.rapporto.mostra(G.ui, "pausa")
+					10: load("res://game/menu.gd").opzioni(G.ui, "pausa", 3); await fr(2); for c in G.ui.schermo.find_children("*", "CheckButton", true, false): if not c.disabled: c.button_pressed = randf() < 0.5
 				await fr(4)
 				if G.ui.nome_schermo == "mappa" and randf() < 0.5 and not g.guide.is_empty(): G.dati.guide = [g.guide[randi() % g.guide.size()].id]; G.ui.chiudi(); await g.salta_a(g.guide.filter(func(q): return q.id == G.dati.guide[0])[0])
 				if G.ui.schermo: G.ui.chiudi()
@@ -157,7 +161,7 @@ func _scuola() -> void:
 			if randf() < 0.08: G.nemici.crea(["silente", "cancellatore", "armatura"][randi() % 3], G.pg.global_position + Vector3(randf_range(-4, 4), 0.2, randf_range(-4, 4)))
 			if randf() < 0.35: g._cerca(); if not g.vicino.is_empty(): g.usa()
 			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_mappa(randf() < 0.3); await fr(3); _premi_a_caso()
-			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(G.ui.Diario.pagine().pick_random()[1]); await fr(3); _premi_a_caso()
+			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(G.ui.Diario.pagine().filter(func(q): return q[1] != 9).pick_random()[1]); await fr(3); _premi_a_caso()
 			await fr(randi_range(15, 60)); _ctrl_s(che)
 			if randf() < 0.3: G.magia.rilascia()
 			if G.pg.fermo: await _calma_s()

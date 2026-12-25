@@ -9,6 +9,8 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 
 **Fra un capitolo e l'altro.** Diciotto incarichi nei villaggi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
 
+**Il tuo mago.** Trentuno medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
+
 ## In English
 
 *Marea Arcana* is a free first-person open-world game for Windows: sea, islands and magic. You wake up on a rock with no memories, a torn diary and a talent for setting fire to your own sleeves. Three books, a school of magic to live in, a sea to sail and a name to give back. The whole game is available in English: pick it from the main menu or from *Options → Game*.
@@ -44,18 +46,20 @@ Il numero di versione è in [`VERSIONE`](VERSIONE); il terzo numero cresce da so
 | F | chiamare la cavalla Nuvola |
 | J, M, Esc | diario, mappa (dentro la scuola: la pianta, con un clic si va nelle stanze già viste), pausa |
 | P | modalità foto: il tempo si ferma, la camera è libera |
+| F8 | rapporto di gioco: un testo con scheda video, fluidità ed errori da copiare e mandare a chi vuoi |
 
-I tasti si cambiano in *Opzioni*, dove si sceglie anche la lingua (italiano o inglese). Funziona anche con un controller, menu compresi. Le partite salvate sono tre, indipendenti.
+I tasti si cambiano in *Opzioni*, dove si sceglie anche la lingua (italiano o inglese). In *Opzioni → Leggibilità* ci sono testi e menu più grandi, fondo scuro dietro alle scritte, colori per chi li confonde, meno lampi e la lettura dei dialoghi ad alta voce. Funziona anche con un controller, menu compresi. Le partite salvate sono tre, indipendenti.
 
 ## Per chi sviluppa
 
 Progetto [Godot 4.7.2](https://godotengine.org), GDScript, senza plugin né DLL.
 
 - `boot/` avvio e aggiornamento automatico (parte prima di ogni patch)
-- `game/` il gioco: `gioco.gd` regia e salvataggi, `storia.gd`, `storia2.gd` e `storia3.gd` missioni, `isole.gd` l'arcipelago del Libro Terzo, `tartaruga.gd`, `muta.gd`, `tentacolo.gd` e `squalo.gd` chi ci abita, `testi*.gd` dialoghi, `lingua.gd` e `testi/en.json` l'inglese (`tools/lingua.py` elenca le frasi da tradurre), `igiene.gd` il filtro che toglie i pixel infiniti prima del bagliore, `incarichi.gd` e `testi_inc.gd` incarichi dei villaggi, `scene.gd` e `regia.gd` scene filmate, `arte.gd` livelli, congiunzioni e bestiario, `nemico.gd` e `bestie.gd` creature, `pesca.gd` la pesca, `scuola.gd` gli interni di Astralba, `lezioni.gd` le lezioni, `magia.gd` incantesimi, `mondo.gd` terreno, `mare.gd` onde, `cielo.gd` tempo e luce
+- `game/` il gioco: `gioco.gd` regia e salvataggi, `storia.gd`, `storia2.gd` e `storia3.gd` missioni, `isole.gd` l'arcipelago del Libro Terzo, `tartaruga.gd`, `muta.gd`, `tentacolo.gd` e `squalo.gd` chi ci abita, `testi*.gd` dialoghi, `lingua.gd` e `testi/en.json` l'inglese (`tools/lingua.py` elenca le frasi da tradurre), `igiene.gd` il filtro che toglie i pixel infiniti prima del bagliore, `incarichi.gd` e `testi_inc.gd` incarichi dei villaggi, `scene.gd` e `regia.gd` scene filmate, `arte.gd` livelli, congiunzioni e bestiario, `nemico.gd` e `bestie.gd` creature, `pesca.gd` la pesca, `mano.gd` la mano in prima persona e i suoi gesti, `mago.gd` vesti, bacchette e colori, `traguardi.gd` le medaglie, `ricordi.gd` rivincite e nuovo giro, `rapporto.gd` il testo per segnalare un problema, `agio.gd` leggibilità, `scuola.gd` gli interni di Astralba, `lezioni.gd` le lezioni, `magia.gd` incantesimi, `mondo.gd` terreno, `mare.gd` onde, `cielo.gd` tempo e luce
 - `shaders/`, `assets/`
 - `tools/` generatori di mappe, modelli, musica e suoni (leggono i pacchetti originali da cartelle locali, indicate in cima a ogni file); `pubblica.py` crea le versioni
 - `tools/scuola.py` modella le stanze della scuola e ne precalcola la luce con Blender Cycles (`pip install bpy`): `python3 tools/scuola.py biblioteca spp=96`
+- `tools/mano/` la mano, la manica (stoffa simulata con Blender) e le otto bacchette; `tools/trailer.py` musica, cartelli e montaggio del filmato girato da `test/trailer.tscn`
 - `test/partita.tscn` bot che gioca la storia: `godot --headless --path . --fixed-fps 60 res://test/partita.tscn -- da=risveglio a=libero`
 - `test/incarichi.tscn` bot che finisce tutti gli incarichi e pesca, `test/lotta.tscn` ogni creatura contro ogni incantesimo, `test/riprese.tscn` e `test/riprese3.tscn` salvataggi ripresi da ogni punto della storia, `test/fuzz.tscn` azioni a caso
 

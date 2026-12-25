@@ -21,6 +21,7 @@ static var regia: Node            # scene filmate
 static var incarichi: Node3D      # piccole storie dei villaggi
 static var isole: Node3D          # la terza mappa, quando c'e'
 static var pesca: Node3D
+static var rapporto: Node         # il testo da mandare quando qualcosa non va
 static var vista := Vector3.INF     # durante le scene: dove sta la camera
 static var prova := false         # vero durante i test automatici
 static var opz := {}              # opzioni
@@ -44,6 +45,10 @@ static func alt(x: float, z: float) -> float:
 	# dentro la scuola vale il suo pavimento, ma solo li' attorno: la barca, in mare, resta in mare
 	if scuola and is_instance_valid(scuola) and scuola.dentro != "" and Vector2(x - scuola.global_position.x, z - scuola.global_position.z).length_squared() < 40000.0: return scuola.pavimento(x, z)
 	return mondo.altezza(x, z) if mondo else 0.0
+
+static func rinforzo() -> Vector2:
+	## quanto sono piu' robusti e piu' cattivi i nemici: nuovo giro, ricordi
+	var g := mini(int(dati.get("giro", 0)), 4); var r := Vector2(1.0 + 0.5 * g, 1.0 + 0.28 * g); return r * Vector2(1.45, 1.2) if dati.has("ricordo") else r
 
 static func in_scuola() -> bool: return scuola != null and is_instance_valid(scuola) and scuola.dentro != ""
 

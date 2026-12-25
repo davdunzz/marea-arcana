@@ -4,6 +4,8 @@ const G = preload("res://game/g.gd")
 const Arte = preload("res://game/arte.gd")
 const Pianta = preload("res://game/pianta.gd")
 const Testi = preload("res://game/testi.gd")
+const Traguardi = preload("res://game/traguardi.gd")
+const Mago = preload("res://game/mago.gd")
 const L := 1320.0
 
 static func pagine() -> Array:
@@ -11,12 +13,14 @@ static func pagine() -> Array:
 	if G.storia.has_method("incarichi"): p.append(["Incarichi", 4])
 	if G.dati.has("canna"): p.append(["Pesca", 6])
 	if G.storia.libro() >= 2 or G.dati.has("figurine"): p.append(["Scuola", 5])
+	p.append_array([["Medaglie", 7], ["Il tuo mago", 8]]); if G.dati.get("finito3", false): p.append(["Ricordi", 9])
 	return p
 
 static func mostra(u, pag := 0) -> void:
-	var r: Control = u._sfondo(0.88); var v: VBoxContainer = u._centro(r, L, 12); var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 12); v.add_child(th); var t: Label = u._lab("Il diario", 46, u.CARTA, u.f_tit); t.custom_minimum_size.x = 210; th.add_child(t); var scelto: Button = null
+	var r: Control = u._sfondo(0.88); var v: VBoxContainer = u._centro(r, L, 12); var th := HBoxContainer.new(); th.add_theme_constant_override("separation", 7); v.add_child(th); var t: Label = u._lab("Il diario", 46, u.CARTA, u.f_tit); t.custom_minimum_size.x = 176; th.add_child(t); var scelto: Button = null
 	for q in pagine():
-		var b: Button = u._bott(q[0], func(): mostra(u, q[1]), 21); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = pag == q[1]; b.add_theme_color_override("font_disabled_color", u.ORO); th.add_child(b); if pag != q[1] and scelto == null: scelto = b
+		var b: Button = u._bott(q[0], func(): mostra(u, q[1]), 20); for z in ["normal", "hover", "focus", "pressed", "disabled"]: var sb: StyleBoxFlat = b.get_theme_stylebox(z).duplicate(); sb.content_margin_left = 13; sb.content_margin_right = 13; b.add_theme_stylebox_override(z, sb)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; b.disabled = pag == q[1]; b.add_theme_color_override("font_disabled_color", u.ORO); th.add_child(b); if pag != q[1] and scelto == null: scelto = b
 	var sc := ScrollContainer.new(); sc.custom_minimum_size = Vector2(L, minf(790.0, u.get_viewport().get_visible_rect().size.y - 210.0)); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.follow_focus = true; v.add_child(sc); var c := HBoxContainer.new(); c.add_theme_constant_override("separation", 34); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(c)
 	match pag:
 		0: _cronaca(u, c)
@@ -25,6 +29,9 @@ static func mostra(u, pag := 0) -> void:
 		3: _bestiario(u, c)
 		4: G.storia.incarichi().pagina(u, c)
 		6: G.pesca.pagina(u, c)
+		7: Traguardi.pagina(u, c)
+		8: Mago.pagina(u, c)
+		9: load("res://game/ricordi.gd").pagina(u, c)
 		5: var a := _col(c, 620.0); Pianta.pagella(u, a, 620); var b := _col(c, 620.0); Pianta.album(u, b, 620)
 	v.add_child(u._bott("Chiudi", u.chiudi, 22)); u.apri("diario", r)
 

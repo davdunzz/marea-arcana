@@ -237,6 +237,5 @@ if __name__=='__main__':
         for k,v in P.items():scrivi(k,v);print(k,sum(len(x[5])//3 for x in v),end=' ')
         sys.exit()
     P['silente']=si+occhi()
-    P['braccia']=corpo('rm','8896b8',solo=('Arms',),togli=('Bracer',))+maniche(C('1c2c58'),C(ORO),.12,.60)
     for k,v in P.items():scrivi(k,v);print(k,sum(len(x[5])//3 for x in v),end=' ')
     scrivi('anim',[P['silente'][-1]],animazioni());print('ok')

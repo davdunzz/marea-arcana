@@ -69,7 +69,7 @@ static func fuoco(padre: Node3D, pos: Vector3, s := 1.0, luce := true, col := Co
 	return n
 
 static func lampo_luce(padre: Node, pos: Vector3, c: Color, e: float, r: float, t: float) -> void:
-	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e; l.omni_range = r; l.position = pos; l.shadow_enabled = false; padre.add_child(l)
+	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e * (0.35 if bool(G.opz.get("lampi", false)) else 1.0); l.omni_range = r; l.position = pos; l.shadow_enabled = false; padre.add_child(l)
 	var tw := l.create_tween(); tw.tween_property(l, "light_energy", 0.0, t).set_ease(Tween.EASE_OUT); tw.tween_callback(l.queue_free)
 
 static func colonna(padre: Node3D, c: Color, h := 60.0, r := 0.9, forza := 1.0) -> MeshInstance3D:

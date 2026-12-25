@@ -1,0 +1,5 @@
+La mano in prima persona, dall inizio alla fine:
+ estrai (MakeHuman CC0, modello base) > posa (ossa e pesi) > presa (la stretta sulla bacchetta, presa.pkl) > fp (inquadratura)
+ pelle (colore e rilievo) > esporta (mano che stringe e mano aperta) > manica (stoffa simulata, manica.pkl) > veste (manica, polsino, cordone, gemello, anello)
+ ricamo (il bordo dorato) > bacchette (le otto bacchette)
+Ogni file si lancia da questa cartella: python3 pelle.py, python3 esporta.py, ...

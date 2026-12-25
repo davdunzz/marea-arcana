@@ -26,7 +26,7 @@ var PESCI: Dictionary = Testi.PESCI.merged(Testi3.PESCI3)
 var auto := false                  # le prove automatiche tirano su da sole
 
 func svuota() -> void: _riponi(); stato = ""
-func si_puo() -> bool: return G.dati.has("canna") and G.pg.modo == "piedi" and not G.pg.sella and not G.pg.fermo and G.suono.combatti <= 0.0 and not G.in_scuola() and G.mondo.nome != "isola" and G.cielo.interno < 0.5
+func si_puo() -> bool: return G.dati.has("canna") and G.pg.modo == "piedi" and not G.pg.sella and not G.pg.fermo and G.suono.combatti <= 0.0 and not G.in_scuola() and G.mondo.nome != "isola" and G.cielo.interno < 0.5 and not (G.barca.pronta and G.barca.global_position.distance_to(G.pg.global_position) < 7.0)      # accanto alla barca il tasto serve per salire
 
 func _acqua() -> Vector3:
 	## un punto d'acqua davanti a chi guarda, abbastanza fondo

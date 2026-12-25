@@ -46,10 +46,10 @@ func in_barca() -> bool:
 			# prima fino alla riva piu' vicina alla barca, con la strada giusta, poi dritti in acqua
 			var ri := _riva(p); if ri != Vector3.INF and b.d2(ri) > 6.0: await b.vai(ri, 3.0)
 			while b.d2(p) > 5.0 and b.t_sim - t0 < 25.0 and G.pg.modo != "acqua": var v: Vector3 = p - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = 0.0; G.pg.auto_mov = Vector2(0, -1); G.pg.auto_corri = true; await b.passo_()
-		G.pg.auto_mov = Vector2.ZERO; await b.aspetta(0.2); b.g._cerca()
+		G.pg.auto_mov = Vector2.ZERO; await b.aspetta(0.2); b._guarda_a(G.barca.global_position + Vector3(0, 0.8, 0)); await b.passo_(); b.g._cerca()
 		if b.g.vicino.get("id", "") == "sali": b.g.usa(); await b.aspetta(0.3)
 		if G.pg.modo == "barca": return true
-	b.male("non riesco a salire in barca, dist %.1f modo %s" % [b.d2(G.barca.global_position), G.pg.modo]); return false
+	b.male("non riesco a salire in barca, dist %.1f modo %s, io %s, barca %s, pronta %s, vicino %s" % [b.d2(G.barca.global_position), G.pg.modo, G.pg.global_position, G.barca.global_position, G.barca.pronta, b.g.vicino.get("id", "")]); return false
 
 func _riva(p: Vector3) -> Vector3:
 	## il pezzo di terra piu' vicino a un punto in mare
@@ -303,7 +303,7 @@ func la_muta() -> bool:
 	var t0: float = b.t_sim; var giri := 0; await b.aspetta(0.5); while not G.ui.dial.is_empty(): await b.passo_()
 	if not await in_barca(): return false
 	var ult := 0.0; var naufragi := 0; var era := false
-	while G.storia.attuale() == "muta3" and b.t_sim - t0 < 700.0:
+	while G.storia.attuale() == "muta3" and b.t_sim - t0 < 700.0 and (not b._ric or load("res://game/ricordi.gd").dentro()):
 		if G.pg.fermo or not G.ui.dial.is_empty():
 			if not era and G.storia._f3 == 9: naufragi += 1; era = true
 			await b._chiudi_schermi(); continue

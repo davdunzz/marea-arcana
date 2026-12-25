@@ -3,6 +3,8 @@ extends CharacterBody3D
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
+const Mano = preload("res://game/mano.gd")
+const Mago = preload("res://game/mago.gd")
 const VEL := 4.6
 const CORSA := 8.6
 const SALTO := 6.9
@@ -24,11 +26,10 @@ var _passi := 0.0
 var _bob := 0.0
 var _cam_y := 0.0
 var _vel_y_prima := 0.0
-var braccia: Node3D
-var anim: AnimationPlayer
-var mano: Node3D
+var braccia: Mano
 var bacc: Node3D
-var _br_osc := Vector2.ZERO
+var _giro := Vector2.ZERO           # quanto si e' mosso lo sguardo in questo fotogramma
+var mostra_mano := false           # anche mentre si parla: serve quando si sceglie la bacchetta
 var _lancio := 0.0
 var _abbassa := 0.0
 var sicuro := Vector3.ZERO
@@ -74,11 +75,7 @@ func _ready() -> void:
 	_braccia()
 
 func _braccia() -> void:
-	braccia = Mats.scena("personaggi/braccia"); cam.add_child(braccia); braccia.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	for m in braccia.find_children("*", "GeometryInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 4.0
-	anim = AnimationPlayer.new(); braccia.add_child(anim); anim.add_animation_library("", libreria()); anim.play("torcia"); anim.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var sk: Skeleton3D = braccia.find_children("*", "Skeleton3D", true, false)[0]; var b := BoneAttachment3D.new(); b.bone_name = "hand_l"; sk.add_child(b); mano = b
-	bacchetta(int(G.dati.get("bacchetta", 0)))
+	braccia = Mano.new(); cam.add_child(braccia); bacchetta(int(G.dati.get("bacchetta", 0)))
 
 static var _lib: AnimationLibrary
 static func libreria() -> AnimationLibrary:
@@ -92,21 +89,18 @@ static func libreria() -> AnimationLibrary:
 	return _lib
 
 func bacchetta(n: int) -> void:
-	if bacc: bacc.queue_free(); bacc = null
-	if n <= 0: return
-	bacc = Mats.scena("oggetti/bacchetta%d" % n); mano.add_child(bacc); bacc.position = Vector3(0.0, 0.088, 0.030); bacc.rotation_degrees = Vector3(0, 0, -72); bacc.scale = Vector3.ONE * 1.15
-	for m in bacc.find_children("*", "GeometryInstance3D", true, false): m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	## quale legno si vede in mano: quello scelto dal giocatore, se ne ha gia' uno
+	braccia.vesti(); braccia.bacchetta(Mago.legno(n)); bacc = braccia.legno
 
-func punta() -> Vector3:
-	if bacc: return bacc.to_global(Vector3(0, 0.37, 0))
-	return cam.global_position + cam.global_basis * Vector3(0.16, -0.17, -0.55)
+func punta() -> Vector3: return braccia.punta()
 
 func guarda() -> Vector3: return -cam.global_basis.z
 
 func gira(d: Vector2) -> void:
-	yaw -= d.x; pitch = clampf(pitch - d.y, -1.5, 1.5); _br_osc -= d * 0.5
+	yaw -= d.x; pitch = clampf(pitch - d.y, -1.5, 1.5); _giro -= d
 
-func lancia_anim() -> void: _lancio = 1.0
+func lancia_anim(s := "") -> void:
+	_lancio = 1.0; if s != "": braccia.gesto(s, G.magia.colore(s))
 
 func schiva() -> void:
 	## uno scatto breve: per un attimo i colpi ti attraversano
@@ -121,7 +115,7 @@ func bevi() -> void:
 	if fermo or vita <= 0.0 or not G.dati.has("infusi"): return
 	if n <= 0: G.ui.suggerisci("Niente infusi. Se ne preparano altri nell'aula di Pozioni", 3.0); return
 	if vita >= vita_max - 1.0: G.ui.suggerisci("Stai benissimo. Tienilo per dopo", 2.0); return
-	veleno = 0.0; G.dati.infusi = n - 1; vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
+	veleno = 0.0; G.dati.infusi = n - 1; braccia.gesto("bevi"); vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
 
 func trascina(perno: Vector3, da: float) -> void:
 	## la scala che gira porta con se' chi ci sta sopra
@@ -133,7 +127,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 		if intoccabile < 9.0: G.dati["schivate_ok"] = int(G.dati.get("schivate_ok", 0)) + 1; mana = minf(mana + 14.0, mana_max); G.ui.segnala("Schivata!", Color(0.7, 0.95, 1.0)); G.suono.fai("s_stella", -10, 1.5); intoccabile = 0.0
 		return
 	if G.magia and G.magia.scudo_attivo(): G.suono.fai("s_scutum", -8, 1.4); return
-	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))]; _dolore = 6.0; scossa = maxf(scossa, 0.35); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
+	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))] * G.rinforzo().y; _dolore = 6.0; scossa = maxf(scossa, 0.35); braccia.urto(Vector3(randf_range(-0.35, 0.35), -0.35, 0.45)); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
 	if da != Vector3.ZERO: velocity += (global_position - da).normalized() * Vector3(4, 0, 4)
 	if vita <= 0.0 and G.lezioni and G.lezioni.in_duello: vita = 1.0; G.lezioni.perso.call_deferred(); return
 	if vita <= 0.0: vita = 0.0; G.gioco.svieni()
@@ -326,7 +320,7 @@ func _process(dt: float) -> void:
 
 func _agg_cam(dt: float, subito := false) -> void:
 	var p := get_global_transform_interpolated().origin; _alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
-	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var bo := sin(_bob * 2.0) * 0.022; var bx := cos(_bob) * 0.016
+	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var don := float(G.opz.get("dondolio", 1.0)); var bo := sin(_bob * 2.0) * 0.022 * don; var bx := cos(_bob) * 0.016 * don
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
 	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
 	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
@@ -335,8 +329,8 @@ func _agg_cam(dt: float, subito := false) -> void:
 	if modo == "scopa": var roll := clampf(-v_scopa.dot(cam.global_basis.x) * 0.012, -0.35, 0.35); cam.rotate_object_local(Vector3.BACK, roll)
 	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov
 	vento_volo = G.segui(vento_volo, clampf((v_scopa.length() if modo == "scopa" else (9.0 if planata else 0.0)) / 36.0, 0, 0.6), 3, dt)
-	# braccia: seguono la camera con un po' di ritardo
-	_lancio = maxf(_lancio - dt * 2.2, 0.0); _br_osc = _br_osc.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)).limit_length(0.18); var nas := fermo or (modo == "acqua" and not immerso) or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else (0.35 if corre and _lancio <= 0.0 else 0.0), 7, dt)
-	braccia.visible = _abbassa < 0.96; var la := sin(minf((1.0 - _lancio) * 3.2, 1.0) * PI) if _lancio > 0.0 else 0.0
-	braccia.transform = Transform3D(Basis(Vector3.UP, _br_osc.x * 0.6 + la * 0.10) * Basis(Vector3.RIGHT, _br_osc.y * 0.6 - _abbassa * 0.5 + la * 0.08), Vector3(0.075 + _br_osc.x * 0.2 + bx * 0.6, -0.045 - _abbassa * 0.28 + bo * 0.7 - _br_osc.y * 0.1, -la * 0.07)) * Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0.0, -1.50, -0.06))
+	# la mano: segue lo sguardo con il suo peso, si abbassa quando non serve
+	_lancio = maxf(_lancio - dt * 1.4, 0.0); var nas := (fermo and not mostra_mano) or (modo == "acqua" and not immerso) or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else 0.0, 7, dt)
+	var vc: Vector3 = cam.global_basis.inverse() * (v_scopa if modo == "scopa" else velocity); var bg := 1.0 if modo == "acqua" or immerso else (0.6 if G.cielo and G.cielo.pioggia.emitting else 0.0)
+	braccia.aggiorna(dt, {"giro": _giro, "vel": vc, "passo": _bob, "corsa": 1.0 if corre and modo == "piedi" and _lancio <= 0.0 else 0.0, "abbassa": _abbassa, "tiene": G.magia != null and G.magia.trattiene(), "vento": vento_volo * 2.0, "bagna": bg}); _giro = Vector2.ZERO
 	if G.cielo: G.cielo.sotto = cam.global_position.y < (G.mare.livello(cam.global_position.x, cam.global_position.z) if G.alt(cam.global_position.x, cam.global_position.z) < 0.5 else -100.0) - 0.05

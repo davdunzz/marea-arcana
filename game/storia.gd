@@ -399,10 +399,11 @@ func t_olmo() -> void: incontro("olmo", Testi.OLMO_1, avanti)
 func t_bacchetta() -> void:
 	var b: Node3D = G.luoghi.nodi.bottega
 	for k in 3:
-		var n := Node3D.new(); roba.add_child(n); n.global_position = b.to_global(Vector3(-0.55 + k * 0.95, 1.30, -0.95)); var m := Mats.scena("oggetti/bacchetta%d" % (k + 1)); n.add_child(m); m.rotation_degrees = Vector3(0, 0, 90); m.position.x = 0.15; m.scale = Vector3.ONE * 1.5; var c: Color = [Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][k]; Fx.magia_aria(n, c, 0.35, 14); _punti.append(n); G.luoghi.luce(n, Vector3.ZERO, c, 0.8, 2.5, true)
+		var n := Node3D.new(); roba.add_child(n); n.global_transform = Transform3D(b.global_basis.orthonormalized(), b.to_global(Vector3(-0.55 + k * 0.95, 1.30, -0.95))); var m: Node3D = load("res://game/mano.gd").grezza(k + 1); n.add_child(m); m.rotation_degrees = Vector3(0, 0, 66 + k * 12); m.position = Vector3(0.24, -0.02, 0); m.scale = Vector3.ONE * 1.8; var tw := m.create_tween().set_loops(); tw.tween_property(m, "position:y", 0.05, 1.5 + k * 0.2).set_trans(Tween.TRANS_SINE); tw.tween_property(m, "position:y", -0.02, 1.5 + k * 0.2).set_trans(Tween.TRANS_SINE); var c: Color = [Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][k]; Fx.magia_aria(n, c, 0.35, 14); _punti.append(n); G.luoghi.luce(n, Vector3.ZERO, c, 0.8, 2.5, true)
 		G.gioco.interagibile("bac%d" % k, n, 2.6, "Impugna: " + Testi.BACCHETTE[k][0], func():
-			G.pg.bacchetta(k + 1); G.suono.fai("s_lux", -4, 0.8 + k * 0.2); G.ui.dialogo(npc.olmo, [Testi.BACCHETTE[k][1], {"scelte": [["È lei. Lo sento.", func(): _bacchetta(k)], ["Provo un'altra.", func(): G.pg.bacchetta(0)]]}], Callable()))
+			G.pg.bacchetta(k + 1); G.pg.mostra_mano = true; G.pg.braccia.gesto("giro", Testi.BACC_LUCE[k]); G.suono.fai("s_lux", -4, 0.8 + k * 0.2); G.ui.dialogo(npc.olmo, [Testi.BACCHETTE[k][1], {"scelte": [["È lei. Lo sento.", func(): _bacchetta(k)], ["Provo un'altra.", func(): G.pg.bacchetta(0); G.pg.mostra_mano = false]]}], Callable()))
 func _bacchetta(k: int) -> void:
+	G.pg.mostra_mano = false; G.pg.braccia.gesto.call_deferred("scutum", Testi.BACC_LUCE[k])
 	for z in 3: G.gioco.togli_interagibile("bac%d" % z)
 	G.dati.bacchetta = k + 1; G.pg.bacchetta(k + 1); G.magia.onda(G.pg.global_position + Vector3.UP, [Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][k], 8.0); G.suono.fai("s_nexus", -2); G.pg.mana_max += 20; G.dati.mana_max = G.pg.mana_max; dono(Testi.BACCHETTE[k][0] + " — incantesimi più forti, +20 mana"); get_tree().create_timer(0.6).timeout.connect(func(): G.ui.dialogo(npc.olmo, Testi.OLMO_2, avanti))
 func t_berta() -> void: incontro("berta", Testi.BERTA_1, avanti)
@@ -580,9 +581,11 @@ func _attiva_specchio(v: float) -> void:
 			var t = m.get_surface_override_material(z)
 			if t is ShaderMaterial and t.shader.resource_path.contains("specchio"): t.set_shader_parameter("attivo", v)
 func _casa(k: int, nome: String) -> void:
-	G.dati.nome = nome; G.dati.casa = k; var c: Array = Testi.CASE[k]; G.magia.onda(cima("specchio", 2.5), c[1], 24.0); G.suono.fai("m_j_missione", -3); G.ui.titolo(c[0], c[2]); G.suono.forzato = "astralba"
+	G.dati.nome = nome; G.dati.casa = k; G.pg.braccia.vesti(); var c: Array = Testi.CASE[k]; G.magia.onda(cima("specchio", 2.5), c[1], 24.0); G.suono.fai("m_j_missione", -3); G.ui.titolo(c[0], c[2]); G.suono.forzato = "astralba"
 	for q in 8: Fx.scoppio(G.luoghi, cima("specchio", 3.0) + Vector3(randf_range(-6, 6), randf_range(0, 5), randf_range(-3, 3)), c[1], 1.4)
 	get_tree().create_timer(5.0).timeout.connect(func(): G.ui.dialogo(npc.eudora, Testi.eudora_2(nome, c[0]), avanti))
 func t_finale() -> void:
 	_attiva_specchio(0.3); var s: Node3D = G.luoghi.nodi.specchio; pagina("volatus", s.to_global(Vector3(0, 1.4, 3.4)), func(): G.suono.forzato = ""; G.gioco.finale())
-func t_libero() -> void: G.gioco.prepara_gare()
+func t_libero() -> void:
+	G.gioco.prepara_gare()
+	if G.dati.get("finito3", false): G.gioco.interagibile("specchio", cima("specchio", 1.6), 3.4, "Specchio delle Maree: rivivi un ricordo", func(): get_tree().paused = true; G.ui.mostra_diario(9))

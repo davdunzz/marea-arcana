@@ -4,6 +4,7 @@ const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Arte = preload("res://game/arte.gd")
+const Mago = preload("res://game/mago.gd")
 const ORDINE := ["lux", "vis", "ignis", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus"]
 const INFO := {
 	"lux": {"nome": "Lux", "col": Color(1.0, 0.88, 0.55), "mana": 6.0, "attesa": 0.5, "descr": "Una luce che ti segue e risveglia le rune. Acceca le Ombre.", "uso": "{lancia}: accendi, o lancia luce sulle rune"},
@@ -42,7 +43,7 @@ func trattiene() -> bool: return preso != null
 func scudo_attivo() -> bool: return t_scudo > 0.0
 func colore(s: String) -> Color:
 	var c: Color = INFO[s].col; var b := int(G.dati.get("bacchetta", 0))
-	return c if b == 0 else c.lerp([Color.WHITE, Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][b], 0.22)
+	return Mago.tinta(c if b == 0 else c.lerp([Color.WHITE, Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][b], 0.22))
 var muti := {}                     # parole rubate: nome -> secondi
 func grado(s: String) -> int: return Arte.grado(s)
 func potenza(s := "") -> float: return (1.0 + 0.08 * Arte.grado(s) if s != "" else 1.0) * (1.25 if G.lezioni and G.lezioni.effetti.has("brace") else 1.0) * (1.35 if int(G.dati.get("bacchetta", 0)) > 0 else 1.0) * (1.0 + 0.1 * int(G.dati.get("potere", 0)))
@@ -114,7 +115,7 @@ func premi() -> void:
 	if G.pg.modo == "scopa" and scelto not in ["volatus", "ignis", "fulgur", "lux", "gelum"] and grado("volatus") < 2: return
 	if G.pg.immerso and scelto in ["ignis", "volatus"]: attesa = 0.6; G.pg.bolle(G.pg.punta(), 16, 0.11); G.suono.fai("s_bracciata", -8, 1.6); G.ui.segnala("Bolle.", Color(0.7, 0.95, 1.0)); return
 	if G.pg.mana < i.mana: G.suono.fai("s_vuoto", -8); G.ui.lampo_mana(); return
-	G.pg.mana -= i.mana; attesa = i.attesa; G.pg.lancia_anim(); G.dati["lanci"] = int(G.dati.get("lanci", 0)) + 1
+	G.pg.mana -= i.mana; attesa = i.attesa; G.pg.lancia_anim(scelto); G.dati["lanci"] = int(G.dati.get("lanci", 0)) + 1
 	Fx.emetti(self, {"pos": G.pg.punta(), "una": true, "n": 12, "vita": 0.4, "m": Fx.mat(3, 3.0), "dim": 0.05, "vel": 0.6, "vel2": 1.8, "col": [Color.WHITE, colore(scelto), Color(colore(scelto), 0)]})
 	if scelto != "volatus": Arte.usa(scelto, 0.2)
 	call("fai_" + scelto); G.storia.lanciato(scelto)

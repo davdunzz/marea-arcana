@@ -1,6 +1,7 @@
 extends "res://game/storia2.gd"
 ## Libro Terzo — Le Isole Senza Nome. Le tappe si aggiungono a quelle dei primi due libri.
 const Testi3 = preload("res://game/testi3.gd")
+const Ricordi = preload("res://game/ricordi.gd")
 const Muta = preload("res://game/muta.gd")
 const Tentacolo = preload("res://game/tentacolo.gd")
 const Squalo = preload("res://game/squalo.gd")
@@ -46,6 +47,7 @@ func riprendi() -> void:
 	if String(G.dati.get("tappa", "")) == "libero" and int(G.dati.get("libro", 1)) == 2: G.dati.tappa = "brezza3"
 	_azzera3(); super()
 func avanti() -> void:
+	if G.dati.has("ricordo"): Ricordi.vinto(); return
 	super()
 	if libro() == 3 and Testi3.DIARIO.has(attuale()): var t := attuale(); get_tree().create_timer(1.6).timeout.connect(func(): if attuale() == t: G.ui.diario(Testi3.DIARIO[t]))
 func _azzera3() -> void:
@@ -374,7 +376,8 @@ func _finale3() -> void:
 	G.pg.fermo = true; G.suono.forzato = "finale3"
 	if G.regia.si_puo(): await Scene3.finale_terzo(); G.pg.fermo = true; G.ui.titolo(Testi3.FINALE[-1], "Il mare ha di nuovo un nome", 3.4); await get_tree().create_timer(5.0).timeout
 	else: for r in (Testi3.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi3.FINALE[-1] else r, r if r != Testi3.FINALE[-1] else "Il mare ha di nuovo un nome", 3.4); await get_tree().create_timer(5.6).timeout
-	G.pg.fermo = false; G.dati.finito3 = true; G.suono.forzato = ""; G.ui.diario(Testi3.FINALE_DIARIO); avanti()
+	G.pg.fermo = false; G.dati.finito3 = true; if int(G.opz.get("difficolta", 1)) == 2: G.dati.duro = true
+	G.suono.forzato = ""; G.ui.diario(Testi3.FINALE_DIARIO); avanti()
 
 # ==================== dopo ====================
 func t_libero() -> void:

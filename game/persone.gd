@@ -131,7 +131,8 @@ static func _occhio(b: String) -> ArrayMesh:
 
 static func crea(id: String) -> Node3D:
 	## la persona intera. Metadati: mosse (maglie con le espressioni) e occhi (i due nodi)
-	var d: Dictionary = dati()[id]; var c: Node3D = (load("res://assets/models/corpi/" + String(d.c) + ".glb") as PackedScene).instantiate(); var sk: Skeleton3D = c.find_children("*", "Skeleton3D", true, false)[0]; var co: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
+	var d: Dictionary = dati()[id]; if id == "eroe": d = load("res://game/mago.gd").attore(d)
+	var c: Node3D = (load("res://assets/models/corpi/" + String(d.c) + ".glb") as PackedScene).instantiate(); var sk: Skeleton3D = c.find_children("*", "Skeleton3D", true, false)[0]; var co: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
 	for i in co.mesh.get_surface_count(): var b: Material = co.mesh.surface_get_material(i); co.set_surface_override_material(i, _tinta(b.resource_name, d, b))
 	if not d.has("testa"): return c
 	_capo = sk.find_bone("Head"); var t := _testa(id); var mosse := []; var occhi := []

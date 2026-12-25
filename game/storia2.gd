@@ -486,7 +486,8 @@ func _finale2() -> void:
 	G.pg.fermo = true
 	if G.regia.si_puo(): await Scene.finale_secondo(); G.pg.fermo = true; G.ui.titolo(Testi2.FINALE[-1], "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.0).timeout
 	else: for r in (Testi2.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi2.FINALE[-1] else r, r if r != Testi2.FINALE[-1] else "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.6).timeout
-	G.pg.fermo = false; G.dati.finito2 = true; G.ui.diario(Testi2.FINALE_DIARIO); avanti()
+	G.pg.fermo = false; G.dati.finito2 = true; if int(G.opz.get("difficolta", 1)) == 2: G.dati.duro = true
+	G.ui.diario(Testi2.FINALE_DIARIO); avanti()
 
 func t_libero() -> void:
 	super(); if libro() == 1: return

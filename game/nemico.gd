@@ -72,7 +72,7 @@ var _tasso: Array = []
 func _ready() -> void:
 	# chi e' cresciuto trova nemici un po' piu' tosti
 	var forza := 1.0 + 0.06 * int(G.dati.get("potere", 0)); for x in ["ignis", "gelum", "fulgur", "vis", "ventus"]: forza += 0.018 * Arte.grado(x)
-	d = DATI[tipo]; vita = d.vita * forza * grande * grande * [0.8, 1.0, 1.3][int(G.opz.get("difficolta", 1))]; vita0 = vita; raggio = d.raggio * grande; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	d = DATI[tipo]; vita = d.vita * forza * grande * grande * [0.8, 1.0, 1.3][int(G.opz.get("difficolta", 1))] * G.rinforzo().x; vita0 = vita; raggio = d.raggio * grande; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if d.has("file"):
 		mod = Mats.scena("creature/" + d.file, {"LightBlue": "ala"} if tipo == "vespa" else {}); anim = mod.find_children("*", "AnimationPlayer", true, false)[0]
 		for a in anim.get_animation_list(): anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in [d.anim[0], d.anim[1], d.anim[2], "vola", "plana"] else Animation.LOOP_NONE

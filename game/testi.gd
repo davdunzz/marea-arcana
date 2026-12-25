@@ -103,6 +103,7 @@ const BACCHETTE := [
 	["Bacchetta di quercia e brace", "Quercia, con un filo di brace nel cuore. Calda e ostinata. Fa magie color del miele."],
 	["Bacchetta d'alga e luna", "Legno di deriva e luce di luna. Segue le maree, e chi sa aspettare. Magie verdi come il fondale."],
 	["Bacchetta d'ebano e tempesta", "Ebano colpito dal fulmine, e sopravvissuto. Ti dice niente? Magie viola, e qualche scossa."]]
+const BACC_LUCE := [Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)]
 const OLMO_2 := [
 	"Sì. Oh, sì. L'aria si è spostata. L'hai sentita anche tu.",
 	"Ascolta bene. Il cancello di Astralba si apre solo con tre Sigilli. Quando arrivarono i Silenti, la preside li affidò a tre Custodi.",

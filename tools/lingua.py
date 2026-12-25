@@ -7,7 +7,7 @@
 import re,sys,json,pathlib
 R=pathlib.Path(__file__).resolve().parent.parent;EN=R/'testi/en.json'
 ORD=['testi.gd','storia.gd','testi2.gd','storia2.gd','testi3.gd','storia3.gd','isole.gd','incarichi3.gd','scene.gd','scene3.gd','testi_inc.gd','incarichi.gd','arte.gd','magia.gd','pesca.gd','gioco.gd','ui.gd','diario.gd','menu.gd','comodi.gd','pianta.gd','foto.gd','lezioni.gd','scuola.gd','nemico.gd','npc.gd','barca.gd','pg.gd','muta.gd','tentacolo.gd','squalo.gd','tartaruga.gd','luoghi.gd','cielo.gd','suono.gd','g.gd']
-NO=re.compile(r'^(\[[a-z]+\] |res://|user://|shader_type|AnimalArmature|Fish_Armature|MI_|(Light|Dark)?Wood$|Fabric$|Sartie$|[a-z0-9_./*%:=\-|]+$|#|[A-Z][a-zA-Z]*_[A-Za-z_]+$|\s*$)')
+NO=re.compile(r'^(\[[a-z]+\] |res://|user://|shader_type|AnimalArmature|Fish_Armature|MI_|(Light|Dark)?Wood$|Fabric$|Sartie$|Linux$|USER(NAME)?$|PIANO $|[a-z0-9_./*%:=\-|]+$|#|[A-Z][a-zA-Z]*_[A-Za-z_]+$|\s*$)')
 def frasi(f):
     s=f.read_text();out=[]
     for r in s.split('\n'):

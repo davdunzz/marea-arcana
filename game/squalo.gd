@@ -12,7 +12,7 @@ var _morso := 0.0
 var _an := ""
 
 func _ready() -> void:
-	tipo = "squalo"; raggio = 1.1; vita_max = 90.0; vita = 90.0; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	tipo = "squalo"; raggio = 1.1; vita_max = 90.0 * G.rinforzo().x; vita = vita_max; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mod = Mats.scena("creature/squalo"); add_child(mod); mod.scale = Vector3.ONE * 1.15; anim = mod.find_children("*", "AnimationPlayer", true, false)[0]
 	for n in ["nuota", "fermo"]: if anim.has_animation(n): anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 	_anima("nuota"); _a = randf() * TAU
