@@ -286,6 +286,7 @@ func _process(dt: float) -> void:
 		var L := attive[i]
 		if i < c.size():
 			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
+			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
 			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((3600.0 - c[i][0]) / 900.0, 0, 1)
 		else: L.visible = false
 

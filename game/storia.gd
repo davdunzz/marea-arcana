@@ -132,7 +132,9 @@ func _process(dt: float) -> void:
 	# se ti fermi troppo a lungo, il diario ti ricorda dove andare
 	_amb -= dt
 	if _amb <= 0.0 and not G.pg.fermo:
-		_amb = randf_range(75, 120); var l: Array = Testi.SPRONI; G.ui.diario(l[randi() % l.size()] if attuale() != "libero" else Testi.LIBERO[randi() % Testi.LIBERO.size()])
+		_amb = randf_range(75, 120); var l := _sproni(); if not l.is_empty() and G.suono.combatti <= 0.0: G.ui.diario(l[randi() % l.size()])
+
+func _sproni() -> Array: return Testi.LIBERO if attuale() == "libero" else Testi.SPRONI
 
 # ---------- mattoni riutilizzabili
 func persona(id: String, nome: String, modello: String, p: Vector3, gradi: float, opz := {}) -> Node3D:

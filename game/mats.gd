@@ -49,6 +49,7 @@ static func prendi(nome: String, base: Material = null) -> Material:
 	return m
 
 static func _crea(nome: String, col: Color, base: Material) -> Material:
+	if nome == "none": return piatto(Color(0.40, 0.25, 0.15), "legno", 0.75)       # superfici senza materiale nei modelli originali: sono assi
 	if nome.begins_with("MI_Peasant") or nome.begins_with("MI_Ranger"):
 		var b := "Peasant" if nome.begins_with("MI_P") else "Ranger"; var m := _std(b + "_d", b + "_n", b + "_r"); m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		if nome.contains("#"): m.albedo_color = Color.html(nome.get_slice("#", 1)) * 1.12
@@ -57,7 +58,9 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"pelle":
 			var m := StandardMaterial3D.new(); m.albedo_color = Color(col.r * 0.90, col.g * 0.86, col.b * 0.84); m.roughness = 0.62; m.rim_enabled = true; m.rim = 0.18; m.rim_tint = 0.7; m.metallic_specular = 0.3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(0.16, 0.05, 0.03); return m
 		"tinta": var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.75; m.rim_enabled = true; m.rim = 0.2; m.rim_tint = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
-		"veste": var m := _std("Plaster_d", "Plaster_n", "", 0.92); m.albedo_color = Color(col.r * 1.12, col.g * 1.12, col.b * 1.12); m.uv1_scale = Vector3(1.2, 1.2, 1); m.normal_scale = 0.5; m.rim_enabled = true; m.rim = 0.4; m.rim_tint = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"veste":
+			if col.v < 0.22: col = col.lerp(Color(0.34, 0.37, 0.52), 0.72)      # le toghe nere restano scure, ma si devono leggere le pieghe
+			var m := _std("Plaster_d", "Plaster_n", "", 0.92); m.albedo_color = Color(col.r * 1.12, col.g * 1.12, col.b * 1.12); m.uv1_scale = Vector3(1.2, 1.2, 1); m.normal_scale = 0.5; m.rim_enabled = true; m.rim = 0.4; m.rim_tint = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"bordo": var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = 0.38; m.metallic = 0.65; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"ombra": var m := ShaderMaterial.new(); m.shader = sh("ombra"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"occhi": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(2.2, 1.6, 4.0); return m

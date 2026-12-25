@@ -1,6 +1,6 @@
 # Crediti e licenze
 
-Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba, shader e codice sono originali.
+Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba e interni della scuola, shader e codice sono originali.
 
 | Materiale | Autore | Licenza |
 |---|---|---|

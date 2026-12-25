@@ -171,7 +171,7 @@ _ob={}
 def ogg(st,nome,x,y,z,ry=0,s=1.,col=False,mats=None,rx=0,rz=0):
     M=T(x,y,z,ry,s,rx,rz);mp={}
     for q in load(OGG+nome+'.glb'):
-        k=(mats or {}).get(q[1],q[1]);c=list(q[6]);b=k;i=0
+        k=(mats or {}).get(q[1],q[1]);c=list(q[6]) if q[1]!='none' else [.28,.16,.09,1];b=k;i=0
         if 'wood' in k.lower() and max(c[:3])>.30:f=.27/max(c[:3]);c=[c[0]*f,c[1]*f*.86,c[2]*f*.74,1]
         while k in st.m.colors and np.abs(A(st.m.colors[k][:3])-A(c[:3])).max()>.02 and b not in COL and k!=(mats or {}).get(q[1]):i+=1;k=f'{b}~{i}'
         mp[q[1]]=k;st.m.colors.setdefault(k,c)
@@ -281,9 +281,9 @@ def scale():
     ni=lambda t:B(t,.35,1.7,3.3,prof=.75,fondo='pietraC',cor=.10);fi=lambda t,y,w,h:B(t,y,w,h,prof=.6,vetro='vetrata')
     # N(z=-12) da -x a +x ; E(x=12) da -z a +z ; S(z=12) ; O(x=-12)
     lati={'N':((-H,-H),(H,-H)),'E':((H,-H),(H,H)),'S':((-H,H),(H,H)),'O':((-H,-H),(-H,H))}
-    b0={'N':[ni(5),B(12,0,prof=2.4,**por,fondo='buio'),ni(19)],'S':[ni(5),B(12,0,prof=2.4,**por,fondo='buio'),ni(19)],'E':[ni(5),B(12,0,prof=2.0,**por),ni(19)],'O':[ni(5),B(12,0,prof=.8,**por),ni(19)]}
-    b1={'N':[fi(5,9.6,1.7,3.4),fi(19,9.6,1.7,3.4)],'S':[fi(5,9.6,1.7,3.4),B(12,7,prof=2.5,**por),fi(19,9.6,1.7,3.4)],'E':[fi(5,9.4,1.7,3.6),fi(12,9.2,2.2,4.2),fi(19,9.4,1.7,3.6)],'O':[B(12,7,prof=2.5,**por)]}
-    b2={'N':[fi(4.5,16.2,1.9,5.0),B(12,14,prof=2.4,**por,fondo='buio'),fi(19.5,16.2,1.9,5.0)],'S':[fi(5,16.0,2.2,5.6),fi(12,15.6,3.4,7.2),fi(19,16.0,2.2,5.6)],'E':[fi(4.5,16.2,1.9,5.0),B(12,14,prof=2.0,**por),fi(19.5,16.2,1.9,5.0)],'O':[B(5.2,19.9,1.9,3.2,prof=2.3,fondo='buio',cor=.13),fi(18.6,17.6,1.7,4.6)]}
+    b0={'N':[ni(5),B(12,0,prof=2.4,**por,fondo='buio'),ni(19)],'S':[ni(5),B(12,0,prof=2.4,**por,fondo='buio'),ni(19)],'E':[ni(5),B(12,0,prof=1.0,**por),ni(19)],'O':[ni(5),B(12,0,prof=.8,**por),ni(19)]}
+    b1={'N':[fi(5,9.6,1.7,3.4),fi(19,9.6,1.7,3.4)],'S':[fi(5,9.6,1.7,3.4),B(12,7,prof=1.25,**por),fi(19,9.6,1.7,3.4)],'E':[fi(5,9.4,1.7,3.6),fi(12,9.2,2.2,4.2),fi(19,9.4,1.7,3.6)],'O':[B(12,7,prof=1.25,**por)]}
+    b2={'N':[fi(4.5,16.2,1.9,5.0),B(12,14,prof=2.4,**por,fondo='buio'),fi(19.5,16.2,1.9,5.0)],'S':[fi(5,16.0,2.2,5.6),fi(12,15.6,3.4,7.2),fi(19,16.0,2.2,5.6)],'E':[fi(4.5,16.2,1.9,5.0),B(12,14,prof=1.0,**por),fi(19.5,16.2,1.9,5.0)],'O':[B(5.2,19.9,1.9,3.2,prof=2.3,fondo='buio',cor=.13),fi(18.6,17.6,1.7,4.6)]}
     for k,(a,b) in lati.items():parete(s,a,b,0,7,buchi=b0[k]);parete(s,a,b,7,14,buchi=b1[k]);parete(s,a,b,14,AH,buchi=b2[k])
     for y in(6.45,13.45,AH-.4):
         for k,(a,b) in lati.items():barra(s,'pietraC',[a[0]*.985,y,a[1]*.985],[b[0]*.985,y,b[1]*.985],.42,.40,.5)
@@ -355,7 +355,7 @@ def giro():
 @stanza
 def biblioteca():
     s=St('biblioteca',(-33,7,0),.95);X0,X1,Z,Y=-52.,-14.5,9.,7.;GA=12.4;n=6;L=(X1-X0)/n;zb=6.4
-    parete(s,(X1,-Z),(X1,Z),Y,16,buchi=[B(9,Y,2.6,4.2,prof=.02)]);parete(s,(X0,-Z),(X0,Z),Y,16,buchi=[B(3.4,8.6,1.7,3.2,prof=.6,vetro='piombo'),B(14.6,8.6,1.7,3.2,prof=.6,vetro='piombo')])
+    parete(s,(X1,-Z),(X1,Z),Y,16,buchi=[B(9,Y,2.6,4.2,prof=1.25)]);parete(s,(X0,-Z),(X0,Z),Y,16,buchi=[B(3.4,8.6,1.7,3.2,prof=.6,vetro='piombo'),B(14.6,8.6,1.7,3.2,prof=.6,vetro='piombo')])
     for z in(-Z,Z):parete(s,(X0,z),(X1,z),Y,16)
     botte(s,X0,X1,-Z,Z,16,4.6,mat='voltaBlu',passo=L,lun=(1,1));s.m.colors['voltaBlu']=[.05,.09,.20,1]
     # rosone
@@ -483,7 +483,7 @@ def pozioni():
 def duelli():
     s=St('duelli',(32,0,0),1.0);X0,X1,Z,Y=14.,50.,8.,0.;H=7.6;n=6;L=(X1-X0)/n
     fi=[B(i*L+L/2,3.7,1.6,3.3,prof=.6,vetro='piombo') for i in range(n)]
-    parete(s,(X0,-Z),(X0,Z),Y,H,buchi=[B(8,Y,2.6,4.2,prof=.02)]);parete(s,(X1,-Z),(X1,Z),Y,H)
+    parete(s,(X0,-Z),(X0,Z),Y,H,buchi=[B(8,Y,2.6,4.2,prof=1.0)]);parete(s,(X1,-Z),(X1,Z),Y,H)
     for z in(-Z,Z):parete(s,(X0,z),(X1,z),Y,H,buchi=fi)
     # tetto a capriate
     for sg in(-1,1):faccia(s,'legnoS',[[X0,H,sg*Z],[X1,H,sg*Z],[X1,H+4.2,0],[X0,H+4.2,0]],(0,-2,-sg),.4)
@@ -528,7 +528,7 @@ def _arma():
 def comune():
     """sala comune della Casa e dormitorio sul soppalco"""
     s=St('comune',(0,7,24),.8);X,Z0,Z1,Y=9.5,14.5,33.5,7.;H=13.4;SP=10.5;zs=27.4
-    parete(s,(-X,Z0),(X,Z0),Y,H,buchi=[B(X,Y,2.6,4.2,prof=.02)]);parete(s,(-X,Z1),(X,Z1),Y,H,buchi=[B(3.2,11.6,1.5,1.7,.8,prof=.5,vetro='piombo',mont=1),B(9.5,11.6,1.5,1.7,.8,prof=.5,vetro='piombo'),B(15.8,11.6,1.5,1.7,.8,prof=.5,vetro='piombo')])
+    parete(s,(-X,Z0),(X,Z0),Y,H,buchi=[B(X,Y,2.6,4.2,prof=1.25)]);parete(s,(-X,Z1),(X,Z1),Y,H,buchi=[B(3.2,11.6,1.5,1.7,.8,prof=.5,vetro='piombo',mont=1),B(9.5,11.6,1.5,1.7,.8,prof=.5,vetro='piombo'),B(15.8,11.6,1.5,1.7,.8,prof=.5,vetro='piombo')])
     parete(s,(X,Z0),(X,Z1),Y,H,buchi=[B(3.0,8.3,2.0,3.9,prof=.7,vetro='piombo',mont=2)]);parete(s,(-X,Z0),(-X,Z1),Y,H,buchi=[])
     # boiserie
     def bois(a,b,h=2.5,salta=()):
@@ -557,7 +557,7 @@ def comune():
         faccia(s,'casaS',[[x-.7,SP+2.34,z-1.15],[x+.7,SP+2.34,z-1.15],[x+.7,SP+2.34,z+1.15],[x-.7,SP+2.34,z+1.15]],(0,-1,0),.8);faccia(s,'casaS',[[x-.7,SP+2.36,z-1.15],[x+.7,SP+2.36,z-1.15],[x+.7,SP+2.36,z+1.15],[x-.7,SP+2.36,z+1.15]],(0,1,0),.8)
         for a in(-1,1):
             for z0 in(z+.72,z-1.1):
-                for q in range(4):o=.03*(-1)**q;faccia(s,'casaC',[[x+a*.68+o,SP+.25,z0+q*.10],[x+a*.68-o,SP+.25,z0+(q+1)*.10],[x+a*.68-o,SP+2.28,z0+(q+1)*.10],[x+a*.68+o,SP+2.28,z0+q*.10]],(a,0,o*8),.8);faccia(s,'casaC',[[x+a*.68+o,SP+.25,z0+q*.10],[x+a*.68-o,SP+.25,z0+(q+1)*.10],[x+a*.68-o,SP+2.28,z0+(q+1)*.10],[x+a*.68+o,SP+2.28,z0+q*.10]],(-a,0,-o*8),.8)
+                for q in range(4):o=.03*(-1)**q;faccia(s,'casaC',[[x+a*.68+o,SP+.25,z0+q*.10],[x+a*.68-o,SP+.25,z0+(q+1)*.10],[x+a*.68-o,SP+2.28,z0+(q+1)*.10],[x+a*.68+o,SP+2.28,z0+q*.10]],(a,0,o*8),.8)
         ogg(s,'forziere',x,SP,z-1.62,180,1.05,True)
         s.m.box('legnoS',.5,.55,.42,T(x+1.05,SP,z+.95),.7,col=True);candela(s,x+1.05,SP+.55,z+.95,.16,.03);s.luce(x+1.05,SP+1.0,z+.80,1.3,CALDO,.05,.5 if i%2==0 else 0);s.posto('letto%d'%i,x,SP+.6,z,180)
     for i,x in enumerate((-7.9,-4.4,-.9,2.6)):letto(x,32.2,i)
@@ -577,6 +577,17 @@ def comune():
     for px in(-7.6,-4.0,-.4,3.2):scaffale(s,px,Y,Z1-.42,180,3.3,2.85)
     tavolo(s,4.6,Y,17.4,0,1.2,1.2,.76);ogg(s,'sgabello',3.5,Y,17.4,0,1);ogg(s,'sgabello',5.7,Y,17.4,0,1);ogg(s,'libro_ap',4.5,Y+.77,17.3,30,1.1);candela(s,4.9,Y+.76,17.7,.18,.03);s.luce(4.9,Y+1.25,17.6,1.2);s.posto('gioco',5.7,Y,17.4,-90)
     for k,(px,pz,r) in enumerate(((-6.4,14.6,0),(6.4,14.6,0))):gonfalone(s,px,12.6,pz,r,3+k,3.0) if False else None
+    tappeto(s,4.6,Y,17.4,0,4.0,4.0,'tappetoC')
+    tavolo(s,1.6,Y,23.6,0,1.3,3.8);s.posto('compiti0',.55,Y,23.0,90);s.posto('compiti1',2.65,Y,24.3,-90)
+    for sg in(-1,1):ogg(s,'panca',1.6+sg*1.15,Y,23.6,90,1.15,True)
+    candela(s,1.6,Y+.80,23.6,.24,.035);candela(s,1.75,Y+.80,23.75,.15,.03);s.luce(1.6,Y+1.35,23.6,2.2,CALDO,.05,.9);libroap(s,1.25,Y+.81,22.8,80,1.15);libroap(s,2.0,Y+.81,24.5,-95,1.1);pila(s,1.75,Y+.80,22.3,5);pila(s,1.35,Y+.80,25.0,3);ogg(s,'pergamena',1.5,Y+.80,24.2,30,1.1)
+    # bacheca degli avvisi, accanto alla porta
+    bx,by,bz=-4.9,Y+1.05,Z0+.13;cassa(s,'legnoS',bx-1.25,bx+1.25,by,by+1.5,bz,bz+.05,'XYZxy',.7);[barra(s,'legnoC',[bx-1.3,by+q*1.5,bz+.05],[bx+1.3,by+q*1.5,bz+.05],.10,.11) for q in(0,1)];[cassa(s,'legnoC',bx+q*1.27-.06,bx+q*1.27+.06,by-.05,by+1.58,bz,bz+.10,'XYZxy',.7) for q in(-1,1)]
+    for q,(u,v,w,h,g) in enumerate(((-.95,.85,.34,.46,-4),(-.50,.80,.42,.56,3),(.05,.92,.36,.40,-2),(.52,.74,.40,.60,5),(.98,.88,.30,.42,-6),(-.85,.22,.44,.38,4),(-.22,.18,.40,.48,-3),(.40,.16,.34,.42,2),(.90,.20,.40,.50,-5))):
+        c_,s_=math.cos(math.radians(g)),math.sin(math.radians(g));pp=[[bx+u+x_*c_-y_*s_,by+v+x_*s_+y_*c_,bz+.062+q*.0012] for x_,y_ in((-w/2,0),(w/2,0),(w/2,h),(-w/2,h))];faccia(s,['carta','cera','carta'][q%3],pp,(0,0,1),1.);s.m.lathe('oroP',[(0,.0),(.018,.01),(0,.03)],6,T(bx+u,by+v+h*.93,bz+.065,rx=90))
+    s.posto('bacheca',bx,Y,Z0+1.3,180);candela(s,bx+1.45,Y+2.62,Z0+.16,.18)
+    # bauli di chi e' appena arrivato, sotto la finestra
+    ogg(s,'forziere',8.5,Y,15.6,-90,1.25,True);ogg(s,'cassa',8.6,Y,17.1,12,.9,True);ogg(s,'forziere',8.55,Y+.72,17.05,-80,.9);ogg(s,'barile',-8.7,Y,15.4,0,.9,True);ogg(s,'scopa',-8.05,Y+1.60,14.90,8,1.1,rx=78);ogg(s,'scopa',-7.6,Y+1.61,14.87,-6,1.1,rx=80)
     s.posto('gonf0',-6.2,12.4,14.62,0);s.posto('gonf1',6.2,12.4,14.62,0);s.posto('gonf2',-9.42,12.4,29.6,90)
     corona(s,-3.2,10.9,zc,1.5,12,H-.3,e=30,rt=1.8);corona(s,4.8,10.9,18.6,1.1,8,H-.3,e=18,rt=1.4)
     for px in(-7,0,5):lanterna(s,px,SP-1.0,30.4,SP-.3,3.0,rt=.9 if px==0 else 0,s=1.4)
@@ -591,7 +602,7 @@ def studio():
     P=[(X0,-Z+c),(X0+c,-Z),(X1-c,-Z),(X1,-Z+c),(X1,Z-c),(X1-c,Z),(X0+c,Z),(X0,Z-c)]
     for i in range(8):
         a,b=P[i],P[(i+1)%8];L=math.dist(a,b);bu=[]
-        if i==7:bu=[B(L/2,Y,2.6,4.2,prof=.02)]
+        if i==7:bu=[B(L/2,Y,2.6,4.2,prof=1.0)]
         if i==3:bu=[B(L/2,15.0,3.6,4.0,.8,prof=.9,vetro='vetrata',mont=2)]
         if i in(0,2,4,6):bu=[B(L/2,15.6,1.3,2.7,prof=.5,vetro='piombo')]
         parete(s,a,b,Y,H,buchi=bu);m=A([(a[0]+b[0])/2-20,(a[1]+b[1])/2]);barra(s,'pietraC',[a[0]*.99+.2,H-.3,a[1]*.985],[b[0]*.99+.2,H-.3,b[1]*.985],.34,.34,.5)
@@ -747,6 +758,7 @@ def cuoci(st,bl,spp,attorno=None):
             for c in range(3):s[:,c]=np.bincount(ea,h[eb,c],ng)+np.bincount(eb,h[ea,c],ng)
             h=np.where(w[:,None]>0,h*.5+s/np.maximum(w,1)[:,None]*.5,h)
         out.append(h[g])
+    mx=out[0].max(1,keepdims=True);out[0]=out[0]*np.where(mx>.9,(.9+1.1*(1-np.exp(-(mx-.9)/1.1)))/np.maximum(mx,1e-6),1.)      # vicino alle fiamme non deve bruciarsi tutto
     L=np.concatenate([out[0],out[1].mean(1,keepdims=True)],1);print(st.n,'luce in',round(time.time()-t0),'s; vertici',len(L),'media',out[0].mean().round(3),'p95',np.percentile(out[0],95).round(2),'finestre',out[1].mean().round(3),flush=True)
     return {k:L[a:a+n] for k,(a,n) in off.items()}
 def scrivi(st,bl,luce):

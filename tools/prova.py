@@ -12,12 +12,14 @@ if sys.argv[1] == 'caso':
     # menu, tasti e salvataggi come un giocatore vero, poi migliaia di prove con azioni a caso
     seme = os.environ.get('GITHUB_RUN_NUMBER', '1'); ok = True
     def una(q):
-        r = subprocess.run([G, '--headless', '--path', str(R), '--fixed-fps', '60', '--audio-driver', 'Dummy', q[0], '--', *q[1:]], capture_output=True, text=True, timeout=1500); o = r.stdout + r.stderr; return r.returncode == 0 and 'SCRIPT ERROR' not in o, '\n'.join(l for l in o.split('\n') if re.match('ok |PROB|FUZZ|CICLO|SCRIPT ERROR', l))
+        r = subprocess.run([G, '--headless', '--path', str(R), '--fixed-fps', '60', '--audio-driver', 'Dummy', q[0], '--', *q[1:]], capture_output=True, text=True, timeout=1500); o = r.stdout + r.stderr; return r.returncode == 0 and 'SCRIPT ERROR' not in o, '\n'.join(l for l in o.split('\n') if re.match('ok |PROB|FUZZ|CICLO|FINE|tratti|uscita|SCRIPT ERROR', l))
     b, t = una(['res://test/ciclo.tscn']); print(t, flush=True); ok = b
     with cf.ThreadPoolExecutor(3) as ex:
-        for b, t in ex.map(una, [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3))]): print(t, flush=True); ok = ok and b
+        for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10))]): print(t, flush=True); ok = ok and b
     sys.exit(0 if ok else 1)
-giri = [('risveglio', 'approdo'), ('varco', 'elio'), ('elio', 'ortica'), ('ortica', 'cancello'), ('cancello', 'libero')]; ok = True
+giri = [('risveglio', 'approdo'), ('varco', 'elio'), ('elio', 'ortica'), ('ortica', 'cancello'), ('cancello', 'risveglio2'),
+        ('risveglio2', 'volo'), ('volo', 'tracce'), ('tracce', 'eudora2'), ('eudora2', 'libero')]      # Libro Secondo: scuola, mistero, cripta
+ok = True
 with cf.ThreadPoolExecutor(int(os.environ.get('INSIEME', '3'))) as ex:
     for b, t in ex.map(lambda q: gioca(*q), giri): print(t, flush=True); ok = ok and b
 sys.exit(0 if ok else 1)

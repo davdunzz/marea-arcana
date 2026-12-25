@@ -41,7 +41,12 @@ var _ultima: Array = []
 var _fase := ""
 
 func _elenco() -> void:
-	super(); var l: Array = tappe.pop_back(); tappe.append_array(NUOVE); tappe.append(l)
+	super(); var l: Array = tappe.pop_back().duplicate(); l[2] = "Astralba e Brumaria sono tue: lezioni, duelli, figurine, stelle cadute"; tappe.append_array(NUOVE); tappe.append(l)
+
+func _sproni() -> Array:
+	if libro() == 1: return super()
+	if attuale() in ["aurelio", "ritorno2", "festa"] or G.lezioni.corso != "": return []
+	return Testi2.LIBERO + Testi.LIBERO if attuale() == "libero" else Testi2.SPRONI
 
 func libro() -> int: return 2 if i > indice("finale") else 1
 func scuola_aperta() -> bool: return libro() == 2

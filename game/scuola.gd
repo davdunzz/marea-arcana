@@ -9,19 +9,20 @@ const Testi = preload("res://game/testi.gd")
 const Testi2 = preload("res://game/testi2.gd")
 const STRATO := 1 << 10            # le superfici con la luce cotta: le luci "di scena" non le toccano
 const ALTO := 700.0
+const LUCE := 0.76                 # quanto pesa la luce cotta
 const STANZE := {
-	"scale": {"t": "Salone delle Scale", "s": "Centoquarantadue, e una che non conta", "a": Vector3(-13.3, -1.5, -14.6), "b": Vector3(13.2, 29, 14.6), "y": 0.0, "v": ["biblioteca", "pozioni", "duelli", "comune", "studio"], "amb": Color(0.95, 0.78, 0.60), "e": 0.34},
-	"biblioteca": {"t": "Biblioteca", "s": "Si prega di non svegliare i libri", "a": Vector3(-52.6, 6.0, -9.8), "b": Vector3(-13.3, 21.5, 9.8), "y": 7.0, "v": ["scale"], "amb": Color(0.95, 0.76, 0.55), "e": 0.32},
-	"pozioni": {"t": "Aula di Pozioni", "s": "Lavarsi le mani. Contarle", "a": Vector3(-38.8, -5.0, -10.2), "b": Vector3(-12.6, 4.4, 10.2), "y": -4.0, "v": ["scale"], "amb": Color(0.62, 0.90, 0.60), "e": 0.30},
-	"duelli": {"t": "Sala dei Duelli", "s": "Prima l'inchino, poi il resto", "a": Vector3(13.2, -1.0, -8.8), "b": Vector3(50.8, 12.6, 8.8), "y": 0.0, "v": ["scale"], "amb": Color(0.95, 0.80, 0.62), "e": 0.34},
-	"comune": {"t": "Sala Comune", "s": "", "a": Vector3(-10.4, 6.0, 13.2), "b": Vector3(10.4, 14.4, 34.2), "y": 7.0, "v": ["scale"], "amb": Color(1.0, 0.76, 0.52), "e": 0.32},
-	"studio": {"t": "Studio della Preside", "s": "Bussare. Anche se è aperto", "a": Vector3(13.2, 13.0, -7.0), "b": Vector3(27.2, 22.5, 7.0), "y": 14.0, "v": ["scale"], "amb": Color(0.95, 0.80, 0.62), "e": 0.32},
-	"cripta": {"t": "Sotto la scala", "s": "Dove non porta nessuno", "a": Vector3(-10.5, -92, -164), "b": Vector3(10.5, -38, -18), "y": -60.0, "v": [], "amb": Color(0.50, 0.60, 0.95), "e": 0.12},
-	"muto": {"t": "Il Mare Muto", "s": "", "a": Vector3(-80, -260, -80), "b": Vector3(80, -140, 80), "y": -200.0, "v": [], "amb": Color(0.35, 0.45, 0.95), "e": 0.30}}
+	"scale": {"t": "Salone delle Scale", "s": "Centoquarantadue, e una che non conta", "a": Vector3(-13.3, -1.5, -14.6), "b": Vector3(13.2, 29, 14.6), "y": 0.0, "v": ["biblioteca", "pozioni", "duelli", "comune", "studio"], "amb": Color(0.95, 0.80, 0.66), "e": 0.48},
+	"biblioteca": {"t": "Biblioteca", "s": "Si prega di non svegliare i libri", "a": Vector3(-52.6, 6.0, -9.8), "b": Vector3(-13.3, 21.5, 9.8), "y": 7.0, "v": ["scale"], "amb": Color(0.95, 0.79, 0.62), "e": 0.46},
+	"pozioni": {"t": "Aula di Pozioni", "s": "Lavarsi le mani. Contarle", "a": Vector3(-38.8, -5.0, -10.2), "b": Vector3(-12.6, 4.4, 10.2), "y": -4.0, "v": ["scale"], "amb": Color(0.72, 0.86, 0.66), "e": 0.34, "k": 0.70, "luce": Color(0.92, 1.0, 0.80), "le": 0.7},
+	"duelli": {"t": "Sala dei Duelli", "s": "Prima l'inchino, poi il resto", "a": Vector3(13.2, -1.0, -8.8), "b": Vector3(50.8, 12.6, 8.8), "y": 0.0, "v": ["scale"], "amb": Color(0.95, 0.82, 0.68), "e": 0.48},
+	"comune": {"t": "Sala Comune", "s": "", "a": Vector3(-10.4, 6.0, 13.2), "b": Vector3(10.4, 14.4, 34.2), "y": 7.0, "v": ["scale"], "amb": Color(1.0, 0.80, 0.60), "e": 0.48},
+	"studio": {"t": "Studio della Preside", "s": "Bussare. Anche se è aperto", "a": Vector3(13.2, 13.0, -7.0), "b": Vector3(27.2, 22.5, 7.0), "y": 14.0, "v": ["scale"], "amb": Color(0.95, 0.82, 0.68), "e": 0.46},
+	"cripta": {"t": "Sotto la scala", "s": "Dove non porta nessuno", "a": Vector3(-10.5, -92, -164), "b": Vector3(10.5, -38, -18), "y": -60.0, "v": [], "amb": Color(0.50, 0.60, 0.95), "e": 0.12, "luce": Color(0.55, 0.66, 1.0), "le": 0.22},
+	"muto": {"t": "Il Mare Muto", "s": "", "a": Vector3(-80, -260, -80), "b": Vector3(80, -140, 80), "y": -200.0, "v": [], "amb": Color(0.35, 0.45, 0.95), "e": 0.30, "luce": Color(0.62, 0.70, 1.0), "le": 0.55}}
 # porte interne: fra quali stanze, dove, verso
 const PORTE := {
 	"biblioteca": {"st": ["scale", "biblioteca"], "p": Vector3(-13.25, 7, 0), "y": 90.0, "t": "Biblioteca"},
-	"pozioni": {"st": ["scale", "pozioni"], "p": Vector3(-12.45, 0, 0), "y": 90.0, "t": "Sotterranei · Pozioni"},
+	"pozioni": {"st": ["scale", "pozioni"], "p": Vector3(-12.72, 0, 0), "y": 90.0, "t": "Sotterranei · Pozioni"},
 	"duelli": {"st": ["scale", "duelli"], "p": Vector3(13.0, 0, 0), "y": 90.0, "t": "Sala dei Duelli"},
 	"comune": {"st": ["scale", "comune"], "p": Vector3(0, 7, 13.25), "y": 0.0, "t": "Sala Comune"},
 	"studio": {"st": ["scale", "studio"], "p": Vector3(13.0, 14, 0), "y": 90.0, "t": "Studio della Preside"}}
@@ -128,23 +129,51 @@ func monta(nome: String) -> void:
 	if nome == "muto": _mare_muto(n)
 	else:
 		var p := "res://assets/models/scuola/%s.glb" % nome; var ps: PackedScene = ResourceLoader.load_threaded_get(p) if _chieste.has(nome) else load(p); var s: Node3D = ps.instantiate(); Mats.applica_interno(s); n.add_child(s)
-		for m in s.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for m in s.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nome == "cripta" and int(G.opz.get("qualita", 2)) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # la luce cotta ha gia' le sue ombre: qui servono solo a Lux nella cripta
 		n.set_meta("mesh", s.find_children("*", "MeshInstance3D", true, false))
 	var o := global_basis
-	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6], q[7], true, q[8] > 0, true])
+	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
 	for q in dati.get(nome, {}).get("fuochi", []): Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome != "muto" and nome != "cripta":
 		var s := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; s.size = b - a; s.position = (a + b) * 0.5; s.origin_offset = Vector3(0, a.y + 3.2 - s.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); s.interior = true; s.box_projection = true; s.enable_shadows = false; s.update_mode = ReflectionProbe.UPDATE_ONCE; s.cull_mask = STRATO; s.max_distance = 60; s.intensity = 0.75; s.ambient_mode = ReflectionProbe.AMBIENT_COLOR; s.ambient_color = d.amb; s.ambient_color_energy = d.e; n.add_child(s)
 	if nome == "scale": _monta_scale(n)
 	elif nome == "biblioteca": griglia = _anta_griglia(n)
 	elif nome == "comune": tingi_casa()
-	for id in PORTE: if PORTE[id].st[0] == nome: _porta(id, n)
+	for id in PORTE: if PORTE[id].st[0] == nome: _porta(id)
+	_aria(nome, n)
 	_luci_stanza(nome, true)
+
+func _aria(nome: String, n: Node3D) -> void:
+	## pulviscolo nella luce, uccelli di carta, libri che hanno voglia di prendere aria
+	var pol := func(c: Vector3, b: Vector3, k: int, col: Color): Fx.emetti(n, {"n": k, "vita": 9.0, "prima": 9.0, "m": Fx.mat(3, 1.4), "dim": 0.022, "vel": 0.02, "vel2": 0.10, "box": b, "pos": c, "col": [Color(col, 0.0), Color(col, 0.55), Color(col, 0.0)], "scala": [0.6, 1.0, 0.6], "turb": 0.35, "aabb": b.length() + 1.0, "vis": 60.0})
+	match nome:
+		"scale": pol.call(Vector3(0, 11, 0), Vector3(9, 9, 9), 90, Color(1.0, 0.86, 0.62)); _stormo(n, Vector3(0, 18.6, 0), Vector2(1, 1), 11, false)
+		"biblioteca": pol.call(Vector3(-32, 11, 0), Vector3(17, 4, 6), 90, Color(1.0, 0.86, 0.62)); _stormo(n, Vector3(-32, 17.3, 0), Vector2(3.4, 0.62), 9, true)
+		"duelli": pol.call(Vector3(32, 4, 0), Vector3(16, 3.5, 6), 60, Color(1.0, 0.90, 0.72))
+		"comune": pol.call(Vector3(0, 10, 22), Vector3(8, 2.5, 6), 40, Color(1.0, 0.78, 0.50))
+		"pozioni": pol.call(Vector3(-29, -1.8, 0), Vector3(8, 1.6, 8), 60, Color(0.55, 1.0, 0.62))
+		"studio": pol.call(Vector3(20, 17, 0), Vector3(4, 2, 4), 30, Color(0.8, 0.86, 1.0))
+		"cripta": pol.call(Vector3(0, -57, -38), Vector3(3, 2, 18), 50, Color(0.55, 0.65, 1.0))
+
+func _stormo(n: Node3D, c: Vector3, giro_: Vector2, k: int, libro: bool) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if libro:
+		for x in [-1.0, 1.0]:
+			var q := [Vector3(0, 0, -0.15), Vector3(0.20 * x, 0, -0.15), Vector3(0.20 * x, 0, 0.15), Vector3(0, 0, 0.15)]; var o := [0, 1, 2, 0, 2, 3] if x > 0 else [0, 2, 1, 0, 3, 2]
+			for i in o: st.set_uv(Vector2(absf(q[i].x) * 5.0, q[i].z * 3.3 + 0.5)); st.add_vertex(q[i])
+	else:
+		for t in [[Vector3(0, 0, 0.09), Vector3(0.34, 0, -0.05), Vector3(0, 0, -0.11)], [Vector3(0, 0, 0.09), Vector3(-0.34, 0, -0.05), Vector3(0, 0, -0.11)], [Vector3(0, 0, 0.09), Vector3(0.0, 0.07, 0.24), Vector3(0, -0.03, -0.02)], [Vector3(0, 0, -0.08), Vector3(0, 0.10, -0.24), Vector3(0, -0.03, -0.02)]]: for v in t: st.set_uv(Vector2.ZERO); st.add_vertex(v)
+	var m := ShaderMaterial.new(); m.shader = Mats.sh("vola"); m.set_shader_parameter("giro", giro_); m.set_shader_parameter("libro", 1.0 if libro else 0.0); var me := st.commit(); me.surface_set_material(0, m)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = me; mm.instance_count = k; var rg := RandomNumberGenerator.new(); rg.seed = 11 + k
+	for i in k:
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(0, rg.randf_range(-1.4, 1.8) if not libro else rg.randf_range(-0.5, 0.7), 0))); mm.set_instance_custom_data(i, Color(float(i) / k, rg.randf_range(3.2, 7.4) if not libro else rg.randf_range(2.6, 3.9), rg.randf_range(0.3, 1.1) if not libro else 0.35, rg.randf_range(0.22, 0.42) * (1.0 if i % 3 else -1.0) * (1.0 if not libro else 0.7)))
+		mm.set_instance_color(i, [Color(0.95, 0.92, 0.84), Color(0.93, 0.82, 0.62), Color(0.75, 0.86, 0.95)][i % 3] if not libro else [Color(0.36, 0.07, 0.05), Color(0.06, 0.12, 0.28), Color(0.07, 0.20, 0.09), Color(0.42, 0.28, 0.09)][i % 4])
+	var x := MultiMeshInstance3D.new(); x.multimesh = mm; x.position = c; x.custom_aabb = AABB(Vector3(-16, -4, -9), Vector3(32, 8, 18)); x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(x)
 
 func _luci_stanza(nome: String, _subito := false) -> void:
 	var n: Node3D = stanze.get(nome)
 	if n == null or not n.has_meta("mesh"): return
-	var k := 1.0 - _buio * 0.92; var f := 0.80 * k
+	var k := 1.0 - _buio * 0.92; var f: float = LUCE * float(STANZE[nome].get("k", 1.0)) * k
 	for m in n.get_meta("mesh"): (m as MeshInstance3D).set_instance_shader_parameter("luci", Vector4(f, f, f, 0.9))
 
 func tingi_casa() -> void:
@@ -159,8 +188,8 @@ func tingi_casa() -> void:
 	for z in 3:
 		var p: Array = dati.comune.posti["gonf%d" % z]; var g := _gonfalone(k, 1.15); stanze.comune.add_child(g); g.set_meta("gonf", true); g.position = Vector3(p[0], p[1], p[2]); g.rotation_degrees.y = p[3]
 
-func _porta(id: String, padre: Node3D) -> void:
-	var d: Dictionary = PORTE[id]; var n := Node3D.new(); padre.add_child(n); n.position = d.p; n.rotation_degrees.y = d.y; var l := Mats.scena("scuola/anta"); var r := Mats.scena("scuola/anta"); n.add_child(l); n.add_child(r); l.position = Vector3(-1.3, 0.02, 0); r.position = Vector3(1.3, 0.02, 0); r.rotation.y = PI
+func _porta(id: String) -> void:
+	var d: Dictionary = PORTE[id]; var n := Node3D.new(); n.name = "porta_" + id; add_child(n); n.position = d.p; n.rotation_degrees.y = d.y; var l := Mats.scena("scuola/anta"); var r := Mats.scena("scuola/anta"); n.add_child(l); n.add_child(r); l.position = Vector3(-1.3, 0.02, 0); r.position = Vector3(1.3, 0.02, 0); r.rotation.y = PI
 	porte[id] = {"n": n, "l": l, "rr": r, "ap": 0.0, "verso": 1.0, "chiusa": false, "blocco": _blocco(n, Vector3(2.6, 4.2, 0.3)), "st": d.st}
 
 func _blocco(n: Node3D, dim: Vector3) -> StaticBody3D:
@@ -368,6 +397,7 @@ func _aggiorna_stanza(subito: bool) -> void:
 		var v: bool = k == dentro
 		if not v: for id in porte: var d: Dictionary = porte[id]; if d.ap > 0.01 and k in d.st and (dentro in d.st): v = true
 		if _vis.get(k) != v or subito: _vis[k] = v; stanze[k].visible = v
+	for id in porte: porte[id].n.visible = dentro in porte[id].st      # le ante si vedono da tutt'e due le stanze
 	for a in abitanti: if is_instance_valid(a): var st := stanza_di(to_local(a.global_position + Vector3.UP * 0.5)); a.visible = _vis.get(st, false); a.stanza = st
 	for q in arredi.duplicate():
 		if not is_instance_valid(q[0]): arredi.erase(q)
@@ -375,7 +405,7 @@ func _aggiorna_stanza(subito: bool) -> void:
 	for k in STANZE[dentro].v: chiedi(k)
 	if absf(_buio - buio) > 0.001 or subito: for k in stanze: _luci_stanza(k)
 	elif buio < 0.5 and stanze[dentro].has_meta("mesh"):
-		var t := Time.get_ticks_msec() * 0.001; var f := 0.80 * (1.0 - _buio * 0.92) * (1.0 + 0.018 * sin(t * 7.0) + 0.014 * sin(t * 11.3))
+		var t := Time.get_ticks_msec() * 0.001; var f: float = LUCE * float(STANZE[dentro].get("k", 1.0)) * (1.0 - _buio * 0.92) * (1.0 + 0.018 * sin(t * 7.0) + 0.014 * sin(t * 11.3))
 		for m in stanze[dentro].get_meta("mesh"): (m as MeshInstance3D).set_instance_shader_parameter("luci", Vector4(f, f, f, 0.9 + G.cielo.lampo * 2.0))
 
 func _nome_stanza(s: String) -> void:
@@ -480,6 +510,7 @@ func agg_clessidre(subito: bool) -> void:
 
 func svuota() -> void:
 	for n in stanze.values(): n.queue_free()
+	for d in porte.values(): if is_instance_valid(d.n): d.n.queue_free()
 	for a in abitanti.duplicate(): if is_instance_valid(a): a.queue_free()
 	for c in get_children(): if c.name != "": c.queue_free()
 	stanze.clear(); porte.clear(); uscite.clear(); luoghi_c.clear(); abitanti.clear(); passanti.clear(); arredi.clear(); cancelli.clear(); clessidre.clear(); _vis.clear(); _chiuse.clear(); giro = null; muro = null; griglia = null; _chieste.clear(); buio = 0.0; _buio = 0.0; _transito = false; _giro_muove = false; _giro_t = 0.0; _giro_a = 0.0; giro_fermo = false
