@@ -8,19 +8,24 @@ def gioca(da, a, *altro, seme=1, t=1500):
     err = sorted(set(re.findall(r'SCRIPT ERROR:.*', o))); ok = r.returncode == 0 and 'problemi=0' in o and not err
     return ok, f'--- {da} -> {a}\n' + '\n'.join(l for l in o.split('\n') if l.startswith('[')) + '\n' + '\n'.join(err)
 if sys.argv[1] == 'script':
-    o = subprocess.run([G, '--headless', '--path', str(R), '--script', 'res://test/controlla.gd'], capture_output=True, text=True); t = o.stdout + o.stderr; print(t[-3000:]); sys.exit(0 if 'script ok' in t else 1)
+    o = subprocess.run([G, '--headless', '--path', str(R), '--script', 'res://test/controlla.gd'], capture_output=True, text=True); t = o.stdout + o.stderr; print(t[-3000:]); bene = 'script ok' in t
+    # l'inglese: ogni frase del gioco ha la sua traduzione, e quelle composte si riconoscono
+    m = subprocess.run([sys.executable, str(R / 'tools/lingua.py'), 'manca'], capture_output=True, text=True); print(m.stdout[-1500:])
+    o = subprocess.run([G, '--headless', '--path', str(R), '--script', 'res://test/lingua.gd'], capture_output=True, text=True); print('\n'.join(l for l in o.stdout.split('\n') if 'LINGUA' in l or 'DIVERSO' in l))
+    sys.exit(0 if bene and m.returncode == 0 and o.returncode == 0 else 1)
 if sys.argv[1] == 'caso':
     # menu, tasti e salvataggi come un giocatore vero, poi migliaia di prove con azioni a caso
     seme = os.environ.get('GITHUB_RUN_NUMBER', '1'); ok = True
     def una(q):
-        r = subprocess.run([G, '--headless', '--path', str(R), '--fixed-fps', '60', '--audio-driver', 'Dummy', q[0], '--', *q[1:]], capture_output=True, text=True, timeout=1500, env=casa()); o = r.stdout + r.stderr; bene = r.returncode == 0 and 'SCRIPT ERROR' not in o; t = '\n'.join(l for l in o.split('\n') if re.match('ok |PROB|FUZZ|CICLO|RIPRESE|LOTTA|INCARICHI|FINE|tratti|uscita|SCRIPT ERROR', l))
+        r = subprocess.run([G, '--headless', '--path', str(R), '--fixed-fps', '60', '--audio-driver', 'Dummy', q[0], '--', *q[1:]], capture_output=True, text=True, timeout=1500, env=casa()); o = r.stdout + r.stderr; bene = r.returncode == 0 and 'SCRIPT ERROR' not in o; t = '\n'.join(l for l in o.split('\n') if re.match('ok |PROB|FUZZ|CICLO|RIPRESE3?|LOTTA|INCARICHI|FINE|tratti|uscita|SCRIPT ERROR', l))
         return bene, t if bene else f'{t}\n--- {q} uscita {r.returncode}\n' + '\n'.join(l for l in o.split('\n') if l.strip() and 'leaked' not in l)[-3500:]
     b, t = una(['res://test/ciclo.tscn']); print(t, flush=True); ok = b
     with cf.ThreadPoolExecutor(3) as ex:
-        for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25'], ['res://test/riprese.tscn'], ['res://test/lotta.tscn'], ['res://test/incarichi.tscn']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10))]): print(t, flush=True); ok = ok and b
+        for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25'], ['res://test/riprese.tscn'], ['res://test/riprese3.tscn'], ['res://test/lotta.tscn'], ['res://test/incarichi.tscn']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10), ('arcipelago', 260, 4), ('arcipelago', 260, 8), ('arcipelago', 260, 11))]): print(t, flush=True); ok = ok and b
     sys.exit(0 if ok else 1)
 giri = [('risveglio', 'approdo'), ('varco', 'elio'), ('elio', 'ortica'), ('ortica', 'cancello'), ('cancello', 'risveglio2'),
-        ('risveglio2', 'volo'), ('volo', 'tracce'), ('tracce', 'eudora2'), ('eudora2', 'libero'),      # Libro Secondo: scuola, mistero, cripta
+        ('risveglio2', 'volo'), ('volo', 'tracce'), ('tracce', 'eudora2'), ('eudora2', 'scafo3'),      # Libro Secondo: scuola, mistero, cripta
+        ('brezza3', 'tre_isole'), ('tre_isole', 'sirene3'), ('sirene3', 'muta3'), ('muta3', 'libero3'),      # Libro Terzo: le isole, il mare, la Muta, e ritorno
         ('libero', 'libero', 'extra=1')]      # figurine, rane, lettere, circolo dei duelli, lezioni rifatte
 ok = True
 with cf.ThreadPoolExecutor(int(os.environ.get('INSIEME', '3'))) as ex:

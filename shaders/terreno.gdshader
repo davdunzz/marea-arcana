@@ -12,6 +12,7 @@ uniform float cella=2.;
 uniform float lod_base=120.;
 uniform float foglia=64.;
 uniform float riva_y=2.3;
+uniform vec4 vulcano=vec4(0.,0.,-1.,0.); // centro, raggio pieno, raggio nullo: sabbia nera e lava spenta
 global uniform vec3 occhio;
 global uniform float bagnato;
 global uniform float notte;
@@ -40,6 +41,12 @@ void strato(int i,float w,vec2 uv,vec2 dx,vec2 dy,inout vec4 A,inout vec3 N,inou
 	vec3 n=textureGrad(strati_n,vec3(uv,float(i)),dx,dy).rgb;
 	A+=vec4(a.rgb,a.a)*k;N+=vec3(n.gb*2.-1.,n.r)*k;T+=k;
 }
+void roccia_tri(float s,vec3 bl,float k,inout vec4 a,inout vec3 n){
+	vec2 u1=wp.zy*s,u2=wp.xz*s,u3=wp.xy*s;vec2 d1x=dFdx(u1),d1y=dFdy(u1),d2x=dFdx(u2),d2y=dFdy(u2),d3x=dFdx(u3),d3y=dFdy(u3);
+	if(bl.x>.05){a+=textureGrad(strati_d,vec3(u1,5.),d1x,d1y)*bl.x*k;n+=textureGrad(strati_n,vec3(u1,5.),d1x,d1y).rgb*bl.x*k;}
+	if(bl.y>.05){a+=textureGrad(strati_d,vec3(u2,5.),d2x,d2y)*bl.y*k;n+=textureGrad(strati_n,vec3(u2,5.),d2x,d2y).rgb*bl.y*k;}
+	if(bl.z>.05){a+=textureGrad(strati_d,vec3(u3,5.),d3x,d3y)*bl.z*k;n+=textureGrad(strati_n,vec3(u3,5.),d3x,d3y).rgb*bl.z*k;}
+}
 void fragment(){
 	vec2 p=wp.xz;vec2 mu=(p+meta)/(2.*meta);
 	vec4 ct=texture(controllo,mu),bio=texture(bioma,mu);float cp=texture(campi,mu).r;
@@ -66,12 +73,9 @@ void fragment(){
 	if(far>.01){vec4 a=vec4(0.);vec3 n=vec3(0.);float t=0.;for(int i=0;i<9;i++){if(i==5)continue;strato(i,w[i],i==7?ua*.95:ub,i==7?ax:bx,i==7?ay:by,a,n,t,.6);}A+=a*far;N+=n*far*.7;Tt+=t*far;}
 	// roccia triplanare
 	if(w[5]>.015){
-		vec3 bl=pow(abs(gn),vec3(4.));bl/=bl.x+bl.y+bl.z;float s=mix(.16,.05,far);vec4 a=vec4(0.);vec3 n=vec3(0.);
-		vec2 u1=wp.zy*s,u2=wp.xz*s,u3=wp.xy*s;
-		vec2 d1x=dFdx(u1),d1y=dFdy(u1),d2x=dFdx(u2),d2y=dFdy(u2),d3x=dFdx(u3),d3y=dFdy(u3);
-		if(bl.x>.05){a+=textureGrad(strati_d,vec3(u1,5.),d1x,d1y)*bl.x;n+=textureGrad(strati_n,vec3(u1,5.),d1x,d1y).rgb*bl.x;}
-		if(bl.y>.05){a+=textureGrad(strati_d,vec3(u2,5.),d2x,d2y)*bl.y;n+=textureGrad(strati_n,vec3(u2,5.),d2x,d2y).rgb*bl.y;}
-		if(bl.z>.05){a+=textureGrad(strati_d,vec3(u3,5.),d3x,d3y)*bl.z;n+=textureGrad(strati_n,vec3(u3,5.),d3x,d3y).rgb*bl.z;}
+		// due grane fisse che sfumano l'una nell'altra: cambiare la scala con la distanza strisciava la roccia fra i 18 e i 70 metri
+		vec3 bl=pow(abs(gn),vec3(4.));bl/=bl.x+bl.y+bl.z;vec4 a=vec4(0.);vec3 n=vec3(0.);
+		if(far<.99)roccia_tri(.16,bl,1.-far,a,n);if(far>.01)roccia_tri(.05,bl,far,a,n);
 		float str=mix(.5+.5*sin(wp.y*.55+nb*7.+n1*2.),.35+.5*nb,smoothstep(120.,420.,dcam));a.rgb*=mix(vec3(.82,.80,.80),vec3(1.12,1.06,.98),str);
 		a.rgb=mix(a.rgb,a.rgb*vec3(.62,.72,.5),smoothstep(.35,.7,nb)*.6*(1.-bio.b));
 		float k=w[5]*(.3+a.a+w[5]*.6);k*=k;A+=a*k;N+=vec3(n.gb*2.-1.,n.r)*k*1.3;Tt+=k;
@@ -84,15 +88,17 @@ void fragment(){
 	col=mix(col,col*mix(vec3(1.),pr*5.,.35),w[1]*.5);
 	col=mix(col,col*vec3(1.25,.92,.7),bio.r*w[1]*.6);
 	if(cp>.05){float so=.5+.5*sin(dot(p,vec2(.94,.34))*4.2);col=mix(col,vec3(.17,.105,.055)*(.55+so*.7),cp);N.xy*=1.+so;}
+	if(vulcano.z>0.){float vu=1.-smoothstep(vulcano.z,vulcano.w,distance(p,vulcano.xy)+(nb-.5)*46.);float g_=dot(col,vec3(.36,.42,.22));col=mix(col,mix(vec3(g_)*vec3(.23,.215,.22),vec3(g_)*vec3(.42,.27,.20),smoothstep(.42,.75,n1*.5+nb*.55)*w[5]),vu*.94);}
 	col*=.86+.28*nb;
 	// bagnasciuga e pioggia
 	float bagna=clamp((1.-smoothstep(.02,.42,wp.y+(n1-.5)*.22))+bagnato*.75*(1.-w[6]),0.,1.);
 	col*=mix(vec3(1.),vec3(.60,.55,.50),bagna);
 	float rg=mix(N.z,.28,bagna*.75);
-	if(wp.y<0.){float prof=-wp.y;col*=mix(vec3(1.),vec3(.45,.8,.85),clamp(prof*.12,0.,1.));
-		float t1=vn(p*1.1+vec2(TIME*.45,TIME*.3)),t2=vn(p*1.1-vec2(TIME*.35,-TIME*.42)+7.);float cau=pow(1.-abs(t1-t2),9.);col+=col*cau*2.2*exp(-prof*.22)*(1.-notte*.9);}
+	float sub=0.;
+	if(wp.y<0.){float prof=-wp.y;sub=clamp(prof*1.4,0.,1.);rg=mix(rg,.92,sub);col*=mix(vec3(1.),vec3(.45,.8,.85),clamp(prof*.12,0.,1.));
+		float t1=vn(p*1.1+vec2(TIME*.45,TIME*.3)),t2=vn(p*1.1-vec2(TIME*.35,-TIME*.42)+7.);float cau=pow(1.-abs(t1-t2),9.);col+=col*cau*3.0*exp(-prof*.10)*(1.-notte*.9);}
 	float fr_=mix(1.,.45,far);
 	vec3 wn=normalize(gn+vec3(N.x*fr_,0.,-N.y*fr_)*.9);
-	ALBEDO=col;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);ROUGHNESS=clamp(rg,.12,1.);SPECULAR=mix(.25,.5,bagna);
+	ALBEDO=col;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);ROUGHNESS=clamp(rg,.18,1.);SPECULAR=mix(.25,.5,bagna)*(1.-sub*.85);
 	AO=mix(1.,.55+.6*A.a,.65);AO_LIGHT_AFFECT=.35;
 }

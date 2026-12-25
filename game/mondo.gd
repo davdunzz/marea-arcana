@@ -34,7 +34,7 @@ func carica(nome_: String) -> void:
 	var d := "res://assets/world/" + nome + "/"
 	dati = JSON.parse_string(FileAccess.get_file_as_string(d + "mappa.json"))
 	n = int(dati.n); cella = dati.cella; meta = (n - 1) / 2.0 * cella; foglia = dati.foglia
-	h = FileAccess.get_file_as_bytes(d + "altezza.bin").to_float32_array()
+	var z := d + "altezza_z.bin"; h = (FileAccess.get_file_as_bytes(z).decompress(n * n * 4, FileAccess.COMPRESSION_ZSTD) if FileAccess.file_exists(z) else FileAccess.get_file_as_bytes(d + "altezza.bin")).to_float32_array()
 	limiti = FileAccess.get_file_as_bytes(d + "limiti.bin").to_float32_array()
 	tex_h = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, h.to_byte_array()))
 	tex_ctrl = load(d + "controllo.png"); tex_bio = load(d + "bioma.png"); tex_campi = load(d + "campi.png")
@@ -52,6 +52,7 @@ func carica(nome_: String) -> void:
 		piramide.append(b); a = b; k = q
 	mat = ShaderMaterial.new(); mat.shader = Mats.sh("terreno")
 	for x in [["altezze", tex_h], ["controllo", tex_ctrl], ["bioma", tex_bio], ["campi", tex_campi], ["strati_d", load("res://assets/tex/terreno_d.png")], ["strati_n", load("res://assets/tex/terreno_n.png")], ["meta", meta], ["cella", cella], ["foglia", foglia], ["lod_base", foglia * fattore]]: mat.set_shader_parameter(x[0], x[1])
+	if dati.has("vulcano"): var v: Array = dati.vulcano; mat.set_shader_parameter("vulcano", Vector4(v[0], v[1], v[2], v[3]))
 	_griglia()
 
 func _griglia() -> void:

@@ -9,6 +9,8 @@ func _ready():
 	if cur.size()>=6: pose.append(cur)
 	var B=load("res://game/bestie.gd")
 	for m in a[0].split(","):
+		if m.contains("@"):          # modello@nodo:x
+			var mi:=MeshInstance3D.new(); mi.mesh=load("res://game/mats.gd").maglia(m.get_slice("@",0),m.get_slice("@",1).get_slice(":",0)); add_child(mi); mi.position.x=float(m.get_slice(":",1)); continue
 		if m.begins_with("mestiere:"):          # mestiere:gesto:tempo:x:chi
 			var z:=m.split(":"); var b2: Node3D=load("res://game/persone.gd").crea(z[4] if z.size()>4 else "bruno"); add_child(b2); b2.position.x=float(z[3]); var a2:=AnimationPlayer.new(); b2.add_child(a2); a2.add_animation_library("",load("res://game/pg.gd").libreria()); load("res://game/npc.gd").arma(b2,z[1]); a2.play(z[1]); a2.seek(float(z[2]),true); a2.speed_scale=0.0; continue
 		if m.begins_with("bestia:"):
@@ -33,6 +35,6 @@ func _ready():
 		for i in 4: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg("%s_%d.jpg"%[a[1],k],0.9); k+=1
-	get_tree().quit()
+	OS.kill(OS.get_process_id())
 func _fuori(p: String) -> Node3D:
 	var d:=GLTFDocument.new(); var s:=GLTFState.new(); d.append_from_file(p,s); return d.generate_scene(s)

@@ -11,7 +11,7 @@ func _ready() -> void:
 	get_viewport().disable_3d = true
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
 	DirAccess.make_dir_recursive_absolute(opz.out); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; G.opz.qualita = 2
-	G.dati = {"tappa": "libero", "incantesimi": G.magia.ORDINE.duplicate(), "mappa": "brumaria", "pos": [560, 53, 45], "yaw": 0.0, "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Davide", "casa": 1, "monete": 40, "ora": float(opz.ora), "cavallo": true}
+	G.dati = {"tappa": "libero", "finito3": true, "incantesimi": G.magia.ORDINE.duplicate(), "mappa": "brumaria", "pos": [560, 53, 45], "yaw": 0.0, "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Davide", "casa": 1, "monete": 40, "ora": float(opz.ora), "cavallo": true}
 	await g._carica_mappa("brumaria"); await g._entra(); G.nemici.liberi = false; g.applica_opzioni("*"); await fr(30); G.ui.pan_tit.visible = false; G.ui.coda_diario.clear()
 	var l: Array = opz.cosa.split(",") if opz.cosa != "" else ["lux", "vis", "ignis", "ignis2", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus", "cavallo", "silente", "signore"]
 	for s in l:

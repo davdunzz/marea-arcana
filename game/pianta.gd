@@ -70,7 +70,7 @@ static func _disegna(d: Control, u) -> void:
 	for k in ["biblioteca", "comune"]: _muro(d, o, POSTI[k][1], POSTI[k][2], ha.call(k))
 	if ha.call("biblioteca"):
 		for i in 4: for s in [-1, 1]: d.draw_rect(Rect2(o + Vector2(-22.6 - i * 6.0 - 0.7, s * 5.2 - 2.2) * K, Vector2(1.4, 4.4) * K), Color(INK, 0.6), false, 1.4); for z in 6: d.draw_line(o + Vector2(-22.6 - i * 6.0 - 0.7, s * 5.2 - 2.2 + z * 0.8) * K, o + Vector2(-22.6 - i * 6.0 + 0.7, s * 5.2 - 2.2 + z * 0.8) * K, Color(INK, 0.35), 1.0)
-		d.draw_line(o + Vector2(-46.4, -9.4) * K, o + Vector2(-46.4, 9.4) * K, Color(INK, 0.9), 2.0); d.draw_string(u.f_cors, o + Vector2(-51.8, 7.6) * K, "Muta", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, 0.8))
+		d.draw_line(o + Vector2(-46.4, -9.4) * K, o + Vector2(-46.4, 9.4) * K, Color(INK, 0.9), 2.0); d.draw_string(u.f_cors, o + Vector2(-51.8, 7.6) * K, G.t("Muta"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(INK, 0.8))
 	if ha.call("comune"): d.draw_arc(o + Vector2(0, 33.2) * K, 2.0 * K, PI, TAU, 16, Color(0.62, 0.20, 0.08, 0.8), 2.0, true); _scala(d, o, Vector2(8.1, 20.4), Vector2(8.1, 27.4), 1.9, 10); d.draw_line(o + Vector2(-10, 27.4) * K, o + Vector2(7.0, 27.4) * K, Color(INK, 0.5), 1.4)
 	_porta(d, o, Vector2(-12.6, 0), false); _porta(d, o, Vector2(0, 12.7), true)
 	# secondo piano

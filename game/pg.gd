@@ -59,6 +59,12 @@ var _att_sc := 0.0
 var intoccabile := 0.0
 var _incl := 0.0
 var veleno := 0.0
+var immerso := false               # nuota sott'acqua
+var fiato := 100.0
+var _t_fiato := 0.0
+var _bolle_t := 0.0
+var spinta_sub := Vector3.ZERO     # Ventus, sott'acqua, ti spinge
+var auto_scendi := false
 var _t_vel := 0.0
 
 func _ready() -> void:
@@ -133,6 +139,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 	if vita <= 0.0: vita = 0.0; G.gioco.svieni()
 
 func teletrasporta(p: Vector3, y := INF) -> void:
+	if immerso: _emergi()
 	global_position = p; velocity = Vector3.ZERO; sicuro = p
 	if y != INF: yaw = y; pitch = 0.0
 	reset_physics_interpolation(); _cam_y = p.y + OCCHI + (1.12 if sella else 0.0); _agg_cam(0.0, true)
@@ -176,7 +183,8 @@ func _physics_process(dt: float) -> void:
 		veleno -= dt; _t_vel -= dt; _dolore = maxf(_dolore, 1.0)
 		if _t_vel <= 0.0: _t_vel = 0.8; vita = maxf(vita - 3.0, 1.0); G.ui.lampo_danno(0.18); G.ui.segnala("Veleno", Color(0.55, 0.95, 0.35))
 	if vita > 0.0 and _dolore <= 0.0: vita = minf(vita + dt * 7.0, vita_max)
-	mana = minf(mana + dt * (9.0 if not G.magia.trattiene() else -4.0), mana_max)
+	mana = minf(mana + dt * ((9.0 if modo != "barca" or int(G.dati.get("polena", -1)) != 2 else 15.0) if not G.magia.trattiene() else -4.0), mana_max)
+	if not immerso: fiato = minf(fiato + dt * 45.0, 100.0)
 	match modo:
 		"barca": _in_barca(dt)
 		"scopa": _in_scopa(dt)
@@ -207,11 +215,13 @@ func _a_piedi(dt: float) -> void:
 	if nuota:
 		if sella: smonta()
 		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.emetti(get_parent(), {"pos": Vector3(global_position.x, li, global_position.z), "una": true, "n": 40, "vita": 0.9, "m": Fx.mat(0, 1.0), "dim": 0.16, "vel": 2.0, "vel2": 5.0, "dir": Vector3.UP, "spread": 50, "grav": Vector3(0, -11, 0), "col": [Color(0.8, 0.95, 1, 0.8), Color(0.8, 0.95, 1, 0)]})
+		if (immerso or ((Input.is_action_pressed("scendi") or auto_scendi) and not fermo and li - G.alt(global_position.x, global_position.z) > 2.6)) and prof > 1.0: _sotto(dt, i, li, correre); return
 		var v := d * (4.6 if correre else 3.2); velocity.x = G.segui(velocity.x, v.x, 4, dt); velocity.z = G.segui(velocity.z, v.z, 4, dt); var su := (prof - 1.32) * 4.0
-		if Input.is_action_pressed("salta") and not fermo: su = maxf(su, 1.6)
+		if (Input.is_action_pressed("salta") or auto_salta) and not fermo: su = maxf(su, 1.6); if d.length() > 0.2 and _sporgenza(d.normalized()): velocity = Vector3(d.x * 3.0, 7.6, d.z * 3.0); global_position.y += 0.12; modo = "piedi"; G.suono.fai("s_tuffo", -12, 1.4); move_and_slide(); return
 		velocity.y = G.segui(velocity.y, clampf(su, -2.5, 3.5), 5, dt); _sciacquo -= dt * d.length()
 		if _sciacquo <= 0.0 and d.length() > 0.2: _sciacquo = 0.85; G.suono.fai("s_bracciata", -10)
 		floor_snap_length = 0.0; move_and_slide(); floor_snap_length = 0.45; return
+	if immerso: _emergi()
 	if modo == "acqua": modo = "piedi"
 	var a_terra := is_on_floor(); _coyote = 0.13 if a_terra else _coyote - dt; _salto_buf -= dt
 	if ((Input.is_action_just_pressed("salta") and not fermo) or auto_salta): _salto_buf = 0.14
@@ -241,6 +251,33 @@ func _a_piedi(dt: float) -> void:
 	_t_sic -= dt
 	if a_terra and _t_sic <= 0.0 and guado < 0.1 and G.alt(global_position.x, global_position.z) > 0.8 and not (G.in_scuola() and G.scuola.dentro in ["cripta", "muto"] and G.scuola.to_local(global_position).y < -63.0 and G.scuola.dentro == "cripta"): _t_sic = 1.5; sicuro = global_position
 
+func _sotto(dt: float, i: Vector2, li: float, correre: bool) -> void:
+	## immersione: si nuota dove si guarda
+	if not immerso:
+		immerso = true; G.suono.fai("s_tuffo", -9, 0.8); motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; floor_snap_length = 0.0; velocity.y = minf(velocity.y, -1.6)
+		if not G.dati.has("tuffato"): G.dati.tuffato = 1; G.ui.suggerisci("{avanti} nuoti dove guardi · {salta} risali · {scendi} scendi", 8.0)
+	var gu := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var su := (1.0 if Input.is_action_pressed("salta") and not fermo else 0.0) - (1.0 if (Input.is_action_pressed("scendi") or auto_scendi) and not fermo else 0.0)
+	var mira := gu * Vector3(i.x * 0.75, 0, i.y) * (6.6 if correre else 4.3) + Vector3.UP * (su * 3.6 + 0.10) + spinta_sub; velocity = velocity.lerp(mira, 1.0 - exp(-dt * 2.6)); spinta_sub = spinta_sub.lerp(Vector3.ZERO, 1.0 - exp(-dt * 1.5))
+	move_and_slide(); _sciacquo -= dt * (0.4 + velocity.length() * 0.2); _bolle_t -= dt
+	if _sciacquo <= 0.0 and i.length() > 0.2: _sciacquo = 1.1; G.suono.fai("s_bracciata", -17, 0.6)
+	if _bolle_t <= 0.0: _bolle_t = randf_range(1.6, 3.4); bolle(cam.global_position + guarda() * 0.5 - Vector3(0, 0.25, 0), 7)
+	if G.dati.get("bolla", false): fiato = 100.0
+	else:
+		fiato = maxf(fiato - dt * 3.4, 0.0)
+		if fiato <= 0.0: _t_fiato -= dt; if _t_fiato <= 0.0: _t_fiato = 0.9; colpisci(9.0)
+	if global_position.y + OCCHI > li - 0.10 and su >= 0.0 and velocity.y > -0.6: _emergi()
+
+func bolle(p: Vector3, n := 7, dim := 0.07) -> void:
+	Fx.emetti(G.magia, {"pos": p, "una": true, "n": n, "vita": 2.6, "m": Fx.mat(1, 0.55), "dim": dim, "vel": 0.3, "vel2": 0.9, "dir": Vector3.UP, "spread": 40, "forma": 0.12, "grav": Vector3(0, 1.5, 0), "damp": 0.5, "col": [Color(0.75, 0.95, 1, 0.55), Color(0.8, 1, 1, 0.5), Color(0.8, 1, 1, 0)], "scala": [0.5, 1.0, 1.5]})
+
+func _emergi() -> void:
+	immerso = false; spinta_sub = Vector3.ZERO; motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; floor_snap_length = 0.45; G.suono.fai("s_bracciata", -9, 0.8)
+
+func _sporgenza(d: Vector3) -> bool:
+	## c'e' un bordo basso davanti, su cui tirarsi fuori dall'acqua?
+	var o := global_position + d * 0.95; var li := _acqua(); var q := PhysicsRayQueryParameters3D.create(Vector3(o.x, li + 1.7, o.z), Vector3(o.x, li - 1.2, o.z), 1); q.exclude = [get_rid()]; var h := get_world_3d().direct_space_state.intersect_ray(q)
+	return h and h.normal.y > 0.55 and h.position.y > global_position.y + 0.35 and h.position.y < li + 1.0
+
 func _gradino(dt: float, d: Vector3) -> void:
 	## sale i gradini bassi senza saltare
 	if not is_on_floor() or d.length() < 0.1: return
@@ -269,7 +306,7 @@ func _in_scopa(dt: float) -> void:
 	var i := input_mov(); var dir := -cam.global_basis.z; var lat := cam.global_basis.x; var gv: int = G.magia.grado("volatus"); var vm := (34.0 if (Input.is_action_pressed("corri") or auto_corri) else 17.0) * (1.0 + (0.14 if gv >= 1 else 0.0) + (0.16 if gv >= 3 else 0.0)); G.magia.Arte.usa("volatus", velocity.length() * dt / 55.0)
 	var su := (1.0 if Input.is_action_pressed("salta") and not fermo else 0.0) - (1.0 if Input.is_action_pressed("scendi") and not fermo else 0.0)
 	var mira := dir * -i.y * vm + lat * i.x * vm * 0.55 + Vector3.UP * su * 11.0; v_scopa = v_scopa.lerp(mira, 1.0 - exp(-dt * 1.9)); velocity = v_scopa; floor_snap_length = 0.0; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	var y0 := maxf(G.alt(global_position.x, global_position.z), 0.0); if global_position.y > 520.0: velocity.y = minf(velocity.y, (560.0 - global_position.y) * 0.4)
+	var y0 := maxf(G.alt(global_position.x, global_position.z), 0.0); if global_position.y > 520.0: velocity.y = minf(velocity.y, maxf((560.0 - global_position.y) * 0.4, -45.0))
 	move_and_slide(); v_scopa = velocity
 	if global_position.y < y0 + 0.7: global_position.y = G.segui(global_position.y, y0 + 0.7, 12, dt); v_scopa.y = maxf(v_scopa.y, 0.0)
 	mana = minf(mana + dt * (2.0 if gv < 4 else 9.0), mana_max)
@@ -299,7 +336,7 @@ func _agg_cam(dt: float, subito := false) -> void:
 	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov
 	vento_volo = G.segui(vento_volo, clampf((v_scopa.length() if modo == "scopa" else (9.0 if planata else 0.0)) / 36.0, 0, 0.6), 3, dt)
 	# braccia: seguono la camera con un po' di ritardo
-	_lancio = maxf(_lancio - dt * 2.2, 0.0); _br_osc = _br_osc.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)).limit_length(0.18); var nas := fermo or modo == "acqua" or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else (0.35 if corre and _lancio <= 0.0 else 0.0), 7, dt)
+	_lancio = maxf(_lancio - dt * 2.2, 0.0); _br_osc = _br_osc.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)).limit_length(0.18); var nas := fermo or (modo == "acqua" and not immerso) or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else (0.35 if corre and _lancio <= 0.0 else 0.0), 7, dt)
 	braccia.visible = _abbassa < 0.96; var la := sin(minf((1.0 - _lancio) * 3.2, 1.0) * PI) if _lancio > 0.0 else 0.0
 	braccia.transform = Transform3D(Basis(Vector3.UP, _br_osc.x * 0.6 + la * 0.10) * Basis(Vector3.RIGHT, _br_osc.y * 0.6 - _abbassa * 0.5 + la * 0.08), Vector3(0.075 + _br_osc.x * 0.2 + bx * 0.6, -0.045 - _abbassa * 0.28 + bo * 0.7 - _br_osc.y * 0.1, -la * 0.07)) * Transform3D(Basis.from_scale(Vector3(1, 1, -1)), Vector3(0.0, -1.50, -0.06))
 	if G.cielo: G.cielo.sotto = cam.global_position.y < (G.mare.livello(cam.global_position.x, cam.global_position.z) if G.alt(cam.global_position.x, cam.global_position.z) < 0.5 else -100.0) - 0.05

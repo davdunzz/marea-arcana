@@ -18,6 +18,14 @@ uniform float barca_on=0.;
 bool dentro_scafo(vec3 w){vec3 l=(barca*vec4(w,1.)).xyz;if(abs(l.x)>1.1||l.z<-2.86||l.z>3.2||abs(l.y)>1.2)return false;float s=(l.z+2.9)/6.2;
 	float b=s>.38?1.08*(1.-pow(max((s-.38)/.62,0.),2.4)):1.08-.30*pow(max((.38-s)/.38,0.),2.),t=.60+(s>.35?.65*pow(max((s-.35)/.65,0.),2.2):.15*pow(max((.35-s)/.35,0.),2.)),f=-.42+(s<.3?.17*pow(max((.3-s)/.3,0.),2.):0.)+(s>.55?pow(max((s-.55)/.45,0.),2.6)*1.25:0.);
 	float r=(l.y-f)/(t-f);if(r<=0.)return false;if(r>1.)r=1.;float c=1.-pow(r,1./.9);return abs(l.x)<b*pow(sqrt(max(1.-c*c,0.)),.7)-.02;}
+// il vortice della Muta, le onde ad anello e le strisce d'avviso: l'acqua si muove davvero (stesse formule in game/mare.gd)
+uniform vec4 gorgo=vec4(0.,0.,60.,0.);            // x, z, raggio, forza
+uniform int n_urti=0;uniform vec4 urti[6];uniform vec4 urti_tinta[6]; // x, z, raggio, altezza; colore e luce
+uniform int n_linee=0;uniform vec4 linee[8];uniform vec4 linee_d[8];  // da dove (x, z) e verso dove; lunghezza, mezza larghezza, forza
+float in_piu(vec2 p,out vec2 g){float h=0.;g=vec2(0.);
+	if(gorgo.w>.001){vec2 v=p-gorgo.xy;float l=max(length(v),.01),r=l/gorgo.z,q=1.+25.*r*r,s=1.-smoothstep(.6,1.,r);h-=gorgo.w*7.*s/q;g+=v/l*(gorgo.w*7.*s*50.*r/(q*q*gorgo.z));}
+	for(int i=0;i<n_urti;i++){vec2 v=p-urti[i].xy;float l=max(length(v),.01),la=5.+urti[i].z*.02,q=(l-urti[i].z)/la,e=urti[i].w*exp(-q*q);h+=e;g-=v/l*(2.*q/la*e);}
+	return h;}
 global uniform vec3 occhio;
 global uniform float notte;
 global uniform vec3 sole;
@@ -29,13 +37,13 @@ float aperto(vec2 p){vec2 q=abs(p);if(max(q.x,q.y)>meta)return 1.;return texture
 void vertex(){
 	vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float d=-alt(w.xz);
 	amp=mix(.10,1.,aperto(w.xz))*smoothstep(.15,5.,d)*onde;float dist=length(w.xz-occhio.xz);
-	vec2 g;hh=onda(w.xz,6,g);w.y+=hh*amp*(1.-smoothstep(500.,1800.,dist));
+	vec2 g;hh=onda(w.xz,6,g);w.y+=hh*amp*(1.-smoothstep(500.,1800.,dist));vec2 g2;w.y+=in_piu(w.xz,g2)*smoothstep(.15,5.,d);
 	wp=w;VERTEX=(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=vec3(0.,1.,0.);TANGENT=vec3(1.,0.,0.);BINORMAL=vec3(0.,0.,1.);
 }
 void fragment(){
 	if(barca_on>.5&&dentro_scafo(wp))discard;
 	vec2 p=wp.xz;float dist=length(wp-occhio);float terra=alt(p);float prof=max(wp.y-terra,0.);
-	vec2 g;float h=onda(p,6,g);g*=amp;
+	vec2 g;float h=onda(p,6,g);g*=amp;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
 	float fd=1.-smoothstep(60.,700.,dist);
 	vec2 q=p+vec2(orologio*.35,orologio*.22);
 	vec3 n1=texture(increspa,p*.085+vec2(orologio*.021,orologio*.013)).xyz*2.-1.,n2=texture(increspa,p*.031-vec2(orologio*.012,-orologio*.009)).xyz*2.-1.,n3=texture(increspa,p*.27+vec2(-orologio*.05,orologio*.04)).xyz*2.-1.;
@@ -58,12 +66,24 @@ void fragment(){
 	dif+=vec3(.02,.22,.18)*sss*(1.-notte);dif*=luce;
 	// schiuma: riva, creste, scia
 	float nf=vn(p*1.5+orologio*.12)*.6+vn(p*4.3-orologio*.2)*.4;
+	// il merletto: due rumori che scorrono uno contro l'altro lasciano una rete di fili
+	vec2 pm=p+dn*1.2;float re1=pow(1.-abs(vn(pm*1.15+vec2(orologio*.11,-orologio*.07))-vn(pm*1.15-vec2(orologio*.09,orologio*.06)+9.)),6.),re2=pow(1.-abs(vn(pm*3.4+vec2(-orologio*.16,orologio*.12))-vn(pm*3.4+vec2(orologio*.13,orologio*.09)+4.)),5.);
+	float rete=mix(re1*.68+re2*.42,nf,smoothstep(25.,120.,dist)*.6);
 	float lin=sin(prof*3.1-orologio*1.05+vn(p*.2)*5.)*.5+.5;
 	float riva=(1.-smoothstep(0.,.26,prof))*.8+smoothstep(.72,1.,lin)*(1.-smoothstep(.2,2.1,prof))*.85;
-	float cr=smoothstep(.46,.85,h*amp)*smoothstep(.42,.7,nf)*.8;
-	float sch=clamp(riva*smoothstep(.30,.62,nf+riva*.25)+cr+sc*smoothstep(.25,.6,nf+.12),0.,1.)*fd;
+	float cre=smoothstep(.64,1.25,h*amp);float cr=cre*smoothstep(.80-cre*.34,1.02,rete+nf*.16)*.82;
+	float sch=clamp(riva*smoothstep(.34,.86,rete*.72+nf*.30+riva*.22)+cr+sc*smoothstep(.40,.95,rete+sc*.22),0.,1.)*fd;
+	// il vortice: braccia di schiuma che girano e un buco nero in mezzo
+	vec3 luci=vec3(0.);
+	if(gorgo.w>.001){vec2 v=p-gorgo.xy;float r=length(v)/gorgo.z;if(r<1.){
+		float an=atan(v.y,v.x)+log(max(r,.012))*3.2+orologio*1.15;vec2 sp=vec2(cos(an),sin(an))*r*gorgo.z;float st=vn(sp*.42)*.62+vn(sp*1.25+7.)*.38,br=.5+.5*sin(an*3.);
+		float fg=smoothstep(.46,.86,st*.72+br*.42)*(1.-smoothstep(.45,1.,r))*smoothstep(.035,.11,r),bu=(1.-smoothstep(.015,.17,r))*gorgo.w;
+		sch=max(sch,fg*gorgo.w)*(1.-bu);dif*=1.-.92*bu;fre*=1.-.75*bu;tr*=1.-.9*bu;}}
+	for(int i=0;i<n_urti;i++){float l=length(p-urti[i].xy),q=(l-urti[i].z)/(5.+urti[i].z*.02),e=exp(-q*q*2.2),co=smoothstep(-5.,0.,q)*step(q,0.);luci+=urti_tinta[i].rgb*urti_tinta[i].a*(e*(.35+.75*rete)+co*co*.22*rete);sch=max(sch,e*urti_tinta[i].a*smoothstep(.35,.75,rete)*.8);}
+	for(int i=0;i<n_linee;i++){vec2 v=p-linee[i].xy;float u=dot(v,linee[i].zw),w=abs(dot(v,vec2(-linee[i].w,linee[i].z))),lg=linee_d[i].x,la=linee_d[i].y;
+		float b=(1.-smoothstep(la*.72,la,w))*smoothstep(-1.,1.,u)*(1.-smoothstep(lg-3.,lg,u)),s=.5+.5*sin(u*1.9-orologio*9.+sin(w*2.3+orologio*4.)*1.2),bo=smoothstep(la*.42,la*.80,w);luci+=vec3(.22,.80,1.)*b*(.08+.34*s+.60*bo)*linee_d[i].z;}
 	if(FRONT_FACING){
-		EMISSION=(bg*tr+dif*(1.-tr))*(1.-fre)*(1.-sch);
+		EMISSION=(bg*tr+dif*(1.-tr))*(1.-fre)*(1.-sch)+luci;
 		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.11,.34,smoothstep(25.,500.,dist)),.75,sch);SPECULAR=.55;METALLIC=0.;
 		ALPHA=clamp(smoothstep(0.,.07,spes)+sch*.0,0.,1.);
 	}else{EMISSION=mix(bg,dif*1.6,.45);ALBEDO=vec3(0.);ROUGHNESS=.2;ALPHA=1.;}

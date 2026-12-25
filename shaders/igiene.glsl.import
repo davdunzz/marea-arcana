@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://2mr7dgmjevxh"
+path="res://.godot/imported/igiene.glsl-982843b07f61ba160b865987443a2d91.res"
+
+[deps]
+
+source_file="res://shaders/igiene.glsl"
+dest_files=["res://.godot/imported/igiene.glsl-982843b07f61ba160b865987443a2d91.res"]
+
+[params]
+

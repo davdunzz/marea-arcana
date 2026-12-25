@@ -5,6 +5,8 @@ const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Testi = preload("res://game/testi.gd")
 const Scene = preload("res://game/scene.gd")
+const Scene3 = preload("res://game/scene3.gd")
+const Testi3 = preload("res://game/testi3.gd")
 const Comodi = preload("res://game/comodi.gd")
 var SALVA: String:                  # il file della partita in corso
 	get: return Comodi.file()
@@ -32,8 +34,8 @@ func _ready() -> void:
 	G.gioco = self; process_mode = Node.PROCESS_MODE_ALWAYS; _carica_opzioni(); Comodi.prepara()
 	var mk := func(p: String, padre: Node) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; padre.add_child(n); return n
 	G.dati = _leggi()
-	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia2", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi", self); G.pesca = mk.call("pesca", self); G.vista = Vector3.INF
-	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.vista = Vector3.INF
+	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
 
@@ -45,10 +47,11 @@ func _notification(w: int) -> void:
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
-	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "tasti": {}}
+	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
 	if FileAccess.file_exists(OPZ): var j = JSON.parse_string(FileAccess.get_file_as_string(OPZ)); if j is Dictionary: def.merge(j, true)
 	for k in ["_versione", "_build", "_server"]: def[k] = G.opz.get(k, "")
-	G.opz = def; G.opz["_versione"] = v
+	if G.prova: def.lingua = "en" if "lingua=en" in OS.get_cmdline_user_args() else "it"; G.Lingua.prova = true
+	G.opz = def; G.opz["_versione"] = v; G.Lingua.scegli(G.opz.lingua == "en")
 func _indovina() -> int:
 	var n := RenderingServer.get_video_adapter_name().to_lower(); var t := RenderingServer.get_video_adapter_type()
 	if t == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or n.contains("intel") and not n.contains("arc") or n.contains("llvmpipe"): return 0
@@ -66,6 +69,7 @@ func applica_opzioni(k: String) -> void:
 	if k in ["*", "schermo"] and not G.prova: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if int(G.opz.schermo) == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
 	if k in ["*", "fps"]: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if int(G.opz.fps) == 0 else DisplayServer.VSYNC_DISABLED); Engine.max_fps = [0, 60, 120, 0][int(G.opz.fps)]
 	if k in ["*", "testi"]: G.ui.grandezza()
+	if k == "lingua": G.Lingua.scegli(G.opz.lingua == "en"); G.ui.rinfresca()
 	if k in ["*", "fluido", "qualita", "scala"]: _flu = 1.0; RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), bool(G.opz.fluido) or bool(G.opz.conta))
 	for v in [["v_mus", "Musica"], ["v_eff", "Effetti"], ["v_amb", "Ambiente"]]: if k in ["*", v[0]]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(v[1]), linear_to_db(maxf(float(G.opz[v[0]]), 0.0001)))
 
@@ -174,7 +178,7 @@ func _ripulisci_mappa() -> void:
 	inter.clear(); vicino = {}; guide.clear(); G.incarichi.svuota(); G.pesca.svuota(); segnalino = Vector3.INF; gara = {}; tesori.clear(); G.magia.svuota(); G.nemici.svuota(); G.suono.forzato = ""; if get_node_or_null("fauna"): $fauna.svuota()
 
 func _carica_mappa(nome: String) -> void:
-	_ripulisci_mappa(); G.mondo = null; G.luoghi = null; G.flora = null; G.scuola = null; G.storia.npc.clear()
+	_ripulisci_mappa(); G.mondo = null; G.luoghi = null; G.isole = null; G.flora = null; G.scuola = null; G.storia.npc.clear()
 	for q in ["mondo", "flora", "luoghi", "fauna", "scuola"]: var v := get_node_or_null(q); if v: remove_child(v); v.queue_free()
 	await get_tree().process_frame
 	var mk := func(p: String) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); return n
@@ -186,12 +190,16 @@ func viaggia(nome: String, righe: Array) -> void:
 	## traversata fra le mappe
 	G.pg.fermo = true; await G.ui.dissolvi(1.0, 1.6); in_gioco = false; G.suono.forzato = "mare"; G.ui.hud.visible = false
 	for r in (righe if not G.prova else []): G.ui.titolo("", r, 2.0); await get_tree().create_timer(3.6).timeout
-	G.ui.caricamento("Rotta per Brumaria…"); G.ui.velo.color.a = 0.0; await get_tree().process_frame; await _carica_mappa(nome); G.suono.forzato = "mare"; G.cielo.ora = 7.4; G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0; G.mare.forza_mira = 1.0; G.cielo.copertura = 0.42; var a: Vector3 = G.luoghi.P.arrivo; G.pg.modo = "piedi"; G.barca.appari(a, PI); _posa(Vector3(a.x, 2, a.z), 0.0); G.pg.modo = "barca"; await _scalda(); G.ui.velo.color.a = 1.0; G.ui.fine_caricamento(); if nome == "brumaria" and not (G.dati.get("visti", []) as Array).has("Portolume"): await Scene.arrivo(); G.pg.fermo = true
-	in_gioco = true; G.ui.hud.visible = true; _tesori(); G.storia.riprendi(); G.barca.sali(); G.barca.vel = 7.0; G.pg.fermo = false; salva(); G.ui.dissolvi(0.0, 2.2); G.ui.titolo("Brumaria", "Libro Primo — Il nome nel mare", 4.0); _fine_mare()
+	var sud: bool = nome == "arcipelago"; var prima: bool = sud and not (G.dati.get("visti3", []) as Array).has("Un'isola")
+	G.ui.caricamento("Rotta verso sud…" if sud else "Rotta per Brumaria…"); G.ui.velo.color.a = 0.0; await get_tree().process_frame; await _carica_mappa(nome); G.dati.mappa = nome; G.suono.forzato = "isole" if sud else "mare"; G.cielo.ora = 19.0 if prima else 7.4; G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0; G.mare.forza_mira = 1.0; G.cielo.copertura = 0.42; var a: Vector3 = G.luoghi.P.arrivo; G.pg.modo = "piedi"; G.barca.appari(a, atan2(G.luoghi.P.molo.x - a.x, G.luoghi.P.molo.z - a.z) if sud else PI); _posa(Vector3(a.x, 2, a.z), 0.0); G.pg.modo = "barca"; if prima: G.mare.forza = 0.05; G.mare.forza_mira = 0.05
+	await _scalda(); G.ui.velo.color.a = 1.0; G.ui.fine_caricamento()
+	if nome == "brumaria" and not (G.dati.get("visti", []) as Array).has("Portolume"): await Scene.arrivo(); G.pg.fermo = true
+	if prima: await Scene3.rotta_sud(); G.pg.fermo = true
+	in_gioco = true; G.ui.hud.visible = true; _tesori(); G.storia.riprendi(); G.barca.sali(); G.barca.vel = 7.0; G.pg.fermo = false; salva(); G.ui.dissolvi(0.0, 2.2); G.ui.titolo("Libro Terzo" if prima else ("Le isole" if sud else "Brumaria"), "Le Isole Senza Nome" if prima else ("Dove le carte finivano" if sud else ("Libro Primo — Il nome nel mare" if G.storia.libro() == 1 else "Casa")), 4.0); _fine_mare()
 
 func _fine_mare() -> void:
 	await get_tree().create_timer(14.0).timeout
-	if G.suono.forzato == "mare": G.suono.forzato = ""
+	if G.suono.forzato in ["mare", "isole"] and G.storia.attuale() != "muta3": G.suono.forzato = ""
 
 func al_menu() -> void:
 	salva(); get_tree().paused = false; G.ui.chiudi(false); await G.ui.dissolvi(1.0, 0.6); in_gioco = false; G.ui.hud.visible = false; get_tree().change_scene_to_file("res://game/gioco.tscn")
@@ -213,6 +221,7 @@ func svieni() -> void:
 	G.pg.modo = "piedi"
 	if G.in_scuola(): G.pg.teletrasporta(p, G.pg.yaw)
 	else: _posa(p, G.pg.yaw)
+	if G.mondo.nome == "arcipelago": _barca_vicina(p)
 	for i in 4: await get_tree().process_frame
 	if G.storia.has_method("svenuto"): G.storia.svenuto()
 	await G.ui.dissolvi(0.0, 1.0); G.pg.fermo = false; G.ui.diario(["Hai perso i sensi. Io no: ho fatto la guardia.", "Riproviamo. Magari stavolta con lo scudo.", "Lux li acceca. Lo dico perché ci tengo a noi."][randi() % 3])
@@ -220,15 +229,26 @@ func _rinascita() -> Vector3:
 	if G.in_scuola(): return G.scuola.rinascita()
 	var b: Vector3 = G.pg.sicuro; var bd := 1e18; var c := []
 	if G.mondo.nome == "isola": c = ["inizio", "rune", "tobia", "tempio", "rovi", "vento", "faro"]
+	elif G.mondo.nome == "arcipelago": c = ["piazza", "tartaruga", "cimitero", "fornace", "casa", "isoletta0", "isoletta1", "isoletta2", "isoletta3", "isoletta4", "isoletta7", "isoletta8", "isoletta9"]
 	else: c = ["portolume", "colledoro", "mulino", "caccia", "fonte", "madre", "cerchio", "strega", "campo", "monastero", "borgosalice", "cancello", "rovine", "bivio", "naufragio"]
 	for k in c: var v: Vector3 = G.luoghi.P[k] + Vector3(4.5, 0, 6.5); var d := v.distance_squared_to(G.pg.global_position); if d < bd: bd = d; b = v
 	b.y = G.alt(b.x, b.z) + 0.3; return b
+func _barca_vicina(p: Vector3) -> void:
+	## sulle isole senza barca non si va da nessuna parte: aspetta sempre alla riva piu' vicina
+	var best := Vector3.INF; var bd := 1e9
+	for k in 32:
+		var d := Vector3(cos(k * TAU / 32), 0, sin(k * TAU / 32)); var r := 6.0
+		while r < 260.0 and r < bd:
+			var q := p + d * r
+			if G.alt(q.x, q.z) < -1.4 and G.alt(q.x + d.x * 5.0, q.z + d.z * 5.0) < -1.4: bd = r; best = q + d * 1.5; break
+			r += 3.0
+	if best != Vector3.INF: G.barca.appari(Vector3(best.x, 0, best.z), atan2(best.x - p.x, best.z - p.z)); G.barca.ripara()
 func sblocca() -> void:
 	await G.ui.dissolvi(1.0, 0.4)
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.modo = "piedi"
 	if G.in_scuola(): G.pg.teletrasporta(_rinascita(), G.pg.yaw)
-	else: _posa(_rinascita(), G.pg.yaw)
+	else: var p := _rinascita(); _posa(p, G.pg.yaw); if G.mondo.nome == "arcipelago": _barca_vicina(p)
 	await G.ui.dissolvi(0.0, 0.6); G.pg.fermo = false
 
 # ---------- interazioni
@@ -241,7 +261,7 @@ func _pi(x: Dictionary) -> Vector3: return x.n.global_position if x.n is Node3D 
 
 func _cerca() -> void:
 	vicino = {}; if G.pg.fermo or not in_gioco: G.ui.lab_prompt.text = ""; return
-	if G.pg.modo == "barca": vicino = {"id": "scendi", "t": "Scendi dalla barca" if absf(G.barca.vel) < 2.5 else "", "f": G.barca.scendi}
+	if G.pg.modo == "barca": vicino = {"id": "scendi", "t": "Scendi dalla barca" if absf(G.barca.vel) < 2.5 else "", "f": G.barca.scendi}; _rotta()
 	else:
 		var o: Vector3 = G.pg.global_position + Vector3(0, 1.0, 0); var d: Vector3 = G.pg.guarda(); var m := -1e9
 		for x in inter:
@@ -251,6 +271,11 @@ func _cerca() -> void:
 		if vicino.is_empty() and G.barca.pronta and G.barca.global_position.distance_to(G.pg.global_position) < 6.2: vicino = {"id": "sali", "t": "Sali sulla barca", "f": G.barca.sali}
 	G.ui.lab_prompt.text = "" if vicino.is_empty() or vicino.t == "" else G.tt("[{usa}]  ") + G.tt(vicino.t)
 
+func _rotta() -> void:
+	## ai bordi del mare si cambia mappa
+	if not G.storia.has_method("rotte"): return
+	var r: Dictionary = G.storia.rotte(); if r.is_empty(): return
+	if Vector2(G.barca.global_position.x - r.p.x, G.barca.global_position.z - r.p.z).length() < 150.0: vicino = {"id": "rotta", "t": "Fai rotta per " + r.nome, "f": func(): viaggia(r.mappa, r.righe)}
 func usa() -> void: if not vicino.is_empty() and not G.pg.fermo: var x := vicino; vicino = {}; G.suono.fai("s_clic", -10); x.f.call()
 
 func mouse() -> void: if in_gioco and G.ui.schermo == null and not G.prova: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -302,6 +327,7 @@ func _rotella(v: int) -> void:
 
 func brano_zona() -> String:
 	if G.in_scuola(): return {"cripta": "cripta", "muto": "cripta"}.get(G.scuola.dentro, "scuola")
+	if G.isole: return G.isole.brano()
 	if G.cielo.interno > 0.6 or _zona == "astralba": return "astralba"
 	if G.pg.modo == "barca": return "mare"
 	return {"isola": "isola", "paese": "villaggio", "borgo": "villaggio", "selva": "selva", "palude": "palude", "monte": "montagna"}.get(_zona, "isola")
@@ -314,7 +340,7 @@ func _process(dt: float) -> void:
 		return
 	if not G.pg.is_processing() and G.ui.nome_schermo == "": G.pg.set_process(true)
 	if get_tree().paused: return
-	var o: Vector3 = G.pg.cam.global_position; _segui_cam(o); G.mondo.collisioni(G.pg.global_position); _fr += 1; _t_glob += dt; G.dati["tempo"] = float(G.dati.get("tempo", 0.0)) + dt; _fluido(dt)
+	var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; _segui_cam(o); G.mondo.collisioni(G.pg.global_position);      # nelle scene il dettaglio sta dove guarda la scena _fr += 1; _t_glob += dt; G.dati["tempo"] = float(G.dati.get("tempo", 0.0)) + dt; _fluido(dt)
 	if _fr % 6 == 0: _cerca()
 	_zone(dt); _gara(dt); _tesori_vicini(dt); _t_salva -= dt
 	if _t_salva <= 0.0 and not G.pg.fermo and G.suono.combatti <= 0.0 and G.ui.dial.is_empty(): _t_salva = 60.0; salva()
@@ -331,6 +357,7 @@ func _zone(dt: float) -> void:
 	if _tz > 0.0 or G.regia.attiva: return      # nelle scene il tempo lo decide la scena
 	_tz = 0.5
 	if G.in_scuola(): _zona = "astralba"; G.cielo.interno = 1.0; G.cielo.tempesta_mira = 0.0; G.cielo.nebbia_mira = 0.0; _entrato(true); return
+	if G.isole: G.cielo.interno = 0.0; G.cielo.aurora = 0.0; G.isole.zona(G.pg.global_position); return
 	var o: Vector3 = G.pg.global_position; var z := ""; var b: Color = G.mondo.bioma(o.x, o.z); var P: Dictionary = G.luoghi.P; var dd := func(n: String) -> float: return Vector2(o.x - P[n].x, o.z - P[n].z).length()
 	if G.mondo.nome == "isola": z = "isola"
 	elif dd.call("astralba") < 105.0 and o.y > 85.0: z = "astralba"
@@ -363,6 +390,7 @@ func _entrato(si: bool) -> void:
 
 # ---------- tesori: stelle, forzieri, bottiglie, pietre-guida
 func _tesori() -> void:
+	if G.isole: G.isole.tesori(); return
 	if G.mondo.nome != "brumaria": return
 	var rg := RandomNumberGenerator.new(); rg.seed = 2024; var P: Dictionary = G.luoghi.P; var n := 0
 	while n < 24:
@@ -378,7 +406,8 @@ func _tesori() -> void:
 		if bd < 1e8: _tesoro("bottiglia", k, best)
 	for q in [["portolume", "Portolume", 12, 20], ["colledoro", "Colledoro", 12, -16], ["caccia", "Selva Sussurrante", 10, 6], ["madre", "Quercia Madre", 18, -12], ["strega", "Fangombra", -9, -10], ["ambra", "Valle d'Ambra", -8, 8], ["rovine", "Vetusta", 14, 16], ["monastero", "Monastero di Brinalba", -10, 16], ["borgosalice", "Borgosalice", 12, 22], ["cancello", "Cancello di Astralba", 12, 12], ["isolotto", "Isolotto del lago", -5, 4], ["naufragio", "Costa del Naufrago", 8, -8], ["isola2", "Isola del Sonno", 10, -14]]:
 		var b: Vector3 = P[q[0]]; var p := Vector3(b.x + q[2], 0, b.z + q[3]); p.y = G.alt(p.x, p.z); var m: Node3D = G.luoghi.metti("oggetti/menhir", p.x, p.z, 30, -0.2, 0.8, 500); var g := {"id": q[0], "nome": q[1], "pos": p, "nodo": m, "accesa": false}; guide.append(g); if (G.dati.get("guide", []) as Array).has(q[0]): _accendi_guida(g)
-func _tesoro(t: String, k: int, p: Vector3) -> void: tesori.append({"t": t, "k": k, "pos": p, "nodo": null, "preso": (G.dati.get({"stella": "stelle", "forziere": "forzieri", "bottiglia": "bottiglie"}[t], []) as Array).any(func(x): return int(x) == k)})
+const DOVE_T := {"stella": "stelle", "forziere": "forzieri", "bottiglia": "bottiglie", "bott3": "bottiglie3", "forz3": "forzieri3"}
+func _tesoro(t: String, k: int, p: Vector3) -> void: tesori.append({"t": t, "k": k, "pos": p, "nodo": null, "preso": (G.dati.get(DOVE_T[t], []) as Array).any(func(x): return int(x) == k)})
 func _accendi_guida(g: Dictionary) -> void:
 	if g.accesa: return
 	g.accesa = true; var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(2, 3.2, "rune.webp", Color(0.45, 0.85, 1.0)), 0.9); g.nodo.add_child(q); q.position.y = 1.9; Fx.magia_aria(g.nodo, Color(0.35, 0.8, 1.0), 0.9, 16); G.luoghi.luce(g.nodo, Vector3(0, 1.6, 0), Color(0.35, 0.8, 1.0), 1.6, 7.0, true)
@@ -397,21 +426,21 @@ func _tesori_vicini(dt: float) -> void:
 					var m := Mats.scena("oggetti/stella"); n.add_child(m)
 					for q in m.find_children("*", "MeshInstance3D", true, false): q.material_override = Mats.piatto(Color(1.0, 0.88, 0.5), "", 0.3, 0.0, 2.2)
 					m.position.y = -0.25; m.create_tween().set_loops().tween_property(m, "rotation:y", TAU, 4.0).from(0.0); Fx.magia_aria(n, Color(1.0, 0.85, 0.5), 0.6, 16); Fx.colonna(n, Color(1.0, 0.85, 0.5, 0.35), 24.0, 0.35); interagibile(id, n, 2.4, "Raccogli la stella caduta", _prendi.bind(t))
-				"forziere": var m := Mats.scena("oggetti/forziere"); n.add_child(m); Fx.magia_aria(n, Color(1.0, 0.8, 0.4), 0.6, 8); interagibile(id, n, 2.6, "Apri il forziere", _prendi.bind(t), 0.5)
-				"bottiglia": var m := Mats.scena("oggetti/pozione2"); n.add_child(m); m.scale = Vector3.ONE * 1.6; m.rotation_degrees = Vector3(0, 40, 75); m.position.y = 0.12; Fx.magia_aria(n, Color(0.6, 0.9, 1.0), 0.5, 10); interagibile(id, n, 2.4, "Leggi il messaggio nella bottiglia", _prendi.bind(t))
+				"forziere", "forz3": var m := Mats.scena("oggetti/forziere"); n.add_child(m); Fx.magia_aria(n, Color(1.0, 0.8, 0.4), 0.6, 8); interagibile(id, n, 2.6, "Apri il forziere", _prendi.bind(t), 0.5)
+				"bottiglia", "bott3": var m := Mats.scena("oggetti/pozione2"); n.add_child(m); m.scale = Vector3.ONE * 1.6; m.rotation_degrees = Vector3(0, 40, 75); m.position.y = 0.12; Fx.magia_aria(n, Color(0.6, 0.9, 1.0), 0.5, 10); interagibile(id, n, 2.4, "Leggi il messaggio nella bottiglia", _prendi.bind(t))
 		elif d > 190.0 and t.nodo: t.nodo.queue_free(); t.nodo = null; togli_interagibile(id)
 	for g in guide:
 		if not g.accesa and g.pos.distance_to(o) < 13.0:
 			var l: Array = G.dati.get("guide", []); l.append(g.id); G.dati.guide = l; _accendi_guida(g); G.suono.fai("s_stella", -4); G.magia.onda(g.pos + Vector3.UP, Color(0.35, 0.8, 1.0), 9.0); G.ui.notifica("Pietra-guida risvegliata: %s. Dalla mappa ({mappa}) puoi tornare qui." % g.nome)
 func _prendi(t: Dictionary) -> void:
-	togli_interagibile("tes_%s%d" % [t.t, t.k]); t.preso = true; var kk: String = {"stella": "stelle", "forziere": "forzieri", "bottiglia": "bottiglie"}[t.t]; var l: Array = G.dati.get(kk, []); l.append(t.k); G.dati[kk] = l; var n: Node3D = t.nodo
+	togli_interagibile("tes_%s%d" % [t.t, t.k]); t.preso = true; var kk: String = DOVE_T[t.t]; var l: Array = G.dati.get(kk, []); l.append(t.k); G.dati[kk] = l; var n: Node3D = t.nodo
 	match t.t:
 		"stella":
 			G.suono.fai("s_stella", -1); Fx.scoppio(G.luoghi, t.pos, Color(1, 0.85, 0.5), 1.2); if n: n.queue_free()
 			if l.size() % 4 == 0: G.pg.mana_max += 10; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("Stella caduta %d/24 — il tuo mana cresce: +10" % l.size())
 			else: G.ui.notifica("Stella caduta %d/24" % l.size())
 			if l.size() == 24: G.ui.titolo("Tutte le stelle", "Il cielo ringrazia, e tu pure", 3.0)
-		"forziere":
+		"forziere", "forz3":
 			G.suono.fai("s_forziere", -2)
 			if n:
 				for c in n.get_children(): c.queue_free()
@@ -421,7 +450,14 @@ func _prendi(t: Dictionary) -> void:
 			G.suono.fai("s_pagina", 0)
 			if n: n.queue_free()
 			G.ui.dialogo(null, [["Messaggio", BOTTIGLIE[t.k]]], Callable()); monete(3)
+		"bott3":
+			G.suono.fai("s_pagina", 0)
+			if n: n.queue_free()
+			G.ui.notifica("Bottiglia %d di 10" % l.size()); G.ui.dialogo(null, [Testi3.BOTTIGLIE[t.k]], _letta.bind(l.size()))
 	salva()
+func _letta(n: int) -> void:
+	if n == 1: G.ui.diario("Questa calligrafia… storta, veloce, con le «g» che sembrano lumache. È la tua.")
+	elif n == 10: G.ui.diario("Tutte e dieci. Diglielo, a Marea.")
 func monete(n: int) -> void: G.dati.monete = int(G.dati.get("monete", 0)) + n; G.ui.notifica("+%d monete" % n)
 
 func negozio(id: String) -> void:
@@ -435,7 +471,8 @@ func segna(p: Vector3) -> void: segnalino = p
 func salta_a(g: Dictionary) -> void:
 	get_tree().paused = false; if G.in_scuola() and not G.ui.Pianta.libero(): G.ui.suggerisci("Non adesso: prima finisci quello che stai facendo", 3.0); return
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
-	G.pg.fermo = true; G.suono.fai("s_nexus", -2, 0.8); await G.ui.dissolvi(1.0, 0.6); if G.in_scuola(): G.scuola.metti_fuori(g.pos, G.pg.yaw); G.pg.modo = "piedi"; var p: Vector3 = g.pos + Vector3(2.2, 0, 2.2); p.y = G.alt(p.x, p.z) + 0.2; _posa(p, G.pg.yaw); for i in 4: await get_tree().process_frame
+	G.pg.fermo = true; G.suono.fai("s_nexus", -2, 0.8); await G.ui.dissolvi(1.0, 0.6); if G.in_scuola(): G.scuola.metti_fuori(g.pos, G.pg.yaw); G.pg.modo = "piedi"; var p: Vector3 = g.pos + Vector3(2.2, 0, 2.2); p.y = G.alt(p.x, p.z) + 0.2; _posa(p, G.pg.yaw); if G.mondo.nome == "arcipelago": _barca_vicina(p)
+	for i in 4: await get_tree().process_frame
 	G.pg.fermo = false; await G.ui.dissolvi(0.0, 0.8)
 
 # ---------- corsa degli anelli

@@ -108,10 +108,11 @@ func _process(dt: float) -> void:
 		if l.t <= 0.0: l.nodo.queue_free(); lastre.erase(l)
 
 func premi() -> void:
-	if (G.dati.get("incantesimi", []) as Array).is_empty() or attesa > 0.0 or G.pg.modo == "acqua": return
+	if (G.dati.get("incantesimi", []) as Array).is_empty() or attesa > 0.0 or (G.pg.modo == "acqua" and not G.pg.immerso): return
 	if muti.has(scelto): G.suono.fai("s_vuoto", -6, 0.7); G.ui.segnala("…", Color(0.7, 0.6, 1.0)); attesa = 0.3; return
 	var i: Dictionary = INFO[scelto]
 	if G.pg.modo == "scopa" and scelto not in ["volatus", "ignis", "fulgur", "lux", "gelum"] and grado("volatus") < 2: return
+	if G.pg.immerso and scelto in ["ignis", "volatus"]: attesa = 0.6; G.pg.bolle(G.pg.punta(), 16, 0.11); G.suono.fai("s_bracciata", -8, 1.6); G.ui.segnala("Bolle.", Color(0.7, 0.95, 1.0)); return
 	if G.pg.mana < i.mana: G.suono.fai("s_vuoto", -8); G.ui.lampo_mana(); return
 	G.pg.mana -= i.mana; attesa = i.attesa; G.pg.lancia_anim(); G.dati["lanci"] = int(G.dati.get("lanci", 0)) + 1
 	Fx.emetti(self, {"pos": G.pg.punta(), "una": true, "n": 12, "vita": 0.4, "m": Fx.mat(3, 3.0), "dim": 0.05, "vel": 0.6, "vel2": 1.8, "col": [Color.WHITE, colore(scelto), Color(colore(scelto), 0)]})
@@ -182,7 +183,7 @@ func _colpi(dt: float) -> void:
 			var q := PhysicsRayQueryParameters3D.create(a, b, 1 | 4); var r := sp.intersect_ray(q)
 			if r: fine = true; p = r.position; nor = r.normal
 			elif b.y < G.alt(b.x, b.z): fine = true; p = Vector3(b.x, G.alt(b.x, b.z), b.z)
-			elif b.y < G.mare.livello(b.x, b.z) and G.alt(b.x, b.z) < -0.05: fine = true; p = b; nor = Vector3.UP; if c.tipo == "gelum" and c.mio: _lastra(b)
+			elif b.y < G.mare.livello(b.x, b.z) and G.alt(b.x, b.z) < -0.05 and a.y >= G.mare.livello(a.x, a.z) - 0.05: fine = true; p = b; nor = Vector3.UP; if c.tipo == "gelum" and c.mio: _lastra(b)
 		if fine or c.vita <= 0.0:
 			colpi.erase(c); n.queue_free()
 			if fine: _impatto(c, p, nor)
@@ -297,7 +298,7 @@ func _lastra(p: Vector3) -> void:
 	for i in 11:
 		var a: Vector3 = pt[i]; var q: Vector3 = pt[(i + 1) % 11]; var g := Vector3(0, -0.45, 0)
 		for v in [Vector3(0, 0.15, 0), a + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a + Vector3(0, 0.13, 0), a * 0.8 + g, q + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a * 0.8 + g, q * 0.8 + g]: st.add_vertex(v)
-	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.13; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = m; b.add_child(mi)
+	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.2; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = m; b.add_child(mi)
 	add_child(b); b.position = Vector3(p.x, 0.06, p.z); b.scale = Vector3.ONE * 0.05; b.create_tween().tween_property(b, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); lastre.append({"nodo": b, "t": 30.0}); if lastre.size() > 26: lastre[0].t = minf(lastre[0].t, 1.4)
 
 # ---------- Vis
@@ -348,6 +349,7 @@ func scaglia() -> void:
 # ---------- Ventus
 func fai_ventus() -> void:
 	G.suono.fai("s_ventus", -4); var o: Vector3 = G.pg.global_position + Vector3(0, 1.2, 0); var d: Vector3 = G.pg.guarda(); var col := colore("ventus")
+	if G.pg.immerso: G.pg.spinta_sub = G.pg.guarda() * 15.0; G.pg.bolle(o + Vector3(0, 1.2, 0) + G.pg.guarda(), 24, 0.10)
 	if G.pg.modo == "barca": G.barca.raffica(); _vento_fx(o + Vector3(0, 1, 0), G.barca.avanti()); return
 	if d.y < -0.62:
 		G.pg.velocity = Vector3(G.pg.velocity.x * 1.25, 12.5 if grado("ventus") < 1 else 14.6, G.pg.velocity.z * 1.25); G.pg.floor_snap_length = 0.0; G.pg._coyote = 0.0; G.pg.global_position.y += 0.1; Fx.emetti(self, {"pos": G.pg.global_position, "una": true, "n": 40, "vita": 0.7, "m": Fx.mat(0, 1.0), "dim": 0.5, "vel": 3.0, "vel2": 7.0, "anello": 0.8, "dir": Vector3.UP, "spread": 60, "damp": 5.0, "col": [Color(col, 0.6), Color(col, 0)]}); _tocca("ventus", G.pg.global_position, 2.0); return
@@ -437,6 +439,7 @@ func fulmine(p: Vector3) -> void:
 # ---------- Volatus
 func fai_volatus() -> void:
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
+	elif G.isole and not G.isole.ha("ultima"): G.ui.diario("Niente vento, niente scopa. È nel manuale. Pagina due."); G.suono.fai("s_vuoto", -8)
 	elif G.in_scuola() or G.cielo.interno > 0.5: G.ui.diario("Qui dentro no. Ho già rotto un lampadario, credo.")
 	else: G.pg.sali_scopa()
 

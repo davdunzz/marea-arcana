@@ -8,6 +8,7 @@ func _ready():
 	var c=preload("res://game/cielo.gd").new(); G.cielo=c; add_child(c); c.scorre=false; c.qualita(2)
 	var f=preload("res://game/flora.gd").new(); G.flora=f; add_child(f); t0=Time.get_ticks_msec(); f.carica(); print("flora ",Time.get_ticks_msec()-t0)
 	if ResourceLoader.exists("res://game/luoghi.gd"): var l=load("res://game/luoghi.gd").new(); G.luoghi=l; add_child(l); t0=Time.get_ticks_msec(); l.costruisci(nome); print("luoghi ",Time.get_ticks_msec()-t0)
+	if OS.has_environment("SVEGLIA") and G.isole: G.isole.tart.metti(1.0); G.isole.sveglia_vulcano(true); G.isole.accendi_faro(true); for i in 5: G.isole.accendi_lume(i,true)
 	var cam:=Camera3D.new(); cam.fov=70; cam.far=8000; cam.near=.08; add_child(cam); cam.current=true
 	var foto:=[]; var cur:=[]
 	for x in a.slice(1):
@@ -23,4 +24,4 @@ func _ready():
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_jpg(q[0],0.9)
 		print(q[0]," tris ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," draw ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-	get_tree().quit()
+	OS.kill(OS.get_process_id())

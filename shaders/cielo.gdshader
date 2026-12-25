@@ -38,7 +38,11 @@ void sky(){
 	else{
 		float nt=1.-smoothstep(-.14,.06,s);
 		if(nt>.01&&d.y>-.05){vec3 q=d*190.;vec3 i=floor(q);float r=h3(i);if(r>.9945){vec3 f=fract(q)-.5;float b=smoothstep(.42,0.,length(f))*(.35+.65*fract(r*913.))*(.75+.25*sin(t*2.6+r*900.));c+=mix(vec3(.75,.85,1.),vec3(1.,.85,.65),fract(r*77.))*b*2.4*nt;}
-			vec3 ax=normalize(vec3(.35,.25,.9));float ml=exp(-q2_(dot(d,ax)*3.6));float mn=texture(rumore,d.xz*.8+d.y*.3).r;c+=vec3(.05,.065,.12)*ml*(.35+mn*1.3)*nt;}
+			// via lattea: il rumore corre lungo la fascia, non in verticale, e al centro ha una vena di polvere
+			vec3 ax=normalize(vec3(.35,.25,.9)),bx=normalize(cross(ax,vec3(0.,1.,0.))),by=cross(ax,bx);float da=dot(d,ax);vec2 mu=vec2(atan(dot(d,bx),dot(d,by))/6.2832,da);
+			float m1=texture(rumore,mu*vec2(2.,.55)).r,m3=texture(rumore,mu*vec2(7.,2.1)+.3).r,m4=texture(rumore,mu*vec2(23.,6.4)+.6).r;float mn=m1*.5+m3*.32+m4*.18;float ml=exp(-q2_((da+(m1-.5)*.16)*3.9));
+			float ve=exp(-q2_((da+(m3-.5)*.22)*13.))*smoothstep(.34,.62,m3*.6+m1*.4);c+=mix(vec3(.050,.066,.122),vec3(.115,.098,.125),smoothstep(.45,.75,mn))*ml*(.12+1.75*smoothstep(.30,.80,mn))*(1.-ve*.8)*nt;
+			vec3 q2=d*330.;vec3 i2=floor(q2);float r2=h3(i2+7.);if(r2>.9975-ml*.012){vec3 f2=fract(q2)-.5;c+=vec3(.55,.62,.8)*smoothstep(.40,0.,length(f2))*.30*fract(r2*517.)*nt;}}
 		// luna grande e luna piccola
 		float lm=dot(d,dir_luna);if(lm>.9985){vec3 ux=normalize(cross(dir_luna,vec3(0.,1.,0.)));vec3 uy=cross(ux,dir_luna);vec2 m=vec2(dot(d,ux),dot(d,uy))/.0525;float r=length(m);if(r<1.){float cr=texture(rumore,m*.16+.3).r;c=mix(c,vec3(.95,.93,.86)*(.6+cr*.62)*1.5,smoothstep(1.,.93,r)*mix(.35,1.,nt));}}
 		vec3 l2=normalize(dir_luna+vec3(.32,.12,.1));float m2=dot(d,l2);if(m2>.99985)c=mix(c,vec3(.55,.75,1.)*1.4,smoothstep(.99985,.99990,m2)*mix(.3,1.,nt));

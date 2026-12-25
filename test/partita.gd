@@ -36,7 +36,7 @@ func aspetta(s: float) -> void:
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
-	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); b2.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
+	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); b2.b = self; b3.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
 	var k := -1; for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == opz.da: k = i
 	if opz.da == "risveglio": await g._carica_mappa("isola"); g.nuova()
 	else:
@@ -48,12 +48,23 @@ func _ready() -> void:
 		var v: Array = d.luoghi[lu]; G.dati = {"tappa": opz.da, "incantesimi": inc, "mappa": mp, "pos": [v[0] + 5, v[2] + 1, v[1] + 9], "bacchetta": 1 if k > ind("bacchetta") else 0, "sigilli": [] if k < ind("elio") else ["a"], "nome": "Prova", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": k > ind("spiga")}
 		if k <= ind("specchio"): G.dati.erase("nome"); G.dati.erase("casa")
 		if k > ind("finale") and opz.da != "libero":
-			G.dati.merge({"libro": 2, "sveglio2": k > ind("risveglio2"), "sveglio3": k > ind("mattino2"), "punti": [150, 160, 155], "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
+			G.dati.merge({"libro": 2, "sveglio2": k > ind("risveglio2"), "sveglio3": k > ind("mattino2"), "punti": [150, 160, 155], "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.get("astralba", [0, 0, 0]); G.dati.pos = [ca[0], 92.6, ca[1]]
 			if k > ind("pozioni"): G.dati.infusi = 3
 			if k > ind("creature"): G.dati.volpe = "Biscotto"
 			if k > ind("registro"): G.dati.sezione_muta = true
 			if k > ind("scala142"): G.dati.muro142 = true
 			if k > ind("salto"): G.dati.salto_fatto = true
+		if k > ind("festa") and opz.da != "libero":
+			G.dati.merge({"libro": 3, "ponte3": 1, "sveglio3": true, "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "maestria": {"ignis": 80, "fulgur": 60, "ventus": 60, "lux": 40, "vis": 30, "gelum": 40, "scutum": 40, "nexus": 20, "volatus": 20}}, true)
+			var cn: Array = d.luoghi.get("cancello", [0, 0, 0]); G.dati.pos = [v[0] + 5, v[2] + 1, v[1] + 9] if opz.da != "brezza3" else [cn[0] + 6, cn[2] + 1, cn[1] + 14]
+			if k > ind("scafo3"): G.dati.polena = 1
+			if k > ind("senzanome"): G.dati.bimba = "Pulce"
+			if k > ind("tre_isole"): G.dati.nomi3 = ["dondola", "promessa", "vetriola"]; G.dati.inc = {"dondola": 99, "promessa": 99, "vetriola": 99}
+			if k > ind("sirene3"): G.dati.bolla = true
+			if k > ind("sotto3"): G.dati.nomi3.append("altomare")
+			if k > ind("nome3"): G.dati.nomi3.append("ultima"); G.dati.nome_isola = "Casa Storta"
+			if opz.da == "luce3": var ar: Array = d.luoghi.arrivo; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
+			elif mp == "arcipelago" and opz.da in ["sirene3", "sotto3", "bonaccia3", "tre_isole"]: var ar: Array = {"sirene3": [-600, 700], "sotto3": [330, 1040], "bonaccia3": [330, 1190], "tre_isole": [-440, -1050]}[opz.da]; G.dati.barca = [ar[0], ar[1], 0.0]; G.dati.pos = [ar[0], 1.0, ar[1]]; G.dati.in_barca = true
 		if opz.has("extra"): G.dati.merge({"libro": 2, "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Biscotto", "sezione_muta": true, "muro142": true, "salto_fatto": true, "finito2": true, "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
 		if opz.da == "varco": G.dati.barca = [d.luoghi.caletta[0] + 14, d.luoghi.caletta[1] + 8, 1.2]; G.dati.in_barca = true
 		var f := FileAccess.open(g.SALVA, FileAccess.WRITE); f.store_string(JSON.stringify(G.dati)); f.close(); g.continua()
@@ -63,6 +74,7 @@ func _ready() -> void:
 	while G.storia.attuale() != opz.a:
 		var t: String = G.storia.attuale(); var t0 := t_sim; var ok: bool = await tappa(t)
 		if not ok: male("tappa %s non completata" % t); break
+		if finito: break
 		var t1 := t_sim
 		while G.storia.attuale() == t and t_sim - t1 < 25.0: await passo_()
 		if G.storia.attuale() == t: male("tappa %s: nessun avanzamento" % t); break
@@ -80,6 +92,7 @@ func _chiudi_schermi() -> void:
 	await passo_()
 
 func tappa(t: String) -> bool:
+	if G.isole or (G.storia.i > ind("festa") and t != "libero"): return await b3.tappa(t)
 	match t:
 		"risveglio": return await prendi("diario")
 		"rune", "funghi": return await bersagli("lux", 7.0)
@@ -125,6 +138,8 @@ func tappa(t: String) -> bool:
 	if t.begins_with("pagina_") or t == "finale": return await prendi("pagina")
 	return await b2.tappa(t)
 var b2 = preload("res://test/scuola_bot.gd").new()
+var finito := false
+var b3 = preload("res://test/isole_bot.gd").new()
 
 # ---------- cammino
 func alt(x: float, z: float) -> float: return G.alt(x, z)
@@ -154,15 +169,23 @@ func _libero(k: Vector2i) -> Vector2i:
 				if gr.is_in_boundsv(c) and not gr.is_point_solid(c): return c
 	return k
 
+class Fitta extends AStarGrid2D:
+	## il costo dipende dal dislivello fra due caselle, non dalla casella: le rampe strette restano percorribili
+	var ys := {}
+	func _compute_cost(a: Vector2i, b: Vector2i) -> float:
+		var d := 0.6 * Vector2(b - a).length(); var y: float = ys.get(b, 0.0) - ys.get(a, 0.0)
+		if y > 0.85 * d / 0.6: return d + 260.0
+		if y < -0.85 * d / 0.6: return d + 9.0 - y * 3.0
+		return d * (14.0 if absf(y) > 1.05 * d else 1.0)
+	func _estimate_cost(a: Vector2i, b: Vector2i) -> float: return 0.6 * Vector2(b - a).length()
 func fine_(da: Vector3, a: Vector3) -> Array:
 	## griglia fitta attorno, per porte, scale e interni
-	var ce := 0.6; var mi := Vector2(minf(da.x, a.x), minf(da.z, a.z)) - Vector2(14, 14); var ma := Vector2(maxf(da.x, a.x), maxf(da.z, a.z)) + Vector2(14, 14); var nx := int((ma.x - mi.x) / ce); var nz := int((ma.y - mi.y) / ce); var q := AStarGrid2D.new(); q.region = Rect2i(0, 0, nx, nz); q.cell_size = Vector2(ce, ce); q.offset = mi; q.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; q.update(); var sp: PhysicsDirectSpaceState3D = G.pg.get_world_3d().direct_space_state; var cs := PhysicsShapeQueryParameters3D.new(); cs.shape = CapsuleShape3D.new(); cs.shape.radius = 0.36; cs.shape.height = 1.3; cs.collision_mask = 1; cs.exclude = [G.pg.get_rid()]; var ys := {}
+	var ce := 0.6; var mi := Vector2(minf(da.x, a.x), minf(da.z, a.z)) - Vector2(14, 14); var ma := Vector2(maxf(da.x, a.x), maxf(da.z, a.z)) + Vector2(14, 14); var nx := int((ma.x - mi.x) / ce); var nz := int((ma.y - mi.y) / ce); var q := Fitta.new(); q.region = Rect2i(0, 0, nx, nz); q.cell_size = Vector2(ce, ce); q.offset = mi; q.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES; q.update(); var sp: PhysicsDirectSpaceState3D = G.pg.get_world_3d().direct_space_state; var cs := PhysicsShapeQueryParameters3D.new(); cs.shape = CapsuleShape3D.new(); cs.shape.radius = 0.36; cs.shape.height = 1.3; cs.collision_mask = 1; cs.exclude = [G.pg.get_rid()]; var ys := {}
 	for i in nx:
 		for j in nz:
 			var x := mi.x + i * ce; var z := mi.y + j * ce; var su := maxf(da.y, a.y) + 1.4; var r := PhysicsRayQueryParameters3D.create(Vector3(x, su, z), Vector3(x, minf(da.y, a.y) - 8.0, z), 1); r.exclude = cs.exclude; var h := sp.intersect_ray(r); var y: float = maxf(h.position.y if h else -1e9, alt(x, z)); ys[Vector2i(i, j)] = y; cs.transform.origin = Vector3(x, y + 1.25, z)
 			if y < -0.9 or not sp.intersect_shape(cs, 1).is_empty(): q.set_point_solid(Vector2i(i, j))
-	for i in nx - 1:
-		for j in nz - 1: var k := Vector2i(i, j); if absf(ys[k] - ys[k + Vector2i(1, 0)]) > 0.85 or absf(ys[k] - ys[k + Vector2i(0, 1)]) > 0.85: q.set_point_weight_scale(k, 25.0)
+	q.ys = ys
 	var s := _vic(q, Vector2i(((Vector2(da.x, da.z) - mi) / ce).round())); var e := _vic(q, Vector2i(((Vector2(a.x, a.z) - mi) / ce).round())); return Array(q.get_point_path(s, e, true))
 func _vic(q: AStarGrid2D, k: Vector2i) -> Vector2i:
 	for r in 7:

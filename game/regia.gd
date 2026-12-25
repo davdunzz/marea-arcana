@@ -59,7 +59,7 @@ func gira(piani: Array, opz := {}) -> void:
 		for p in piani: for e in p.get("ev", []): if e.size() > 2 and e[2]: (e[1] as Callable).call()
 		if is_instance_valid(scena): scena.queue_free()
 		scena = null; return
-	attiva = true; _salta = false; _tenuto = 0.0; var g = G.gioco; var era_hud: bool = G.ui.hud.visible; var era_fermo: bool = G.pg.fermo; var era_sotto: bool = G.cielo.sotto; G.pg.fermo = true; G.ui.hud.visible = false; G.pg.braccia.visible = false; G.pg.set_process(false); G.pg.intoccabile = 99.0; _crea_ui(); _bande(1.0 if opz.get("nero", false) else 0.0)
+	attiva = true; _salta = false; _tenuto = 0.0; G.cielo.cielo_scena = float(opz.get("cielo", -1.0)); var g = G.gioco; var era_hud: bool = G.ui.hud.visible; var era_fermo: bool = G.pg.fermo; var era_sotto: bool = G.cielo.sotto; G.pg.fermo = true; G.ui.hud.visible = false; G.pg.braccia.visible = false; G.pg.set_process(false); G.pg.intoccabile = 99.0; _crea_ui(); _bande(1.0 if opz.get("nero", false) else 0.0)
 	cam = Camera3D.new(); add_child(cam); cam.cull_mask = 0x7FFFF; cam.far = 9000; cam.near = 0.08; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.global_transform = G.pg.cam.global_transform; cam.fov = G.pg.cam.fov; var ult: Vector3 = G.pg.cam.global_position; var primo := true; var era_mus: String = G.suono.forzato; if opz.has("musica"): G.suono.forzato = opz.musica
 	if not opz.get("nero", false): await G.ui.dissolvi(1.0, 0.35)
 	_bande(1.0); cam.current = true; G.ui.togli_titolo()
@@ -69,7 +69,13 @@ func gira(piani: Array, opz := {}) -> void:
 		if p.has("punti"): cur = Curve3D.new(); var pt: Array = p.punti; for k in pt.size(): var q0 := _v(pt[maxi(k - 1, 0)]); var q1 := _v(pt[mini(k + 1, pt.size() - 1)]); var m := (q1 - q0) / 6.0; cur.add_point(_v(pt[k]), -m, m)
 		var o0 := cur.sample_baked(0.0) if cur else _v(p.da)
 		if ult.distance_to(o0) > 50.0 and not G.in_scuola() and not p.get("fermo", false): G.mondo.aggiorna(o0, true); G.flora.aggiorna(o0, true); G.mare.segui(o0)
-		if (p.get("nero", false) or primo) and not p.get("taglio", false): G.ui.velo.color = Color(0, 0, 0, 1); G.ui.dissolvi(0.0, float(p.get("apre", 0.7)))
+		if (p.get("nero", false) or primo) and not p.get("taglio", false):
+			G.ui.velo.color = Color(0, 0, 0, 1)
+			if primo:
+				# la luce del cielo si aggiorna un pezzo alla volta: si aspetta al buio, cosi' nessuno vede il cambio
+				var m0 := _v(p.guarda); if o0.distance_to(m0) > 0.05: cam.look_at_from_position(o0, m0, Vector3.UP if absf((m0 - o0).normalized().y) < 0.99 else Vector3.RIGHT)
+				G.vista = o0; G.cielo._agg = 0.0; for z in 14: await get_tree().process_frame
+			G.ui.dissolvi(0.0, float(p.get("apre", 0.7)))
 		primo = false; _t = 0.0
 		while _t < T and not _salta:
 			var k := clampf(_t / T, 0.0, 1.0); if p.get("dolce", true): k = k * k * (3.0 - 2.0 * k)
@@ -87,7 +93,7 @@ func gira(piani: Array, opz := {}) -> void:
 		p["_ev"] = ev
 	# chi salta non perde i fatti: gli eventi segnati come importanti accadono lo stesso
 	for p in piani: for e in p.get("_ev", p.get("ev", [])): if e.size() > 2 and e[2]: (e[1] as Callable).call()
-	await G.ui.dissolvi(1.0, 0.3); G.pg.cam.current = true; cam.queue_free(); G.vista = Vector3.INF; _ui.queue_free(); if is_instance_valid(scena): scena.queue_free()
+	await G.ui.dissolvi(1.0, 0.3); G.cielo.cielo_scena = -1.0; G.pg.cam.current = true; cam.queue_free(); G.vista = Vector3.INF; _ui.queue_free(); if is_instance_valid(scena): scena.queue_free()
 	scena = null; G.ui.hud.visible = era_hud; G.pg.set_process(true); G.pg.intoccabile = 0.0; G.pg.scossa = 0.0; if opz.has("musica"): G.suono.forzato = era_mus
 	var gp: Vector3 = G.pg.global_position
 	if not G.in_scuola(): G.mondo.aggiorna(gp, true); G.flora.aggiorna(gp, true); G.mare.segui(gp); g._segui_cam(G.pg.cam.global_position)

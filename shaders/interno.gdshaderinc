@@ -31,13 +31,13 @@ void vertex(){
 }
 void fragment(){
 #ifdef PIATTO
-	vec3 b=pow(abs(normalize(on)),vec3(4.));b/=b.x+b.y+b.z;vec3 g=texture(tex,op.zy).rgb*b.x+texture(tex,op.xz).rgb*b.y+texture(tex,op.xy).rgb*b.z;float m=dot(textureLod(tex,vec2(.5),8.).rgb,vec3(.33));vec3 c=tinta.rgb*mix(1.,dot(g,vec3(.33))/max(m,.02),forza);vec3 r=texture(nor,op.zy).xyz*b.x+texture(nor,op.xz).xyz*b.y+texture(nor,op.xy).xyz*b.z;ROUGHNESS=ruvido;float fz=forza*.8;
+	vec3 b=pow(abs(normalize(on)),vec3(4.));b/=b.x+b.y+b.z;vec3 g=texture(tex,op.zy).rgb*b.x+texture(tex,op.xz).rgb*b.y+texture(tex,op.xy).rgb*b.z;float m=dot(textureLod(tex,vec2(.5),8.).rgb,vec3(.33));vec3 c=tinta.rgb*mix(1.,dot(g,vec3(.33))/max(m,.02),forza);vec3 r=texture(nor,op.zy).xyz*b.x+texture(nor,op.xz).xyz*b.y+texture(nor,op.xy).xyz*b.z;ROUGHNESS=max(ruvido,.2);float fz=forza*.8;
 #else
 	vec2 u=UV*scala;vec4 t=texture(tex,u);
 #ifdef TAGLIO
 	if(t.a<.5)discard;
 #endif
-	vec3 c=t.rgb*tinta.rgb;vec3 r=texture(nor,u).xyz;ROUGHNESS=texture(rug,u).r*ruvido;float fz=forza;
+	vec3 c=t.rgb*tinta.rgb;vec3 r=texture(nor,u).xyz;ROUGHNESS=max(texture(rug,u).r*ruvido,.2);float fz=forza;
 #endif
 	vec2 n2=(r.xy*2.-1.)*fz;float ril=clamp(1.+n2.y*.85+n2.x*.45,.35,1.75);
 	NORMAL_MAP=r;NORMAL_MAP_DEPTH=fz;ALBEDO=c;METALLIC=metallo;SPECULAR=speculare;

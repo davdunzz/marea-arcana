@@ -16,15 +16,20 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
 	seed(int(opz.seme)); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; statici()
 	if opz.mappa == "scuola": await _scuola(); return
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % opz.mappa)); var v: Array = d.luoghi["tobia" if opz.mappa == "isola" else "portolume"]
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % opz.mappa)); var v: Array = d.luoghi[{"isola": "tobia", "brumaria": "portolume", "arcipelago": "piazza"}[opz.mappa]]
 	G.dati = {"tappa": "ritorno" if opz.mappa == "isola" else "libero", "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [v[0] + 5, v[2] + 1, v[1] + 9], "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Prova", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true}
 	if opz.mappa == "brumaria": G.dati.merge({"libro": 2, "sveglio2": true, "sveglio3": true, "punti": [150, 160, 155], "infusi": 3, "volpe": "Brace", "sezione_muta": true, "muro142": true, "salto_fatto": true})
+	if opz.mappa == "arcipelago":
+		# ogni seme parte da un punto diverso del Libro Terzo
+		var tp: String = opz.get("tappa", T3[int(opz.seme) % T3.size()]); var k := T3.find(tp); G.dati.merge({"tappa": tp, "libro": 3, "ponte3": 1, "polena": int(opz.seme) % 3, "infusi": 3, "volpe": "Brace", "canna": 1, "finito2": true, "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"].slice(0, [0, 0, 0, 0, 1, 4, 4, 4, 5, 5, 5, 6][k]), "bolla": k >= 6, "inc": {}}, true); if k >= 11: G.dati.nome_isola = "Prova"
 	await g._carica_mappa(opz.mappa); g._entra()
 	while not g.in_gioco or G.pg.fermo: await fr(1)
 	G.barca.appari(_mare(), 0.0)
+	var nome_t: String = opz.mappa + (" " + String(G.dati.tappa) if opz.mappa == "arcipelago" else "")
 	for k in int(opz.prove): await prova(k)
-	print("FUZZ %s: %d prove, %d problemi %s" % [opz.mappa, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
+	print("FUZZ %s: %d prove, %d problemi %s" % [nome_t, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
 
+const T3 := ["luce3", "marea3", "senzanome", "olio3", "tre_isole", "tre_isole", "sirene3", "sotto3", "registro3", "bonaccia3", "ultima3", "libero"]
 func statici() -> void:
 	## ogni suono, modello e testo citato negli script esiste davvero
 	var re := RegEx.new(); re.compile("\"(s_[a-z0-9_]+|m_[a-z_]+|a_[a-z]+|(?:oggetti|creature|personaggi|edifici|natura|alberi|castello)/[A-Za-z0-9_]+)\"(?! *[+%])")
@@ -54,7 +59,8 @@ func _controlla(che: String) -> void:
 	if not p.is_finite(): male("posizione non valida|" + che); G.pg.teletrasporta(_terra(), 0.0); return
 	if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s terreno %.2f" % [che, p, G.alt(p.x, p.z)])
 	# chi cade da cinquanta metri va sotto, e poi torna su: e' un guaio solo se ci resta
-	_giu = _giu + 1 if G.pg.modo == "acqua" and p.y < -4.0 else 0; if _giu > 6: male("affonda|%s %s" % [che, p])
+	_giu = _giu + 1 if G.pg.modo == "acqua" and p.y < -4.0 and not G.pg.immerso else 0; if _giu > 6: male("affonda|%s %s" % [che, p])
+	if G.pg.modo == "acqua" and p.y < G.alt(p.x, p.z) - 1.2: male("sotto il fondale|%s %s fondo %.2f" % [che, p, G.alt(p.x, p.z)])
 	if G.pg.velocity.length() > 70.0: male("velocita' folle|%s %s" % [che, G.pg.velocity])
 	if not G.pg.cam.global_transform.is_finite(): male("camera non valida|" + che)
 	var b: Vector3 = G.barca.global_position
@@ -74,7 +80,7 @@ func _calma() -> void:
 	if t >= 1500: male("bloccato|fermo=%s dial=%s schermo=%s" % [G.pg.fermo, G.ui.dial.size(), G.ui.nome_schermo]); G.pg.fermo = false
 
 func prova(k: int) -> void:
-	await _calma(); var tipo: String = ["piedi", "piedi", "piedi", "luogo", "luogo", "barca", "scopa", "cavallo", "acqua", "menu"][randi() % 10]
+	await _calma(); var tipo: String = ["piedi", "piedi", "piedi", "luogo", "luogo", "barca", "scopa", "cavallo", "acqua", "menu"][randi() % 10]; if opz.mappa == "arcipelago" and tipo in ["scopa", "cavallo"]: tipo = ["barca", "sotto"][randi() % 2] if tipo == "cavallo" or not G.isole.ha("ultima") else tipo
 	if opz.mappa == "isola" and tipo in ["cavallo"]: tipo = "piedi"
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.smonta(); G.pg.modo = "piedi"; G.pg.vita = G.pg.vita_max; var che := "prova %d %s" % [k, tipo]
@@ -82,6 +88,13 @@ func prova(k: int) -> void:
 		"piedi", "scopa", "cavallo": g._posa(_terra() + Vector3(0, 0.3, 0), randf() * TAU)
 		"luogo": var P: Array = G.luoghi.P.values(); var p: Vector3 = P[randi() % P.size()] + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)); p.y = maxf(G.alt(p.x, p.z), 0.0) + 0.5; g._posa(p, randf() * TAU)
 		"acqua": g._posa(_mare(), randf() * TAU)
+		"sotto":
+			G.dati.bolla = randf() < 0.7; var c: Vector3 = [G.luoghi.P.sommersa, G.luoghi.P.campanile, G.luoghi.P.relitto, G.luoghi.P.sirene, G.luoghi.P.tartaruga][randi() % 5]; var p := c + Vector3(randf_range(-110, 110), 0, randf_range(-110, 110)); 
+			for z in 60:
+				if G.alt(p.x, p.z) < -3.0: break
+				p = c + Vector3(randf_range(-160, 160), 0, randf_range(-160, 160))
+			var fo: float = G.alt(p.x, p.z); if fo > -3.0: return
+			g._posa(Vector3(p.x, randf_range(maxf(fo, -9.0) + 0.6, -1.8), p.z), randf() * TAU)
 		"barca": var p := _mare(); g._posa(p + Vector3.UP, 0.0); G.barca.appari(p, randf() * TAU); G.barca.sali()
 		"menu":
 			for z in 6:
@@ -102,7 +115,7 @@ func prova(k: int) -> void:
 	if tipo == "scopa": G.pg.sali_scopa()
 	if tipo == "cavallo": G.pg.monta()
 	for s in randi_range(4, 9):
-		G.pg.auto_mov = Vector2(randf_range(-1, 1), randf_range(-1, 0.4)).normalized(); G.pg.auto_corri = randf() < 0.6; G.pg.yaw += randf_range(-1.2, 1.2); G.pg.pitch = randf_range(-1.0, 0.8)
+		G.pg.auto_mov = Vector2(randf_range(-1, 1), randf_range(-1, 0.4)).normalized(); G.pg.auto_corri = randf() < 0.6; G.pg.yaw += randf_range(-1.2, 1.2); G.pg.pitch = randf_range(-1.0, 0.8); if "auto_scendi" in G.pg: G.pg.auto_scendi = tipo == "sotto" and randf() < 0.5
 		if randf() < 0.4: G.pg.auto_salta = true
 		if randf() < 0.65: G.pg.mana = 100; G.magia.attesa = 0.0; G.magia.scegli(G.magia.ORDINE[randi() % (8 if tipo != "scopa" else 9)]); G.magia.auto_tieni = randf() < 0.5; G.magia.premi()
 		if randf() < 0.15: G.nemici.crea(["silente", "lupo", "ragno", "signore"][randi() % 4], G.pg.global_position + Vector3(randf_range(-9, 9), 1, randf_range(-9, 9)))

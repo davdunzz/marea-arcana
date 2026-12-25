@@ -57,4 +57,12 @@ P['affogato2']=gente('cf_s','5a6a6e','93a8a4','1e2624','ice',T('f',1.3,peso=.2,c
 P['affogato3']=gente('cm','3e4c50','7f968c','20261f','ice',T('m',1.4,peso=.35,muscoli=.6,ciglio=4,barba='ispida',testa='fazzoletto',rosa=0.,tratti={'head/head-square':.5,'cheek/l-cheek-volume-decr':.7,'cheek/r-cheek-volume-decr':.7}),v3='3a4a30')
 P['spaventapasseri']=dict(c='cm_c',t='6a5a3a',v=['4a4a30','6a5a44','5a3220'],oro='c0a060',pelle='b08a4c',peli='2a2018',occhi='brown')
 P['eroe']=dict(c='eroe',v=['2a3a58','8a8272','1e2a44'],oro='c9a45a',pelle='c08a68',peli='2a2018',occhi='brown')
+# ---------- Libro Terzo
+P['marea']=gente('rf','e2ae34','b9805a','5a5450','deepblue',T('f',1.5,peso=.5,muscoli=.6,ciglio=12,capelli='bob02',orecchini=True,rosa=1.8,tratti={'cheek/l-cheek-bones-incr':.5,'cheek/r-cheek-bones-incr':.5,'nose/nose-hump-incr':.25,'chin/chin-prominent-incr':.3}),v3='1f4f6a')
+P['isolano1']=gente('cm','9ab8b0','b4744e','4a3a2c','brown',T('m',1.5,peso=.65,ciglio=1,capelli='short02',barba='baffi',testa='paglia',rosa=1.9,tratti={'head/head-round':.4}),v3='2f6a6a')
+P['isolano2']=gente('cm_c','b8b4a0','a87050','f0eee8','lightblue',T('m',2.0,peso=.35,ciglio=1,capelli='short01',barba='lunga',rosa=1.6,tratti={'nose/nose-scale-vert-incr':.6,'head/head-oval':.4}),v3='5a4632')
+P['bimba']=gente('cf_s','e8c860','d09468','2a1a12','brownlight',T('f',.05,ciglio=7,capelli='Braid01',rosa=2.0),v3='c8503a',gonna='3a7a8a')
+P['ampolla']=gente('cf_sg','c87a4a','c08a6c','e8e2d8','green',T('f',1.85,peso=.6,muscoli=.5,ciglio=11,capelli='afro01',occhiali=True,rosa=2.6,tratti={'nose/nose-point-down':.3,'chin/chin-prominent-incr':.4}),v3='3a3432',gonna='5a4a3a')
+P['ostro']=mago('prof_m','1a2c48','c8ccd0','142238','c8a860','93a6a8','dfe6e6','ice',T('m',1.8,peso=.4,muscoli=.6,ciglio=5,capelli='short02',barba='piena',testa='fazzoletto',rosa=0.,tratti={'chin/chin-width-incr':.6,'cheek/l-cheek-bones-incr':.6,'cheek/r-cheek-bones-incr':.6,'nose/nose-hump-incr':.5}))
+P['sirena']=gente('cf_s','8fd8d8','bfe0dc','d8f4f0','ice',T('f',1.0,peso=.35,ciglio=3,capelli='long01',rosa=.6,tratti={'head/head-oval':.6}),v3='6ab8c0',gonna='4a9aa8')
 json.dump(P,open('/home/claude/marea-arcana/assets/persone.json','w'),ensure_ascii=False,indent=0,separators=(',',':'));print(len(P))

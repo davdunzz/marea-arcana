@@ -11,11 +11,15 @@ var testo: Label
 var barra: ColorRect
 var fondo: ColorRect
 var http: HTTPRequest
+# la lingua si sceglie nel gioco: qui si legge soltanto
+const EN := {"Si salpa…": "Setting sail…", "Cerco novità oltre l'orizzonte…": "Looking for news beyond the horizon…", "Nessuna connessione: si gioca lo stesso": "No connection: we sail anyway", "Arriva la versione %s": "Version %s is coming in", "Aggiornamento rimandato: connessione interrotta": "Update postponed: connection lost", "Controllo che sia tutto a posto…": "Checking that everything is in order…", "Aggiornamento rimandato: file incompleto": "Update postponed: incomplete file", "C'è una versione nuova: spostami in una cartella dove posso scrivere": "There is a new version: please move me to a folder where I can write", "Pronto. Riparto…": "Ready. Starting again…", "  ·  %.1f di %.1f MB": "  ·  %.1f of %.1f MB"}
+var _en := false
+func _l(t: String) -> String: return EN.get(t, t) if _en else t
 var _peso := 0
 var _scarico := false
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT); _scena(); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	var o := _json("user://opzioni.json"); _en = o.get("lingua", "it" if not o.is_empty() or OS.get_locale_language() == "it" else "en") == "en"; set_anchors_preset(PRESET_FULL_RECT); _scena(); DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	if OS.is_debug_build():
 		for a in OS.get_cmdline_user_args(): if a.begins_with("server="): server = a.substr(7)
 	var j = _json("res://boot/base.json"); base = j.get("base", "")
@@ -23,20 +27,20 @@ func _ready() -> void:
 	if FileAccess.file_exists(exe + ".old"): DirAccess.remove_absolute(exe + ".old")
 	await get_tree().process_frame; await get_tree().process_frame
 	if base != "" and not "niente-aggiornamenti" in OS.get_cmdline_user_args(): await _aggiorna()
-	_applica(); await _dici("Si salpa…"); get_tree().change_scene_to_file("res://game/gioco.tscn")
+	_applica(); await _dici(_l("Si salpa…")); get_tree().change_scene_to_file("res://game/gioco.tscn")
 
 func _json(p: String) -> Dictionary:
 	if not FileAccess.file_exists(p): return {}
 	var j = JSON.parse_string(FileAccess.get_file_as_string(p)); return j if j is Dictionary else {}
 
 func _aggiorna() -> void:
-	_dici("Cerco novità oltre l'orizzonte…"); var m := await _manifesto()
-	if m.is_empty(): _dici("Nessuna connessione: si gioca lo stesso"); return
+	_dici(_l("Cerco novità oltre l'orizzonte…")); var m := await _manifesto()
+	if m.is_empty(): _dici(_l("Nessuna connessione: si gioca lo stesso")); return
 	var st := _json(STATO)
 	if m.get("base", "") == base:
 		var p: Dictionary = m.get("patch", {}); var mia := int(st.get("build", 0)) if st.get("base", "") == base and FileAccess.file_exists(PATCH) else 0
 		if int(m.build) == mia or int(p.get("byte", 0)) == 0: return
-		if await _scarica(p, PATCH + ".tmp", "Arriva la versione %s" % m.versione):
+		if await _scarica(p, PATCH + ".tmp", _l("Arriva la versione %s") % m.versione):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(PATCH)); DirAccess.rename_absolute(ProjectSettings.globalize_path(PATCH + ".tmp"), ProjectSettings.globalize_path(PATCH)); _salva({"base": base, "build": int(m.build), "versione": m.versione, "sha256": p.sha256, "exe_provato": st.get("exe_provato", "")})
 	else: await _nuovo_exe(m, st)
 
@@ -51,18 +55,18 @@ func _scarica(p: Dictionary, dove: String, t: String) -> bool:
 	http = HTTPRequest.new(); http.use_threads = true; http.download_file = dove; http.download_chunk_size = 1 << 18; add_child(http); _peso = int(p.byte); _dici(t); fondo.visible = true; _scarico = true
 	if http.request(server + String(p.file)) != OK: _scarico = false; return false
 	var r: Array = await http.request_completed; _scarico = false; http.queue_free()
-	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200: _dici("Aggiornamento rimandato: connessione interrotta"); return false
-	_dici("Controllo che sia tutto a posto…"); await get_tree().process_frame
-	if FileAccess.get_sha256(dove) != String(p.sha256): DirAccess.remove_absolute(ProjectSettings.globalize_path(dove) if dove.begins_with("user://") else dove); _dici("Aggiornamento rimandato: file incompleto"); return false
+	if r[0] != HTTPRequest.RESULT_SUCCESS or r[1] != 200: _dici(_l("Aggiornamento rimandato: connessione interrotta")); return false
+	_dici(_l("Controllo che sia tutto a posto…")); await get_tree().process_frame
+	if FileAccess.get_sha256(dove) != String(p.sha256): DirAccess.remove_absolute(ProjectSettings.globalize_path(dove) if dove.begins_with("user://") else dove); _dici(_l("Aggiornamento rimandato: file incompleto")); return false
 	return true
 
 func _nuovo_exe(m: Dictionary, st: Dictionary) -> void:
 	## cambia anche il motore: si sostituisce l'eseguibile e si riparte
 	var e: Dictionary = m.get("exe", {}); if e.is_empty() or st.get("exe_provato", "") == e.sha256: return
 	var exe := OS.get_executable_path(); var nuovo := exe + ".nuovo"; var f := FileAccess.open(nuovo, FileAccess.WRITE)
-	if f == null: _dici("C'è una versione nuova: spostami in una cartella dove posso scrivere"); await get_tree().create_timer(3.5).timeout; return
+	if f == null: _dici(_l("C'è una versione nuova: spostami in una cartella dove posso scrivere")); await get_tree().create_timer(3.5).timeout; return
 	f.close()
-	if not await _scarica(e, nuovo, "Arriva la versione %s" % m.versione): DirAccess.remove_absolute(nuovo); return
+	if not await _scarica(e, nuovo, _l("Arriva la versione %s") % m.versione): DirAccess.remove_absolute(nuovo); return
 	st["exe_provato"] = e.sha256; _salva(st)
 	if OS.get_name() != "Windows": OS.execute("chmod", ["+x", nuovo])
 	var fatto := false
@@ -71,7 +75,7 @@ func _nuovo_exe(m: Dictionary, st: Dictionary) -> void:
 		await get_tree().create_timer(0.3).timeout
 	if not fatto: DirAccess.remove_absolute(nuovo); st["exe_provato"] = ""; _salva(st); return
 	if DirAccess.rename_absolute(nuovo, exe) != OK: DirAccess.rename_absolute(exe + ".old", exe); return
-	_dici("Pronto. Riparto…"); await get_tree().create_timer(0.6).timeout; OS.create_process(exe, (["--headless"] if DisplayServer.get_name() == "headless" else []) + ["--"] + Array(OS.get_cmdline_user_args())); get_tree().quit(); await get_tree().create_timer(60.0).timeout
+	_dici(_l("Pronto. Riparto…")); await get_tree().create_timer(0.6).timeout; OS.create_process(exe, (["--headless"] if DisplayServer.get_name() == "headless" else []) + ["--"] + Array(OS.get_cmdline_user_args())); get_tree().quit(); await get_tree().create_timer(60.0).timeout
 
 func _applica() -> void:
 	var st := _json(STATO); var v := _json("res://versione.json")
@@ -86,7 +90,7 @@ func _dici(t: String) -> void: testo.text = t; await get_tree().process_frame
 
 func _process(_d: float) -> void:
 	if _scarico and http and is_instance_valid(http) and _peso > 0:
-		var b := http.get_downloaded_bytes(); barra.anchor_right = lerpf(barra.anchor_left, 0.7, clampf(float(b) / _peso, 0, 1)); testo.text = testo.text.get_slice("  ·  ", 0) + "  ·  %.1f di %.1f MB" % [b / 1048576.0, _peso / 1048576.0]
+		var b := http.get_downloaded_bytes(); barra.anchor_right = lerpf(barra.anchor_left, 0.7, clampf(float(b) / _peso, 0, 1)); testo.text = testo.text.get_slice("  ·  ", 0) + _l("  ·  %.1f di %.1f MB") % [b / 1048576.0, _peso / 1048576.0]
 
 func _scena() -> void:
 	var s := ColorRect.new(); s.set_anchors_preset(PRESET_FULL_RECT); add_child(s); var sm := ShaderMaterial.new(); var sh := Shader.new()

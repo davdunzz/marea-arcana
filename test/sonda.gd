@@ -3,7 +3,7 @@ extends Node
 const G = preload("res://game/g.gd")
 func _ready() -> void:
 	get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g)
-	G.dati = {"tappa": "libero", "incantesimi": ["lux", "vis", "ignis", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus"], "mappa": "brumaria", "pos": [0, 100, 0], "bacchetta": 1, "nome": "Davide", "casa": 1, "ora": 12.0, "cavallo": true, "sigilli": ["a", "b", "c"], "libro": 2, "punti": [180, 260, 90]}
+	G.dati = {"tappa": "libero", "finito3": true, "incantesimi": ["lux", "vis", "ignis", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus"], "mappa": "brumaria", "pos": [0, 100, 0], "bacchetta": 1, "nome": "Davide", "casa": 1, "ora": 12.0, "cavallo": true, "sigilli": ["a", "b", "c"], "libro": 2, "punti": [180, 260, 90]}
 	await g._carica_mappa("brumaria"); var c: Node3D = G.luoghi.nodi.castello; var p := c.to_global(Vector3(0, 0.4, -20)); G.dati.pos = [p.x, p.y, p.z]; await g._entra()
 	for f in OS.get_cmdline_user_args():
 		if not f.contains(":"): continue

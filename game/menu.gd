@@ -13,7 +13,8 @@ static func principale(u: CanvasLayer) -> void:
 	for q in l:
 		var b: Button = u._bott(q[0], q[1], 29); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.custom_minimum_size.x = 330; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)
 		if q[0] == "Continua": v.add_child(u._lab("    " + _dove(d), 19, Color(1, 1, 1, 0.6), u.f_cors))
-	var ve: Label = u._lab("versione " + G.gioco.versione(), 16, Color(1, 1, 1, 0.45), u.f_testo); ve.anchor_top = 1; ve.anchor_bottom = 1; ve.offset_top = -44; ve.offset_left = 110; r.add_child(ve); u.apri("menu", r)
+	var ve: Label = u._lab("versione " + G.gioco.versione(), 16, Color(1, 1, 1, 0.45), u.f_testo); ve.anchor_top = 1; ve.anchor_bottom = 1; ve.offset_top = -44; ve.offset_left = 110; r.add_child(ve)
+	var li: Button = u._bott("Italiano" if G.Lingua.en else "English", func(): G.opz.lingua = "it" if G.Lingua.en else "en"; G.gioco.applica_opzioni("lingua"); G.gioco.salva_opzioni(); G.gioco.mostra_menu(), 19); li.anchor_left = 1; li.anchor_right = 1; li.anchor_top = 1; li.anchor_bottom = 1; li.offset_left = -190; li.offset_right = -44; li.offset_top = -78; li.offset_bottom = -38; r.add_child(li); u.apri("menu", r)
 
 static func _dove(d: Dictionary) -> String:
 	## due parole su una partita: dove eri, da quanto giochi
@@ -54,7 +55,10 @@ static func opzioni(u: CanvasLayer, da: String, pag := 0) -> void:
 	var levetta := func(k: String) -> Control: var c := CheckButton.new(); c.button_pressed = bool(G.opz.get(k, false)); c.focus_entered.connect(func(): c.modulate = Color(1.4, 1.25, 0.8)); c.focus_exited.connect(func(): c.modulate = Color.WHITE); c.toggled.connect(func(x): G.opz[k] = x; G.gioco.applica_opzioni(k)); return c
 	match pag:
 		0: riga.call("Qualità grafica", scelta.call("qualita", ["Bassa — portatili", "Media", "Alta", "Ultra — schede potenti"])); riga.call("Fluidità automatica", levetta.call("fluido")); riga.call("Risoluzione interna", cursore.call("scala", 0.5, 1.0, 0.05)); riga.call("Schermo", scelta.call("schermo", ["Finestra", "Schermo intero"])); riga.call("Limite di fotogrammi", scelta.call("fps", ["Sincronia verticale", "60", "120", "Nessuno"])); riga.call("Campo visivo", cursore.call("fov", 60, 95, 1)); riga.call("Tremolio della camera", cursore.call("scossa", 0, 1, 0.1)); riga.call("Mostra i fotogrammi al secondo", levetta.call("conta")); var n: Label = u._lab("La fluidità automatica abbassa un poco la risoluzione quando la scheda fatica, e la rialza quando può.", 18, Color(1, 1, 1, 0.55), u.f_cors); corpo.add_child(n)
-		1: riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Corsa", scelta.call("corsa", ["Tieni premuto", "Un tocco: si accende e si spegne"])); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Inverti asse verticale", levetta.call("inverti")); riga.call("Scene filmate", scelta.call("scene", ["Sì", "No, vai dritto al gioco"]))
+		1:
+			var o: OptionButton = scelta.call("", ["Italiano", "English"]); o.selected = 1 if G.Lingua.en else 0; for c in o.item_selected.get_connections(): o.item_selected.disconnect(c.callable)
+			o.item_selected.connect(func(i): G.opz.lingua = ["it", "en"][i]; G.gioco.applica_opzioni("lingua"); G.gioco.salva_opzioni(); opzioni(u, da, 1)); riga.call("Lingua · Language", o)
+			riga.call("Difficoltà", scelta.call("difficolta", ["Racconto", "Avventura", "Tempesta"])); riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Corsa", scelta.call("corsa", ["Tieni premuto", "Un tocco: si accende e si spegne"])); riga.call("Sensibilità del mouse", cursore.call("mouse", 0.2, 2.5, 0.05)); riga.call("Inverti asse verticale", levetta.call("inverti")); riga.call("Scene filmate", scelta.call("scene", ["Sì", "No, vai dritto al gioco"]))
 		2: riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05))
 	v.add_child(u._bott("Indietro", func(): G.gioco.salva_opzioni(); u._torna(da))); u.apri("opzioni", r)
 

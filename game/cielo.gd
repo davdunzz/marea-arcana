@@ -8,10 +8,12 @@ const MIN_GIORNO := 26.0           # minuti reali per un giorno
 var tempesta := 0.0
 var tempesta_mira := 0.0
 var copertura := 0.42
+var cielo_scena := -1.0            # una scena filmata puo' volere il suo cielo: quante nuvole (-1: quelle che ci sono)
 var aurora := 0.0
 var nebbia_extra := 0.0
 var nebbia_mira := 0.0
 var sotto := false                # camera sott'acqua
+var limpido := 0.0                # quanto si vede lontano sott'acqua
 var luce: DirectionalLight3D
 var amb: WorldEnvironment
 var env: Environment
@@ -38,6 +40,7 @@ func _ready() -> void:
 	luce = DirectionalLight3D.new(); luce.shadow_enabled = true; luce.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; luce.directional_shadow_max_distance = 260; luce.directional_shadow_split_1 = 0.045; luce.directional_shadow_split_2 = 0.14; luce.directional_shadow_split_3 = 0.38
 	luce.directional_shadow_blend_splits = true; luce.directional_shadow_fade_start = 0.8; luce.shadow_normal_bias = 1.4; luce.shadow_bias = 0.05; luce.light_angular_distance = 0.6; luce.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(luce)
 	env = Environment.new(); amb = WorldEnvironment.new(); amb.environment = env; add_child(amb)
+	if RenderingServer.get_rendering_device(): var co := Compositor.new(); co.compositor_effects = [load("res://game/igiene.gd").new()]; amb.compositor = co
 	sky_m = ShaderMaterial.new(); sky_m.shader = Mats.sh("cielo"); sky_m.set_shader_parameter("rumore", load("res://assets/tex/rumore.png"))
 	var s := Sky.new(); s.sky_material = sky_m; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -53,11 +56,12 @@ func _gocce(n: int, ex: Vector3, vita: float, dim: Vector3, c: Color, vel: float
 	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = vita; p.preprocess = vita; p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
 	var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; m.emission_box_extents = ex; m.direction = Vector3(0.12, -1, 0.08); m.spread = 2 if turb == 0 else 25; m.initial_velocity_min = vel; m.initial_velocity_max = vel * 1.25; m.gravity = Vector3.ZERO
 	if turb > 0: m.turbulence_enabled = true; m.turbulence_noise_strength = turb; m.turbulence_noise_scale = 3.0
-	p.process_material = m; var q := QuadMesh.new(); q.size = Vector2(dim.x, dim.y); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color = c; mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if turb == 0 else BaseMaterial3D.BILLBOARD_ENABLED; mt.disable_receive_shadows = true; q.material = mt; p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(p); return p
+	p.process_material = m; var q := QuadMesh.new(); q.size = Vector2(dim.x, dim.y); var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.albedo_color = c; mt.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y if turb == 0 else BaseMaterial3D.BILLBOARD_ENABLED; mt.disable_receive_shadows = true; mt.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; mt.distance_fade_min_distance = 1.2; mt.distance_fade_max_distance = 5.0; q.material = mt; p.draw_pass_1 = q; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(p); return p
 
 func _process(dt: float) -> void:
 	_t += dt
 	if scorre: ora = fposmod(ora + dt / (MIN_GIORNO * 60.0) * 24.0, 24.0)
+	if cielo_scena >= 0.0: copertura = cielo_scena; tempesta = 0.0; tempesta_mira = 0.0
 	tempesta = G.segui(tempesta, tempesta_mira, 0.4, dt); nebbia_extra = G.segui(nebbia_extra, nebbia_mira, 0.5, dt)
 	var a := (ora - 6.0) / 12.0 * PI; dir = Vector3(cos(a) * 0.86, sin(a), 0.38 + 0.12 * cos(a)).normalized(); var s := dir.y
 	var luna := Vector3(-dir.x, maxf(-dir.y, 0.0) * 0.8 + 0.28, -dir.z * 0.8).normalized()
@@ -81,8 +85,8 @@ func _process(dt: float) -> void:
 		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", _t], ["aurora", aurora]]: sky_m.set_shader_parameter(q[0], q[1])
 	var gi := smoothstep(-0.12, 0.22, s); var fc := Color(0.022, 0.034, 0.062).lerp(Color(0.56, 0.71, 0.84), gi).lerp(Color(0.88, 0.55, 0.40), tr * 0.6).lerp(Color(0.02, 0.026, 0.034).lerp(Color(0.33, 0.38, 0.42), gi), tempesta * 0.9)
 	var fd := lerpf(0.00020, 0.0026, tempesta) + nebbia_extra * 0.014
-	if sotto: fc = Color(0.012, 0.15, 0.19) * lerpf(1.0, 0.12, notte); fd = 0.075
-	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = fd; env.fog_sky_affect = 1.0 if sotto else clampf(nebbia_extra * 0.6 + tempesta * 0.25, 0.0, 0.8)
+	if sotto: fc = Color(0.012, 0.15, 0.19).lerp(Color(0.020, 0.25, 0.31), limpido) * lerpf(1.0, 0.12 + limpido * 0.16, notte); fd = lerpf(0.075, 0.018, limpido)
+	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = fd; env.fog_aerial_perspective = 0.0 if sotto else 0.55; env.fog_sun_scatter = 0.0 if sotto else 0.18; _acqua_viva(sotto); env.fog_sky_affect = 1.0 if sotto else clampf(nebbia_extra * 0.6 + tempesta * 0.25, 0.0, 0.8)
 	if not _scuola.is_empty():
 		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
@@ -91,6 +95,18 @@ func _process(dt: float) -> void:
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
+
+var _sub: Node3D
+func _acqua_viva(v: bool) -> void:
+	## i raggi e il pulviscolo: esistono solo finche' si e' sotto
+	if _sub == null:
+		if not v: return
+		_sub = Node3D.new(); add_child(_sub)
+		for q in [["raggi", 40], ["pulviscolo", 460]]:
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = QuadMesh.new(); mm.instance_count = q[1]
+			for k in int(q[1]): mm.set_instance_transform(k, Transform3D.IDENTITY); mm.set_instance_custom_data(k, Color(randf(), randf(), randf(), randf()))
+			var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % q[0]); m.render_priority = 9; var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-6000, -300, -6000), Vector3(12000, 600, 12000)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _sub.add_child(i)
+	_sub.visible = v; if v: for i in _sub.get_children(): i.material_override.set_shader_parameter("forza", 0.55 + 0.45 * limpido)
 
 func meteo(o: Vector3, freddo: float) -> void:
 	pioggia.position = o + Vector3(-1, 11, -1); neve.position = o + Vector3(0, 9, 0)

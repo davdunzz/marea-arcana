@@ -21,6 +21,6 @@ void fragment(){
 	vec4 t=texture(tex,u2);if(t.a<.42)discard;vec4 n=texture(nor,u2);
 	vec3 c=t.rgb;float fo=smoothstep(.02,.09,c.g-c.r*.82);c*=.8+.4*ist.x;c=mix(c,c*vec3(1.25,1.02,.55),ist.w*.4*fo);
 	if(ist.y>.01){float l=dot(c,vec3(.3,.6,.1))*2.6;vec3 au=mix(vec3(.86,.42,.04),vec3(.74,.13,.02),ist.x);au=mix(au,vec3(.92,.66,.07),step(.72,fract(ist.x*7.3)));c=mix(c,au*l,ist.y*fo);}
-	vec3 wn=normalize(rot*(n.xyz*2.-1.));if(ist.z>.01)c=mix(c,vec3(.86,.91,.97),smoothstep(.0,.55,wn.y+.12)*ist.z*.92);
+	vec3 wn=normalize(rot*(n.xyz*2.-1.));if(ist.z>.01){float l=dot(t.rgb,vec3(.3,.5,.2));float ne=smoothstep(.34,.96,wn.y+(l-.16)*1.1);c=mix(c,vec3(.80,.86,.93)*(.74+.26*wn.y),ne*ist.z*.86);}
 	ALBEDO=c;NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);ROUGHNESS=.8;SPECULAR=.1;BACKLIGHT=c*.35;AO=.55+.45*UV.y*0.+.45*(1.-UV.y);AO_LIGHT_AFFECT=.3;
 }

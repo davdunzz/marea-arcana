@@ -58,7 +58,10 @@ class Mappa:
     def slope(s,sig=0):
         h=ndi.gaussian_filter(s.h,sig) if sig else s.h;gy,gx=np.gradient(h,s.c);return np.hypot(gx,gy)
     def save(s,ctrl,bio,meta):
-        os.makedirs(s.out,exist_ok=True);s.h.astype('<f4').tofile(s.out+'/altezza.bin')
+        os.makedirs(s.out,exist_ok=True)
+        if getattr(s,'compatta',False):      # arrotondata al centimetro e compressa: due mega invece di diciassette
+            import zstandard;s.h=np.where(s.h<-14,np.round(s.h*32)/32,np.round(s.h*128)/128).astype('<f4');open(s.out+'/altezza_z.bin','wb').write(zstandard.ZstdCompressor(level=19).compress(s.h.tobytes()))
+        else:s.h.astype('<f4').tofile(s.out+'/altezza.bin')
         cv2.imwrite(s.out+'/controllo.png',np.dstack([(np.clip(ctrl[k],0,1)*255).astype(np.uint8) for k in(2,1,0,3)]))
         b=[cv2.resize(np.clip(bio[k],0,1).astype(np.float32),(512,512),interpolation=cv2.INTER_AREA) for k in(2,1,0,3)];cv2.imwrite(s.out+'/bioma.png',(np.dstack(b)*255).astype(np.uint8))
         campi=meta.pop('_campi',np.zeros_like(s.h));ap=meta.pop('_aperto');cv2.imwrite(s.out+'/campi.png',np.dstack([np.zeros((1024,1024),np.uint8),(cv2.resize(np.clip(ap,0,1).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)*255).astype(np.uint8),(cv2.resize(np.clip(campi,0,1).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)*255).astype(np.uint8)]))

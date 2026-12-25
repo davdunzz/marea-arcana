@@ -112,13 +112,15 @@ func _porta_esterna(id: String, c: Node3D, p: Vector3, gradi: float, s: float) -
 		for x in [-1.0, 1.0]: G.luoghi.luce(n, n.global_basis.orthonormalized() * Vector3(x * 2.05 * s, 2.8 * s, 0.5), Color(1.0, 0.68, 0.36), 1.5, 6.0, true, true)
 
 # ---------- stanze
+static var PARALLELO: bool = DisplayServer.get_name() != "headless"      # senza scheda grafica il motore non regge due caricamenti insieme
 func chiedi(nome: String) -> void:
-	if stanze.has(nome) or _chieste.has(nome) or nome == "muto": return
+	if stanze.has(nome) or _chieste.has(nome) or nome == "muto" or not PARALLELO: return
 	_chieste[nome] = true; ResourceLoader.load_threaded_request("res://assets/models/scuola/%s.glb" % nome)
 
 func pronta(nome: String) -> bool:
 	if stanze.has(nome): return true
 	if nome == "muto": monta(nome); return true
+	if not PARALLELO: monta(nome); return true
 	if not _chieste.has(nome): chiedi(nome); return false
 	if ResourceLoader.load_threaded_get_status("res://assets/models/scuola/%s.glb" % nome) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
 	monta(nome); return true

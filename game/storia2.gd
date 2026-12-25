@@ -74,7 +74,7 @@ func meta_attuale() -> Vector3:
 
 func _allestisci() -> void:
 	super()
-	if G.mondo.nome == "brumaria" and libro() == 2: _popola(true)
+	if G.mondo.nome == "brumaria" and libro() >= 2: _popola(true)
 
 # ==================== chi sta dove ====================
 var _gente := {}
@@ -490,7 +490,10 @@ func _finale2() -> void:
 
 func t_libero() -> void:
 	super(); if libro() == 1: return
-	_popola(); _prepara_cripta(); _ponte_invisibile(); _ogni = _mostra_ponte; G.suono.forzato = ""
+	_cripta_aperta(); _ogni = _mostra_ponte
+func _cripta_aperta() -> void:
+	## a storia finita si puo' tornare giu' a leggere i nomi
+	_popola(); _prepara_cripta(); _ponte_invisibile(); G.suono.forzato = ""
 	for k in 2: if is_instance_valid(_ultima[k]): _ultima[k].rotation.y = (1.3 if k == 0 else PI - 1.3)
 	var p: Vector3 = G.scuola.punto("cripta", "ultima_porta"); G.gioco.interagibile("scendi_muto", p + Vector3(0, 1, 0), 5.0, "Scendi a leggere i nomi", func(): _turno())
 func _turno() -> void:

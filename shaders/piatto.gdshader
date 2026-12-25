@@ -15,4 +15,4 @@ void fragment(){vec3 b=pow(abs(normalize(on)),vec3(4.));b/=b.x+b.y+b.z;
 	vec3 g=texture(grana,op.zy).rgb*b.x+texture(grana,op.xz).rgb*b.y+texture(grana,op.xy).rgb*b.z;float l=dot(g,vec3(.33));vec3 gm=textureLod(grana,vec2(.5),8.).rgb;float m=dot(gm,vec3(.33));
 	vec3 r=texture(rilievo,op.zy).xyz*b.x+texture(rilievo,op.xz).xyz*b.y+texture(rilievo,op.xy).xyz*b.z;
 	vec3 c=colore.rgb*mix(1.,l/max(m,.02),forza);c*=.82+.18*smoothstep(-.6,.6,wn.y);
-	ALBEDO=c;ROUGHNESS=clamp(ruvido+(.5-l)*.15,.13,1.);METALLIC=metallo;SPECULAR=.4;NORMAL_MAP=r;NORMAL_MAP_DEPTH=forza*.8;EMISSION=colore.rgb*luminoso;}
+	ALBEDO=c;ROUGHNESS=clamp(ruvido+(.5-l)*.15,.2,1.);METALLIC=metallo;SPECULAR=.4;NORMAL_MAP=r;NORMAL_MAP_DEPTH=forza*.8;EMISSION=colore.rgb*luminoso;}

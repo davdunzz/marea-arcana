@@ -22,4 +22,4 @@ func _ready() -> void:
 		get_viewport().disable_3d = false; G.ui.hud.visible = opz.has("hud")
 		for i in 14: if opz.has("parla") and i % 3 == 0: n.lettera("aeiou"[(i / 3) % 5]) ; await get_tree().process_frame
 		await RenderingServer.frame_post_draw; k += 1; var nf := "%s/%02d_%s.jpg" % [opz.dir, k, id]; get_viewport().get_texture().get_image().save_jpg(nf, 0.92); print(nf, " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draw ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)); get_viewport().disable_3d = true
-	get_tree().quit()
+	OS.kill(OS.get_process_id())

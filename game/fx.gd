@@ -13,6 +13,13 @@ static func mat(forma: int, energia := 2.0, tex := "", tinta := Color.WHITE) -> 
 		_c[k] = m
 	return _c[k]
 
+static func mat_acqua(energia: float, tinta: Color, taglio: float) -> ShaderMaterial:
+	## aloni a pelo d'acqua: taglio > 0 svaniscono prima di toccarla, taglio 0 ci si posano sopra come un riflesso
+	var k := "a%.2f_%.2f_%s" % [energia, taglio, tinta.to_html()]
+	if not _c.has(k):
+		var m := ShaderMaterial.new(); m.shader = Mats.sh("effetto"); m.set_shader_parameter("forma", 0); m.set_shader_parameter("energia", energia); m.set_shader_parameter("tinta", tinta); m.set_shader_parameter("taglio", taglio); m.set_shader_parameter("cartello", taglio > 0.0); _c[k] = m
+	return _c[k]
+
 static func mat_fumo(luce := 0.0) -> ShaderMaterial:
 	var k := "f%.1f" % luce
 	if not _c.has(k):

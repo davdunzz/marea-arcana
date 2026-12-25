@@ -160,15 +160,17 @@ def nomi():
         for k in range(int(w/3)):x0=x+rg.uniform(-4,w);y0=yy+rg.uniform(0,h);cv2.line(graffi,(int(x0),int(y0)),(int(x0+rg.uniform(10,34)),int(y0+rg.uniform(-9,9))),rg.uniform(.4,1),1,cv2.LINE_AA)
     z=n*1.2+n2*.5-cv2.GaussianBlur(m,(0,0),1.1)*2.4-graffi*.9;D*=(1-.62*cv2.GaussianBlur(m,(0,0),.7))[...,None];D*=(1+.35*graffi)[...,None];salva('nomi_d',D);salva('nomi_n',normale(z,.75));salva('nomi_m',np.dstack([m,cv2.GaussianBlur(m,(0,0),5),graffi]),84)
 # ---------- lavagna di pozioni
-def lavagna():
-    W,H=1024,512;n=rumore(W,H,6,31,5);D=np.dstack([.07+.06*n,.11+.08*n,.10+.07*n]);im=Image.new('L',(W,H),0);d=ImageDraw.Draw(im);f1=ImageFont.truetype(F,46);f2=ImageFont.truetype(R+'assets/fonts/Alegreya-Italic.ttf',30);d.text((44,26),'Infuso di Marea',font=f1,fill=235)
-    for i,t in enumerate(['1. petali di ninfea','2. sale di luna','3. fuoco lento (LENTO)','4. mescolare, non litigare','5. sperare']):d.text((60,100+i*52),t,font=f2,fill=205)
+def lavagna(en=False):
+    T=(['Infuso di Marea','1. petali di ninfea','2. sale di luna','3. fuoco lento (LENTO)','4. mescolare, non litigare','5. sperare','vietato assaggiare'],['Tide Infusion','1. water lily petals','2. moon salt','3. low fire (LOW)','4. stir, do not argue','5. hope','no tasting'])[en]
+    W,H=1024,512;n=rumore(W,H,6,31,5);D=np.dstack([.07+.06*n,.11+.08*n,.10+.07*n]);im=Image.new('L',(W,H),0);d=ImageDraw.Draw(im);f1=ImageFont.truetype(F,46);f2=ImageFont.truetype(R+'assets/fonts/Alegreya-Italic.ttf',30);d.text((44,26),T[0],font=f1,fill=235)
+    for i,t in enumerate(T[1:6]):d.text((60,100+i*52),t,font=f2,fill=205)
     d.line((520,60,520,460),fill=120,width=3)
     d.ellipse((610,250,880,430),outline=220,width=4);d.arc((600,215,890,290),0,360,fill=220,width=4)
     for i in range(7):x=640+i*36;d.arc((x,120+(i%3)*24,x+30,150+(i%3)*24),0,360,fill=180,width=3)
     for i in range(5):x=660+i*42;d.line((x,470,x+8,436,x+18,470),fill=200,width=3)
-    d.text((575,58),'vietato assaggiare',font=f2,fill=190);d.text((560,372),'?',font=f1,fill=150)
-    g=np.asarray(im).astype(np.float32)/255*(.55+.75*rumore(W,H,6,33,48));p=cv2.GaussianBlur(rumore(W,H,4,34,5),(0,0),12);D=D+np.clip(p-.52,0,1)[...,None]*.35+g[...,None]*np.array([.86,.86,.80]);salva('lavagna_d',D)
+    d.text((575,58),T[6],font=f2,fill=190);d.text((560,372),'?',font=f1,fill=150)
+    g=np.asarray(im).astype(np.float32)/255*(.55+.75*rumore(W,H,6,33,48));p=cv2.GaussianBlur(rumore(W,H,4,34,5),(0,0),12);D=D+np.clip(p-.52,0,1)[...,None]*.35+g[...,None]*np.array([.86,.86,.80]);salva('lavagna_en_d' if en else 'lavagna_d',D)
+def lavagna_en():lavagna(True)
 if __name__=='__main__':
-    q=sys.argv[1:] or ['libri','parquet','maiolica','tappeto','gonfaloni','nomi','lavagna']
+    q=sys.argv[1:] or ['libri','parquet','maiolica','tappeto','gonfaloni','nomi','lavagna','lavagna_en']
     for k in q:globals()[k]()

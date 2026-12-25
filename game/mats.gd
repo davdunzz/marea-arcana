@@ -87,18 +87,21 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"tegolaFerro": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.22, 0.22); m.metallic = 0.5; m.roughness = 0.5; return m
 		"oro": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.66, 0.22); m.metallic = 0.9; m.roughness = 0.32; return m
 		"vetroFaro", "vetro":
-			var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.22); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.13; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+			var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.22); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"velaMarea": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("velaMarea_d"); m.roughness = 0.95; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.backlight_enabled = true; m.backlight = Color(0.62, 0.56, 0.44); return m
 		"tela": var m := piatto(Color(0.86, 0.78, 0.62), "stoffa", 0.95); return m
-		"acquaFonte": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.34, 0.38); m.roughness = 0.13; m.normal_enabled = true; m.normal_texture = _tx("increspa"); m.uv1_scale = Vector3(2, 2, 2); return m
+		"acquaFonte": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.34, 0.38); m.roughness = 0.2; m.normal_enabled = true; m.normal_texture = _tx("increspa"); m.uv1_scale = Vector3(2, 2, 2); return m
 		"vetrata": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("stained_glass_d"); m.emission_enabled = true; m.emission_texture = _tx("stained_glass_d"); m.emission_energy_multiplier = 1.5; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"cort_oak", "cort_birch", "cort_pine", "cort_willow": return _pianta("corteccia", nome + "_d", nome + "_n", {"muschio": 0.15 if nome == "cort_birch" else 0.6})
+		"cort_palm": return _pianta("corteccia", "cort_palm_d", "cort_palm_n", {"muschio": 0.0})
+		"f_palm": return _pianta("foglie", "f_palm_d", "", {"tinta": Color(1.0, 1.05, 0.72), "ampiezza": 0.55, "traslucenza": 0.8})
 		"f_oak": return _pianta("foglie", "f_oak_d", "", {"tinta": Color(0.86, 0.98, 0.60)})
 		"f_ash": return _pianta("foglie", "f_ash_d", "", {"tinta": Color(0.95, 1.0, 0.72)})
 		"f_aspen": return _pianta("foglie", "f_aspen_d", "", {"tinta": Color(0.60, 0.92, 0.44)})
 		"f_pine": return _pianta("foglie", "f_pine_d", "", {"tinta": Color(0.78, 0.98, 0.72), "ampiezza": 0.5, "traslucenza": 0.3})
 		"felce": return _pianta("foglie", "fern_02_d", "", {"tinta": Color(0.95, 1.25, 0.60), "ampiezza": 0.6, "soglia": 0.4})
 		"rock_moss_set_01", "rock_moss_set_02": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.55, 1.55, 1.6)})
+		"faraglione": var m := ShaderMaterial.new(); m.shader = sh("guglia"); m.set_shader_parameter("strati_d", load("res://assets/tex/terreno_d.png")); m.set_shader_parameter("strati_n", load("res://assets/tex/terreno_n.png")); return m
 		"coastal_cliff_01": return _pianta("roccia2", nome + "_d", nome + "_n", {"tinta": Color(1.9, 1.85, 1.85)})
 		"namaqualand_cliff_01", "namaqualand_cliff_02", "coast_land_rocks_04": return _pianta("roccia2", nome + "_d", nome + "_n", {"tinta": Color(1.25, 1.25, 1.3)})
 		"montaigle_ruins_01", "montaigle_ruins_02", "montaigle_ruins_03": return _pianta("roccia", nome + "_d", nome + "_n", {"tinta": Color(1.35, 1.32, 1.25)})
@@ -124,7 +127,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"libri": var m := _std("libri_d", "libri_n", "", 0.62); m.albedo_color = Color(1.15, 1.08, 1.0); return m
 		"gonfaloni": var m := _std("gonfaloni_d", "", "", 0.9); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"quadri": var m := _std("quadri_d", "", "", 0.45); return m
-		"lavagna": var m := _std("lavagna_d", "", "", 0.85); m.albedo_color = Color(1.3, 1.3, 1.3); return m
+		"lavagna": var m := _std("lavagna_en_d" if load("res://game/lingua.gd").en else "lavagna_d", "", "", 0.85); m.albedo_color = Color(1.3, 1.3, 1.3); return m
 		"nomi": var m := _std("nomi_d", "nomi_n", "", 0.8); return m
 		"voltaBlu": var m := _std("Plaster_d", "Plaster_n", "", 0.9); m.albedo_color = Color(0.13, 0.21, 0.46); return m
 		"piombo", "rosone", "vetrata": var m := ShaderMaterial.new(); m.shader = sh("piombo"); m.set_shader_parameter("rosa", ["piombo", "rosone", "vetrata"].find(nome)); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
@@ -137,7 +140,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"lumeV": return piatto(Color(0.10, 0.62, 0.30), "", 0.15, 0.0, 0.9)
 		"mappamondo": return piatto(Color(0.14, 0.34, 0.40), "stoffa", 0.4)
 		"velluto": return piatto(col, "stoffa", 0.95)
-		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.13; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"sabbia": return piatto(col, "", 0.6, 0.0, 0.5)
 		"fiamma": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 1.9, 0.7); return m
 	if nome.begins_with("cap_") or nome.begins_with("ciglia") or nome.begins_with("sopracciglia") or nome.begins_with("barba"):
@@ -152,9 +155,21 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"chitina": return piatto(Color(0.55, 0.13, 0.055), "pietra", 0.38, 0.0, 0.0, 1.8)
 		"chitina_c": return piatto(Color(0.82, 0.62, 0.42), "pietra", 0.5, 0.0, 0.0, 1.8)
 		"unghia": return piatto(Color(0.10, 0.055, 0.04), "", 0.3)
-		"perla": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.01, 0.01, 0.015); m.roughness = 0.13; m.metallic_specular = 0.9; return m
+		"perla": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.01, 0.01, 0.015); m.roughness = 0.2; m.metallic_specular = 0.9; return m
 		"iuta": var m := _std("tessuto_d", "tessuto_n", "", 0.95); m.albedo_color = Color(0.74, 0.55, 0.32); m.uv1_scale = Vector3(1.5, 1.5, 1); m.normal_scale = 1.4; return m
-		"ala": var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.80, 0.90, 0.95, 0.34); m.roughness = 0.12; m.metallic_specular = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"scaglie": var m := _std("coast_land_rocks_04_d", "coast_land_rocks_04_n", "", 0.82); m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * 0.11; m.normal_scale = 1.5; m.albedo_color = Color(0.56, 0.74, 0.46); return m
+		"muta": var m := ShaderMaterial.new(); m.shader = sh("tentacolo"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"ventosa": var m := ShaderMaterial.new(); m.shader = sh("tentacolo"); m.set_shader_parameter("rumore", load(T + "rumore.png")); m.set_shader_parameter("pelle", Color(0.62, 0.42, 0.52)); m.set_shader_parameter("punti", 0.0); return m
+		"occhio_muta", "occhio_tart":
+			var m := ShaderMaterial.new(); m.shader = sh("occhione"); if nome == "occhio_tart": m.set_shader_parameter("iride", Color(0.75, 0.42, 0.10)); m.set_shader_parameter("lume", 0.35); m.set_shader_parameter("fessura", 0.0); m.set_shader_parameter("centro", Vector3(5.32, 1.75, 3.7))
+			return m
+		"corallo_r": return piatto(Color(0.86, 0.20, 0.16), "pietra", 0.7, 0.0, 0.05)
+		"corallo_v": return piatto(Color(0.62, 0.24, 0.72), "pietra", 0.7, 0.0, 0.06)
+		"corallo_g": return piatto(Color(0.90, 0.62, 0.22), "pietra", 0.8, 0.0, 0.04)
+		"corallo_l": return piatto(Color(0.20, 0.66, 0.70), "pietra", 0.6, 0.0, 0.08)
+		"cocco": return piatto(Color(0.23, 0.15, 0.07), "legno", 0.85)
+		"lava": var m := ShaderMaterial.new(); m.shader = sh("lava"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"ala": var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(0.80, 0.90, 0.95, 0.34); m.roughness = 0.2; m.metallic_specular = 0.8; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"filo": return piatto(Color(0.07, 0.045, 0.03), "stoffa", 0.9)
 		"brace": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.4, 1.35, 0.25); return m
 		"paglia_c": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("tessuto_d"); m.albedo_color = Color(0.86, 0.64, 0.27); m.roughness = 0.9; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
@@ -163,7 +178,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 	if nome == "cute": var m := ShaderMaterial.new(); m.shader = sh("pelle"); return m
 	if nome == "denti": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.86, 0.83, 0.76); m.roughness = 0.3; return m
 	if nome == "lingua": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.20, 0.20); m.roughness = 0.4; return m
-	if nome.begins_with("occhio"): var m := StandardMaterial3D.new(); m.albedo_texture = _tx(nome if nome != "occhio" else "occhio_brown"); m.roughness = 0.13; m.metallic_specular = 0.65; return m
+	if nome.begins_with("occhio"): var m := StandardMaterial3D.new(); m.albedo_texture = _tx(nome if nome != "occhio" else "occhio_brown"); m.roughness = 0.2; m.metallic_specular = 0.65; return m
 	if nome.begins_with("tappeto"): var m := _std("tappeto_d", "", "", 0.95); m.albedo_color = Color(col.r * 1.7, col.g * 1.7, col.b * 1.7); return m
 	if nome.begins_with("brodo") or nome.begins_with("vaso"): return piatto(col, "", 0.2, 0.0, 1.5)
 	if base is BaseMaterial3D and base.albedo_texture == null:

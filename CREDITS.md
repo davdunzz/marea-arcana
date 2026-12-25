@@ -1,6 +1,6 @@
 # Crediti e licenze
 
-Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba, interni della scuola, abiti dei personaggi, granchi, spaventapasseri, guardiani di pietra, shader e codice sono originali.
+Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba, interni della scuola, abiti dei personaggi, granchi, spaventapasseri, guardiani di pietra, palme, coralli, faraglioni, polene, la tartaruga Dondola, la Muta, shader e codice sono originali.
 
 | Materiale | Autore | Licenza |
 |---|---|---|

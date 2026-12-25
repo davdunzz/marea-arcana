@@ -127,7 +127,7 @@ static func _strato(k: int) -> Material:
 	if k == 0: return null
 	if not _vel.has(k):
 		var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		if k == 1: m.albedo_color = Color(0.55, 0.84, 1.0, 0.46); m.roughness = 0.13; m.metallic_specular = 0.9; m.emission_enabled = true; m.emission = Color(0.04, 0.16, 0.24); m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
+		if k == 1: m.albedo_color = Color(0.55, 0.84, 1.0, 0.46); m.roughness = 0.2; m.metallic_specular = 0.9; m.emission_enabled = true; m.emission = Color(0.04, 0.16, 0.24); m.rim_enabled = true; m.rim = 0.9; m.rim_tint = 0.2
 		elif k == 2: m.albedo_color = Color(0.60, 0.68, 0.80, 0.55); m.metallic = 0.7; m.roughness = 0.35
 		else: m.albedo_color = Color(1.0, 0.34, 0.06, 0.30); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		_vel[k] = m

@@ -38,8 +38,11 @@ const BESTIE := {
 	"vespa": {"nome": "Vespa d'ambra", "testo": "Vola basso, punge forte. Il vento la butta a terra.", "m": {"ventus": 2.4, "gelum": 1.5, "ignis": 1.2, "vis": 0.8}},
 	"serpente": {"nome": "Biscia di Fangombra", "testo": "Il morso è poco. È quello che viene dopo. Ha il sangue freddo, e il freddo la ferma.", "m": {"gelum": 1.9, "ignis": 1.2, "ventus": 0.8}},
 	"golem": {"nome": "Guardiano di pietra", "testo": "Tre maghi per svegliarlo. Per riaddormentarlo, di solito, ne avanza uno.", "m": {"vis": 1.7, "fulgur": 1.4, "ignis": 0.5, "gelum": 0.8, "ventus": 0.4}},
-	"drago": {"nome": "Cenerina", "testo": "Non è cattiva. Ha una freccia nella spalla da quarant'anni.", "m": {"ignis": 0.4, "gelum": 1.6, "fulgur": 1.2}}}
-const GROSSI := ["signore", "drago", "golem"]
+	"drago": {"nome": "Cenerina", "testo": "Non è cattiva. Ha una freccia nella spalla da quarant'anni.", "m": {"ignis": 0.4, "gelum": 1.6, "fulgur": 1.2}},
+	"squalo": {"nome": "Squalo di Altomare", "testo": "Gira intorno alle torri da sette anni. Prima di mordere ci pensa: approfittane.", "m": {"fulgur": 1.7, "vis": 1.4, "gelum": 1.3}},
+	"tentacolo": {"nome": "Braccio della Bonaccia", "testo": "Viene su dove il mare è troppo calmo. Non sopporta che qualcuno accenda la luce.", "m": {"lux": 1.5, "ignis": 1.5, "fulgur": 1.25, "gelum": 0.8, "ventus": 0.7}},
+	"muta": {"nome": "La Muta", "testo": "Il mare, quando si dimentica di sé. Non la si sconfigge: le si restituisce qualcosa.", "m": {"lux": 1.3, "fulgur": 1.2, "ignis": 1.1, "gelum": 0.8}}}
+const GROSSI := ["signore", "drago", "golem", "muta"]
 
 # ---------- livelli
 static func punti(s: String) -> float: return float((G.dati.get("maestria", {}) as Dictionary).get(s, 0.0))

@@ -4,6 +4,7 @@ const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Testi = preload("res://game/testi_inc.gd")
+const Testi3 = preload("res://game/testi3.gd")
 const Diario = preload("res://game/diario.gd")
 const TIRO := 0.42                 # scala della canna
 var stato := ""                    # lancio, attesa, abbocca, lotta, preso
@@ -21,6 +22,7 @@ var peso := 0.0
 var errori := 0
 var _pesce: Node3D
 var _flette := 0.0
+var PESCI: Dictionary = Testi.PESCI.merged(Testi3.PESCI3)
 var auto := false                  # le prove automatiche tirano su da sole
 
 func svuota() -> void: _riponi(); stato = ""
@@ -90,12 +92,13 @@ func _disegna_filo() -> void:
 func _cerchi(p: Vector3) -> void: Fx.emetti(self, {"pos": Vector3(p.x, G.mare.livello(p.x, p.z) + 0.05, p.z), "una": true, "n": 14, "vita": 0.8, "m": Fx.mat(0, 0.9), "dim": 0.10, "vel": 0.8, "vel2": 2.0, "dir": Vector3.UP, "spread": 50, "grav": Vector3(0, -6, 0), "col": [Color(0.85, 0.95, 1.0, 0.8), Color(0.85, 0.95, 1.0, 0)]})
 
 static func acque(p: Vector3) -> String:
+	if G.mondo.nome == "arcipelago": return "isole"
 	if Vector2(p.x - G.luoghi.P.lago.x, p.z - G.luoghi.P.lago.z).length() < 420.0: return "lago"
 	return "palude" if G.mondo.bioma(p.x, p.z).g > 0.35 else "mare"
 func _scegli() -> String:
 	var dove := acque(meta); var h: float = G.cielo.ora; var l := []; var tot := 0.0
 	for k in Testi.PESCI:
-		var q: Array = Testi.PESCI[k]; if not dove in q[1]: continue
+		var q: Array = PESCI[k]; if not (dove in q[1] or (dove == "isole" and "mare" in q[1] and k != "vecchio")): continue
 		var a: float = q[2][0]; var b: float = q[2][1]; if not ((h >= a and h <= b) if a < b else (h >= a or h <= b)): continue
 		if k == "vecchio" and (Vector2(meta.x - G.luoghi.P.molo.x, meta.z - G.luoghi.P.molo.z).length() > 120.0 or (G.dati.get("pesci", {}) as Dictionary).size() < 7): continue
 		l.append([k, float(q[3])]); tot += float(q[3])
@@ -104,7 +107,7 @@ func _scegli() -> String:
 	return "triglia" if dove == "mare" else ("carpa" if dove == "lago" else "blob")
 
 func _ferra() -> void:
-	chi = _scegli(); var q: Array = Testi.PESCI[chi]; var k := pow(randf(), 1.8); peso = snappedf(lerpf(q[4][0], q[4][1], k), 0.1); peso = maxf(peso, 0.1); var dur := 1.0 - float(q[3]); stato = "lotta"; errori = 0; _flette = 1.0; G.suono.qui("s_bracciata", meta, 0, 1.4, 14)
+	chi = _scegli(); var q: Array = PESCI[chi]; var k := pow(randf(), 1.8); peso = snappedf(lerpf(q[4][0], q[4][1], k), 0.1); peso = maxf(peso, 0.1); var dur := 1.0 - float(q[3]); stato = "lotta"; errori = 0; _flette = 1.0; G.suono.qui("s_bracciata", meta, 0, 1.4, 14)
 	G.ui.quadrante = {"a": 0.0, "z": 1.4, "l": lerpf(1.05, 0.55, dur), "v": lerpf(2.2, 3.9, dur) + k * 0.5, "n": 0, "tot": 2 + int(round(dur * 3.5 + k))}; G.ui.suggerisci("{lancia} quando la lancetta è sul verde", 5.0)
 func _tira() -> void:
 	var q: Dictionary = G.ui.quadrante; if q.is_empty(): return
@@ -115,12 +118,14 @@ func _tira() -> void:
 		errori += 1; G.suono.fai("s_vuoto", -6); G.ui.segnala(["Tira più di te", "Il filo canta…"][mini(errori - 1, 1)], Color(1.0, 0.7, 0.5)); if errori >= 3: _via("Il filo si è spezzato. Era grosso. Sono sempre grossi, quelli che scappano.")
 
 func _preso() -> void:
-	G.ui.quadrante = {}; stato = "preso"; _t = 0.8; G.suono.fai("s_tuffo", -4, 1.4); G.suono.fai("s_forziere", -6, 1.2); var q: Array = Testi.PESCI[chi]; if not G.dati.has("pesci"): G.dati.pesci = {}
+	G.ui.quadrante = {}; stato = "preso"; _t = 0.8; G.suono.fai("s_tuffo", -4, 1.4); G.suono.fai("s_forziere", -6, 1.2); var q: Array = PESCI[chi]; if not G.dati.has("pesci"): G.dati.pesci = {}
 	var r: Dictionary = G.dati.pesci.get(chi, {"n": 0, "p": 0.0}); var nuovo := int(r.n) == 0; var rec := peso > float(r.p) and not nuovo; r.n = int(r.n) + 1; r.p = maxf(float(r.p), peso); G.dati.pesci[chi] = r; G.dati.pescati = int(G.dati.get("pescati", 0)) + 1
 	gall.visible = false; filo.visible = false; _pesce = Node3D.new(); G.pg.cam.add_child(_pesce); _pesce.position = Vector3(-0.40, 0.34, -1.5); var m := Mats.scena("pesci/" + String(q[5])); _pesce.add_child(m); m.scale = Vector3.ONE * clampf(0.075 + 0.030 * log(1.0 + peso), 0.075, 0.20); var ap: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]; ap.get_animation("Fish_Armature|Out_Of_Water").loop_mode = Animation.LOOP_LINEAR; ap.play("Fish_Armature|Out_Of_Water"); _pesce.rotation.y = 0.9
 	var lu := OmniLight3D.new(); lu.light_energy = 1.3; lu.omni_range = 3.0; lu.light_color = Color(1.0, 0.94, 0.82); _pesce.add_child(lu); lu.position = Vector3(0.5, 0.8, 0.9); Fx.emetti(_pesce, {"n": 30, "vita": 0.8, "una": true, "m": Fx.mat(0, 1.2), "dim": 0.03, "vel": 0.4, "vel2": 1.4, "grav": Vector3(0, -3, 0), "col": [Color(0.8, 0.95, 1.0), Color(0.8, 0.95, 1.0, 0)]})
 	G.ui.titolo(q[0], "%s kg%s" % [str(peso).replace(".", ","), "  ·  nuova specie" if nuovo else ("  ·  il più grande finora" if rec else "")], 3.4); G.ui.suggerisci("«%s»" % q[6], 6.0); var mo := maxi(1, int(round((2.0 + peso * 0.35) * (1.0 + (1.0 - float(q[3])) * 2.0)))) + (10 if nuovo else 0); G.gioco.monete(mini(mo, 80))
-	if (G.dati.pesci as Dictionary).size() == Testi.PESCI.size() and not G.dati.get("pescatore", false): G.dati.pescatore = true; G.pg.mana_max += 20; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("Tutte e quattordici le specie: +20 mana"); G.ui.diario("Quattordici su quattordici. Nando dice che adesso il mare sa come ti chiami.")
+	var pr := 0; for k in Testi.PESCI: pr += int(G.dati.pesci.has(k))
+	if Testi3.PESCI3.keys().all(func(k): return G.dati.pesci.has(k)) and not G.dati.get("pescatore3", false): G.dati.pescatore3 = true; G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("Tutti i pesci delle Isole: +10 vita"); G.ui.diario("Quattro pesci che non stanno in nessun libro. Adesso stanno in questo.")
+	if pr == Testi.PESCI.size() and not G.dati.get("pescatore", false): G.dati.pescatore = true; G.pg.mana_max += 20; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("Tutte e quattordici le specie: +20 mana"); G.ui.diario("Quattordici su quattordici. Nando dice che adesso il mare sa come ti chiami.")
 func _posa_pesce() -> void: _riponi(); stato = ""; _tc = 0.8; G.pg.fermo = false; G.gioco.salva()
 func _via(t: String) -> void: G.ui.quadrante = {}; _riponi(); stato = ""; _tc = 0.8; G.pg.fermo = false; if t != "": G.ui.diario(t)
 func _riponi() -> void:
@@ -129,8 +134,9 @@ func _riponi() -> void:
 
 # ---------- la pagina del diario
 func pagina(u, c: Container) -> void:
-	var g: GridContainer = Diario._griglia(c, 2); var w := (Diario.L - 14.0) / 2.0 - 12.0; var pe: Dictionary = G.dati.get("pesci", {}); var dove := {"mare": "mare", "lago": "Lago Specchio", "palude": "Fangombra"}
-	for k in Testi.PESCI:
-		var q: Array = Testi.PESCI[k]; var ha: bool = pe.has(k); var b: VBoxContainer = Diario.riquadro(u, g, w, ha); var h := HBoxContainer.new(); b.add_child(h); var n: Label = u._lab(q[0] if ha else "· · ·", 23, Color.WHITE if ha else Color(1, 1, 1, 0.3), u.f_bold); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n)
+	var g: GridContainer = Diario._griglia(c, 2); var w := (Diario.L - 14.0) / 2.0 - 12.0; var pe: Dictionary = G.dati.get("pesci", {}); var dove := {"mare": "mare", "lago": "Lago Specchio", "palude": "Fangombra", "isole": "Isole Senza Nome"}
+	for k in PESCI:
+		var q: Array = PESCI[k]; var ha: bool = pe.has(k); if not ha and "isole" in q[1] and not G.dati.has("visti3"): continue
+		var b: VBoxContainer = Diario.riquadro(u, g, w, ha); var h := HBoxContainer.new(); b.add_child(h); var n: Label = u._lab(q[0] if ha else "· · ·", 23, Color.WHITE if ha else Color(1, 1, 1, 0.3), u.f_bold); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n)
 		if ha: h.add_child(u._lab("%s kg   × %d" % [str(snappedf(float(pe[k].p), 0.1)).replace(".", ","), int(pe[k].n)], 19, u.ORO, u.f_cors)); b.add_child(Diario.testo(u, q[6], 18, Color(1, 1, 1, 0.75), u.f_testo, w - 40))
 		b.add_child(u._lab(", ".join((q[1] as Array).map(func(z): return dove[z])) + ("" if q[2][0] == 0 else "  ·  dalle %d alle %d" % [q[2][0], q[2][1]]), 16, Color(1, 1, 1, 0.45), u.f_cors))

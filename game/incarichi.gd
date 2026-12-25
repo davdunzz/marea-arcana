@@ -9,6 +9,7 @@ const Testi = preload("res://game/testi_inc.gd")
 const Pg = preload("res://game/pg.gd")
 const Diario = preload("res://game/diario.gd")
 const COL := Color(0.55, 0.88, 1.0)
+var INC: Dictionary = Testi.INC     # gli incarichi di questa mappa
 var lav := {}                      # incarico -> {k, s, nodo, pp, n, t, …}: la tappa in corso
 var voci := {}                     # abitante -> [[incarico, Callable]]
 var arredi := {}                   # incarico -> [Node3D]
@@ -19,14 +20,17 @@ var _mus: Node3D
 
 func stato(id: String) -> int: return int((G.dati.get("inc", {}) as Dictionary).get(id, -1))
 func fatto(id: String) -> bool: return stato(id) >= 99
-func attivi() -> Array: return Testi.INC.keys().filter(func(i): return stato(i) >= 0 and stato(i) < 99)
+func attivi() -> Array: return INC.keys().filter(func(i): return stato(i) >= 0 and stato(i) < 99)
 func aperto(id: String) -> bool:
-	var q: Dictionary = Testi.INC[id]; if q.has("se") and not G.dati.get(q.se, false): return false
+	if not INC.has(id) or not INC[id].has("dopo"): return false
+	var q: Dictionary = INC[id]; if q.has("se") and not G.dati.get(q.se, false): return false
 	return stato(id) == -1 and (G.storia.libro() >= 2 or q.dopo == "" or G.storia.fatta(q.dopo))
 func pos(a: Array) -> Vector3:
 	if String(a[0]).begins_with("@"): var n: Node3D = G.luoghi.nodi.get(String(a[0]).substr(1)); return n.to_global(Vector3(a[1], a[2], a[3])) if n else Vector3.ZERO
+	if not G.luoghi.P.has(a[0]): return Vector3.ZERO      # un posto di un'altra mappa
 	var q: Vector3 = G.luoghi.P[a[0]]; var x: float = q.x + a[1]; var z: float = q.z + a[2]; return Vector3(x, maxf(G.alt(x, z), -0.2) + (a[3] if a.size() > 3 else 0.0), z)
 
+func _miei() -> Dictionary: return Testi.INC if G.mondo.nome == "brumaria" else {}
 func svuota() -> void:
 	for id in lav.keys(): _via(id)
 	for id in arredi: for n in arredi[id]: if is_instance_valid(n): n.queue_free()
@@ -34,10 +38,10 @@ func svuota() -> void:
 	lav.clear(); arredi.clear(); voci.clear(); _segni.clear(); _t = 0.0
 
 func allestisci() -> void:
-	svuota(); if G.mondo.nome != "brumaria": return
+	svuota(); INC = _miei(); if INC.is_empty(): return
 	if not G.dati.has("inc"): G.dati.inc = {}
-	_bacheca()
-	for id in Testi.INC: _arreda(id); if stato(id) >= 0 and stato(id) < 99: _tappa(id)
+	if INC.has("cane"): _bacheca()
+	for id in INC: _arreda(id); if stato(id) >= 0 and stato(id) < 99: _tappa(id)
 	scelto = G.dati.get("inc_scelto", ""); if scelto != "" and not lav.has(scelto): scelto = ""
 	_agg_testo()
 
@@ -48,7 +52,7 @@ func _modello(n: String) -> Node3D:
 func _arreda(id: String) -> void:
 	for n in arredi.get(id, []): if is_instance_valid(n): n.queue_free()
 	arredi[id] = []; var st := stato(id)
-	for c in Testi.INC[id].get("cose", []):
+	for c in INC[id].get("cose", []):
 		if st < int(c.da) or st >= int(c.a) + (1 if int(c.a) >= 99 else 0) or (st == -1 and not aperto(id) and int(c.da) == -1): continue
 		var n := _modello(c.m); add_child(n); n.global_position = pos(c.p); n.rotation_degrees.y = c.g; n.scale = Vector3.ONE * float(c.s); arredi[id].append(n)
 		var l: Array = n.find_children("*", "AnimationPlayer", true, false)
@@ -66,25 +70,25 @@ func _bacheca() -> void:
 	var s := StaticBody3D.new(); s.collision_layer = 1; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.1, 2.3, 0.25); c.shape = x; c.position.y = 1.15; s.add_child(c); n.add_child(s)
 	G.gioco.interagibile("bacheca", n, 3.2, "Leggi la bacheca", _leggi, 1.4)
 func _leggi() -> void:
-	var l: Array = Testi.INC.keys().filter(func(i): return Testi.INC[i].da == "@bacheca" and aperto(i))
-	if l.is_empty(): G.ui.dialogo(null, [["Avviso", "Cercasi gatto. Risponde al nome di «Gatto»."], ["Avviso", "La Capitana Brezza ricorda che le lanterne del molo NON sono in regalo."]] if attivi().filter(func(i): return Testi.INC[i].has("caccia")).is_empty() else [["Avviso", "Nessun altro avviso. Uno, strappato da poco, l'hai preso tu."]], Callable()); return
-	var sc := []; for i in l.slice(0, 4): sc.append([Testi.INC[i].nome.trim_prefix("Caccia: "), func(): _proponi.call_deferred(i)])
+	var l: Array = INC.keys().filter(func(i): return INC[i].da == "@bacheca" and aperto(i))
+	if l.is_empty(): G.ui.dialogo(null, [["Avviso", "Cercasi gatto. Risponde al nome di «Gatto»."], ["Avviso", "La Capitana Brezza ricorda che le lanterne del molo NON sono in regalo."]] if attivi().filter(func(i): return INC[i].has("caccia")).is_empty() else [["Avviso", "Nessun altro avviso. Uno, strappato da poco, l'hai preso tu."]], Callable()); return
+	var sc := []; for i in l.slice(0, 4): sc.append([INC[i].nome.trim_prefix("Caccia: "), func(): _proponi.call_deferred(i)])
 	sc.append(["Un'altra volta", Callable()]); G.ui.dialogo(null, [["Avviso", "Cacce aperte. Chi torna intero passa a riscuotere."], {"scelte": sc}], Callable())
 
 # ---------- prendere un incarico
-func _chi(id: String) -> Node3D: return G.storia.npc.get(Testi.INC[id].da)
+func _chi(id: String) -> Node3D: return G.storia.npc.get(INC[id].da)
 func _proponi(id: String) -> void:
-	var q: Dictionary = Testi.INC[id]; var n: Node3D = _chi(id); var si := [false]
+	var q: Dictionary = INC[id]; var n: Node3D = _chi(id); var si := [false]
 	G.ui.dialogo(n, q.inizio + [{"scelte": [["Ci penso io", func(): si[0] = true], ["Adesso non posso", Callable()]]}], func(): if si[0]: accetta(id))
 func accetta(id: String) -> void:
 	if stato(id) != -1: return
-	G.dati.inc[id] = 0; scelto = id; G.dati.inc_scelto = id; G.suono.fai("m_j_missione", -12, 1.15); G.ui.notifica("Nuovo incarico: %s" % Testi.INC[id].nome); if Testi.INC[id].get("dono", "") == "canna": G.dati.canna = 1; G.ui.notifica("Una canna da pesca. Usala da qualunque riva")
+	G.dati.inc[id] = 0; scelto = id; G.dati.inc_scelto = id; G.suono.fai("m_j_missione", -12, 1.15); G.ui.notifica("Nuovo incarico: %s" % INC[id].nome); if INC[id].get("dono", "") == "canna": G.dati.canna = 1; G.ui.notifica("Una canna da pesca. Usala da qualunque riva")
 	_arreda(id); _tappa(id); G.gioco.salva()
 
 func parla(npc: String) -> bool:
 	## chiamato quando il giocatore parla con qualcuno: vero se c'era qualcosa da dire
 	var l: Array = voci.get(npc, []); if not l.is_empty(): (l[0][1] as Callable).call(); return true
-	for id in Testi.INC: if Testi.INC[id].da == npc and aperto(id): _proponi(id); return true
+	for id in INC: if aperto(id) and INC[id].da == npc: _proponi(id); return true
 	return false
 
 # ---------- le tappe
@@ -100,11 +104,11 @@ func _via(id: String) -> void:
 func avanza(id: String) -> void:
 	if not lav.has(id): return
 	_via(id); var k := stato(id) + 1; (G.dati.get("inc_n", {}) as Dictionary).erase(id); G.suono.fai("s_sigillo", -10, 1.2)
-	if k >= (Testi.INC[id].passi as Array).size(): _fine(id); return
+	if k >= (INC[id].passi as Array).size(): _fine(id); return
 	G.dati.inc[id] = k; _arreda(id); _tappa(id); G.gioco.salva()
 
 func _fine(id: String) -> void:
-	var q: Dictionary = Testi.INC[id]; G.dati.inc[id] = 99; _arreda(id); G.suono.fai("m_j_missione", -9, 1.0); G.ui.titolo(q.nome, "Incarico concluso", 2.8); var p: Dictionary = q.premio
+	var q: Dictionary = INC[id]; G.dati.inc[id] = 99; _arreda(id); G.suono.fai("m_j_missione", -9, 1.0); G.ui.titolo(q.nome, "Incarico concluso", 2.8); var p: Dictionary = q.premio
 	if p.has("monete"): G.gioco.monete(int(p.monete))
 	if p.has("infusi"): G.dati.infusi = int(G.dati.get("infusi", 0)) + int(p.infusi); G.ui.notifica("+%d infusi" % int(p.infusi))
 	if p.has("vita"): G.pg.vita_max += float(p.vita); G.dati.vita_max = G.pg.vita_max; G.pg.vita = G.pg.vita_max; G.ui.notifica("+%d vita" % int(p.vita))
@@ -114,7 +118,7 @@ func _fine(id: String) -> void:
 	_agg_testo(); G.gioco.salva()
 
 func _tappa(id: String) -> void:
-	var s: Dictionary = Testi.INC[id].passi[stato(id)]; var n := Node3D.new(); add_child(n); var w := {"k": stato(id), "s": s, "nodo": n, "pp": [], "n": 0, "t": 0.0, "inter": [], "bers": [], "vivi": []}; lav[id] = w
+	var s: Dictionary = INC[id].passi[stato(id)]; var n := Node3D.new(); add_child(n); var w := {"k": stato(id), "s": s, "nodo": n, "pp": [], "n": 0, "t": 0.0, "inter": [], "bers": [], "vivi": []}; lav[id] = w
 	match s.k:
 		"parla": _voce(id, s)
 		"usa": _usa(id, w, s)
@@ -131,7 +135,7 @@ func _voce(id: String, s: Dictionary) -> void:
 	voci[s.id].append([id, func():
 		var n: Node3D = G.storia.npc.get(s.id); var d := []
 		for r in s.d:
-			if r is Dictionary: d.append({"scelte": (r.scelte as Array).map(func(x): return [x[0], func(): G.ui.dial.righe = (G.ui.dial.righe as Array).slice(0, G.ui.dial.k + 1) + Testi.INC[id].rami[x[1]] + (G.ui.dial.righe as Array).slice(G.ui.dial.k + 1)])})
+			if r is Dictionary: d.append({"scelte": (r.scelte as Array).map(func(x): return [x[0], func(): G.ui.dial.righe = (G.ui.dial.righe as Array).slice(0, G.ui.dial.k + 1) + INC[id].rami[x[1]] + (G.ui.dial.righe as Array).slice(G.ui.dial.k + 1)])})
 			else: d.append(r)
 		G.ui.dialogo(n, d, func(): avanza(id))])
 
@@ -139,7 +143,7 @@ func _alone(n: Node3D, col := COL, r := 0.6) -> void: Fx.magia_aria(n, col, r, 1
 func _posa(w: Dictionary, s: Dictionary, p: Vector3) -> Node3D:
 	var n := Node3D.new(); w.nodo.add_child(n); n.global_position = p
 	if s.has("m"):
-		var m := _modello(s.m); n.add_child(m); m.scale = Vector3.ONE * float(s.get("s", 1.0)); if s.has("col"): for x in m.find_children("*", "MeshInstance3D", true, false): var c := StandardMaterial3D.new(); c.albedo_color = Color.html(s.col); c.emission_enabled = true; c.emission = Color.html(s.col); c.emission_energy_multiplier = 0.9; c.roughness = 0.12; x.material_override = c
+		var m := _modello(s.m); n.add_child(m); m.scale = Vector3.ONE * float(s.get("s", 1.0)); if s.has("col"): for x in m.find_children("*", "MeshInstance3D", true, false): var c := StandardMaterial3D.new(); c.albedo_color = Color.html(s.col); c.emission_enabled = true; c.emission = Color.html(s.col); c.emission_energy_multiplier = 0.9; c.roughness = 0.2; x.material_override = c
 		var l: Array = m.find_children("*", "AnimationPlayer", true, false); if not l.is_empty(): var a := _riposo(l[0]); if a != "": (l[0] as AnimationPlayer).play(a)
 	return n
 
@@ -150,7 +154,9 @@ func _usa(id: String, w: Dictionary, s: Dictionary) -> void:
 		G.gioco.togli_interagibile(k); if s.has("m") and not (s.m as String).begins_with("creature/rana") and not (s.m as String).contains("lastra") and not (s.m as String).contains("lanterna"): n.visible = false
 		if s.has("aspetta"): await aspetta(float(s.aspetta))
 		if not lav.has(id): return
-		G.ui.dialogo(null, s.d, func(): avanza(id)), 0.3)
+		G.ui.dialogo(null, s.d, func():
+			if s.has("fai"): call("_fai_" + s.fai, id, w, s)
+			else: avanza(id)), 0.3)
 
 func aspetta(ora: float) -> void:
 	## ti siedi, e il tempo passa
@@ -225,7 +231,7 @@ func _attesa(id: String, w: Dictionary, s: Dictionary, p: Vector3, vicino: bool)
 	elif not serve: G.gioco.togli_interagibile(k)
 
 func _process(dt: float) -> void:
-	if G.gioco == null or not G.gioco.in_gioco or G.mondo.nome != "brumaria": return
+	if G.gioco == null or not G.gioco.in_gioco or INC.is_empty(): return
 	_t -= dt; var ogni := _t <= 0.0; if ogni: _t = 0.4; _agg_segni()
 	if G.in_scuola(): return
 	var o: Vector3 = G.pg.global_position
@@ -303,7 +309,7 @@ func _corri(id: String, w: Dictionary, s: Dictionary, o: Vector3, dt: float) -> 
 func _agg_segni() -> void:
 	var l := {}
 	for n in voci: if not voci[n].is_empty(): l[n] = true
-	for id in Testi.INC: if aperto(id) and not String(Testi.INC[id].da).begins_with("@"): l[Testi.INC[id].da] = true
+	for id in INC: if aperto(id) and not String(INC[id].da).begins_with("@"): l[INC[id].da] = true
 	for n in _segni.keys():
 		if l.has(n) and is_instance_valid(_segni[n]): continue
 		if is_instance_valid(_segni[n]): _segni[n].queue_free()
@@ -313,10 +319,10 @@ func _agg_segni() -> void:
 		if not _segni.has(n):
 			var z := Label3D.new(); z.layers = 1 << 19; z.text = "✦"; z.font = load("res://assets/fonts/IMFell.ttf"); z.font_size = 84; z.pixel_size = 0.005; z.modulate = COL; z.outline_modulate = Color(0.03, 0.10, 0.18); z.outline_size = 16; z.billboard = BaseMaterial3D.BILLBOARD_ENABLED; z.no_depth_test = true; z.position.y = 2.42 * g.scala; g.add_child(z); z.visibility_range_end = 60.0; _segni[n] = z
 		_segni[n].visible = not g.segno.visible
-	if aperto("rana") and not G.gioco.ha_interagibile("rana_re") and not arredi.get("rana", []).is_empty(): G.gioco.interagibile("rana_re", arredi.rana[0], 2.8, "Ascolta la rana", func(): _proponi("rana"), 0.2)
+	if INC.has("rana") and aperto("rana") and not G.gioco.ha_interagibile("rana_re") and not arredi.get("rana", []).is_empty(): G.gioco.interagibile("rana_re", arredi.rana[0], 2.8, "Ascolta la rana", func(): _proponi("rana"), 0.2)
 	elif not aperto("rana"): G.gioco.togli_interagibile("rana_re")
 	# chi si e' appena sbloccato porta con se' le sue cose
-	for id in Testi.INC: if aperto(id) and Testi.INC[id].has("cose") and arredi.get(id, []).is_empty(): _arreda(id)
+	for id in INC: if aperto(id) and INC[id].has("cose") and arredi.get(id, []).is_empty(): _arreda(id)
 
 func punti(id: String) -> Array:
 	var w: Dictionary = lav.get(id, {}); if w.is_empty(): return []
@@ -345,10 +351,10 @@ func segui(id: String) -> void: scelto = id if scelto != id else ""; G.dati.inc_
 
 # ---------- la pagina del diario
 func pagina(u, c: Container) -> void:
-	var w := 640.0; var a: VBoxContainer = Diario._col(c, w, 10); a.add_child(u._lab("In corso", 27, u.ORO, u.f_tit)); var l := attivi()
+	var w := 640.0; var a: VBoxContainer = Diario._col(c, w, 10); a.add_child(u._lab("In corso", 27, u.ORO, u.f_tit)); var T: Dictionary = Testi.INC; var l := T.keys().filter(func(i): return stato(i) >= 0 and stato(i) < 99)
 	if l.is_empty(): a.add_child(Diario.testo(u, "Nessuno. Chi ha qualcosa da chiedere ha una stella azzurra sopra la testa.", 20, Color(1, 1, 1, 0.65), u.f_cors, w - 20))
 	for id in l:
-		var q: Dictionary = Testi.INC[id]; var b: VBoxContainer = Diario.riquadro(u, a, w - 14); var h := HBoxContainer.new(); b.add_child(h); var n: Label = u._lab(q.nome, 24, Color.WHITE, u.f_bold); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n); h.add_child(u._bott("Non seguire più" if scelto == id else "Segui", func(): segui(id); u.mostra_diario(4), 18)); b.add_child(Diario.testo(u, testo(id), 20, Color(COL, 0.95), u.f_testo, w - 60)); b.add_child(u._lab(q.dove, 17, Color(1, 1, 1, 0.5), u.f_cors))
-	var d: VBoxContainer = Diario._col(c, w, 10); var f: Array = Testi.INC.keys().filter(fatto); d.add_child(u._lab("Conclusi: %d su %d" % [f.size(), Testi.INC.size()], 27, u.ORO, u.f_tit))
-	for id in f: var b: VBoxContainer = Diario.riquadro(u, d, w - 14, false); b.add_child(u._lab(Testi.INC[id].nome, 22, Color(1, 1, 1, 0.9), u.f_bold)); b.add_child(Diario.testo(u, Testi.INC[id].fine, 18, Color(u.CARTA, 0.8), u.f_cors, w - 60))
-	var s: Array = Testi.INC.keys().filter(aperto); if not s.is_empty(): d.add_child(u._lab("Voci di paese", 27, u.ORO, u.f_tit)); for id in s: d.add_child(Diario.testo(u, "%s: qualcuno ha bisogno di una mano" % Testi.INC[id].dove, 19, Color(1, 1, 1, 0.65), u.f_testo, w - 20))
+		var q: Dictionary = T[id]; var b: VBoxContainer = Diario.riquadro(u, a, w - 14); var h := HBoxContainer.new(); b.add_child(h); var n: Label = u._lab(q.nome, 24, Color.WHITE, u.f_bold); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(n); h.add_child(u._bott("Non seguire più" if scelto == id else "Segui", func(): segui(id); u.mostra_diario(4), 18)); b.add_child(Diario.testo(u, testo(id) if lav.has(id) else String(q.passi[stato(id)].t), 20, Color(COL, 0.95), u.f_testo, w - 60)); b.add_child(u._lab(q.dove, 17, Color(1, 1, 1, 0.5), u.f_cors))
+	var d: VBoxContainer = Diario._col(c, w, 10); var f: Array = T.keys().filter(fatto); d.add_child(u._lab("Conclusi: %d su %d" % [f.size(), T.size()], 27, u.ORO, u.f_tit))
+	for id in f: var b: VBoxContainer = Diario.riquadro(u, d, w - 14, false); b.add_child(u._lab(T[id].nome, 22, Color(1, 1, 1, 0.9), u.f_bold)); b.add_child(Diario.testo(u, T[id].fine, 18, Color(u.CARTA, 0.8), u.f_cors, w - 60))
+	var s: Array = INC.keys().filter(aperto); if not s.is_empty(): d.add_child(u._lab("Voci di paese", 27, u.ORO, u.f_tit)); for id in s: d.add_child(Diario.testo(u, "%s: qualcuno ha bisogno di una mano" % INC[id].dove, 19, Color(1, 1, 1, 0.65), u.f_testo, w - 20))

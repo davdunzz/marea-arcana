@@ -7,12 +7,14 @@ const SPECIE := {
 	"quercia1": ["alberi/quercia1", 0, 0.42], "quercia2": ["alberi/quercia2", 0, 0.7], "quercia3": ["alberi/quercia3", 0, 0.4],
 	"frassino1": ["alberi/frassino1", 0, 0.38], "frassino2": ["alberi/frassino2", 0, 0.5], "betulla1": ["alberi/betulla1", 0, 0.3], "betulla2": ["alberi/betulla2", 0, 0.3],
 	"pino1": ["alberi/pino1", 0, 0.45], "pino2": ["alberi/pino2", 0, 0.4], "pino3": ["alberi/pino3", 0, 0.25], "salice1": ["alberi/salice1", 0, 0.6],
+	"palma1": ["alberi/palma1", 0, 0.24], "palma2": ["alberi/palma2", 0, 0.24],
 	"secco1": ["alberi/secco1", 0, 0.35], "secco2": ["alberi/secco2", 0, 0.35],
 	"cespuglio1": ["alberi/cespuglio1", 150, 0], "cespuglio2": ["alberi/cespuglio2", 150, 0], "cespuglio3": ["alberi/cespuglio3", 110, 0],
 	"felce": ["natura/felce", 62, 0], "fungo": ["natura/fungo", 80, 0], "tronco": ["natura/tronco", 130, -1], "grano": ["natura/grano", 105, 0],
 	"rocciaA": ["natura/rocciaA", 230, -1], "rocciaB": ["natura/rocciaB", 230, -1], "rocciaC": ["natura/rocciaC", 230, -1], "rocciaD": ["natura/rocciaD", 230, -1], "rocciaE": ["natura/rocciaE", 230, -1],
 	"scogliaA": ["natura/scogliaA", 1600, -2], "scogliaB": ["natura/scogliaB", 1600, -2], "scogliaC": ["natura/scogliaC", 1600, -2]}
 const SAGOME := ["quercia1", "quercia2", "quercia3", "frassino1", "frassino2", "betulla1", "betulla2", "pino1", "pino2", "pino3", "salice1", "secco1", "secco2"]
+const SAGOME2 := ["palma1", "palma2"]      # quelle arrivate dopo, in un atlante loro
 var buf: PackedFloat32Array
 var tab := {}
 var vicini := {}                  # Vector2i -> Array di nodi
@@ -27,6 +29,7 @@ var centro := Vector2i(9999, 9999)
 var coda: Array = []
 var scala_dist := 1.0
 var ombre := 95.0
+var scogli: Array = []             # [x, z, raggio] di ogni scoglio grande: serve a chi naviga
 
 func carica() -> void:
 	var m = G.mondo
@@ -38,6 +41,11 @@ func carica() -> void:
 			var k := Vector2i(int(v[0]), int(v[1]))
 			if not indice.has(k): indice[k] = []
 			indice[k].append([s, int(tab[s].o) + int(v[2]), int(v[3])])
+	scogli.clear()
+	for s in tab:
+		if not s.begins_with("scoglia"): continue
+		for i in int(tab[s].n): var p := (int(tab[s].o) + i) * 16; scogli.append([buf[p + 3], buf[p + 11], Vector2(buf[p], buf[p + 2]).length() * {"scogliaA": 11.0, "scogliaB": 4.2, "scogliaC": 10.0}[s]])
+	for q in m.dati.get("guglie", []): scogli.append([float(q[0]), float(q[1]), float(q[2]) * 5.4])
 	_lontani()
 	_erba()
 
@@ -48,13 +56,14 @@ func _mm(me: Mesh, da: int, qu: int, vis: Vector2, ombra := true) -> MultiMeshIn
 	i.set_instance_shader_parameter("vista", vis); add_child(i); return i
 
 func _lontani() -> void:
-	if ResourceLoader.exists("res://assets/tex/sagome_d.webp"):
-		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/alberi/sagome.json"))
-		for r in SAGOME.size():
-			var s: String = SAGOME[r]
+	for g in [[SAGOME, "sagome"], [SAGOME2, "sagome2"]]:
+		if not (g[0] as Array).any(func(x): return tab.has(x)) or not ResourceLoader.exists("res://assets/tex/%s_d.webp" % g[1]): continue
+		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/alberi/%s.json" % g[1]))
+		for r in g[0].size():
+			var s: String = g[0][r]
 			if not tab.has(s): continue
 			var q := QuadMesh.new(); q.size = Vector2(info[s][0] * 2.0, info[s][1]); q.center_offset = Vector3(0, info[s][1] * 0.5, 0)
-			var mat := ShaderMaterial.new(); mat.shader = Mats.sh("sagoma"); mat.set_shader_parameter("tex", load("res://assets/tex/sagome_d.webp")); mat.set_shader_parameter("nor", load("res://assets/tex/sagome_n.webp")); mat.set_shader_parameter("riga", r); mat.set_shader_parameter("righe", SAGOME.size()); mat.set_shader_parameter("raggio", info[s][0]); q.material = mat
+			var mat := ShaderMaterial.new(); mat.shader = Mats.sh("sagoma"); mat.set_shader_parameter("tex", load("res://assets/tex/%s_d.webp" % g[1])); mat.set_shader_parameter("nor", load("res://assets/tex/%s_n.webp" % g[1])); mat.set_shader_parameter("riga", r); mat.set_shader_parameter("righe", g[0].size()); mat.set_shader_parameter("raggio", info[s][0]); q.material = mat
 			for v in tab[s].l:
 				var i := _mm(q, int(tab[s].o) + int(v[2]), int(v[3]), Vector2(d1, 99999), false); i.extra_cull_margin = 12.0; i.set_meta("sagoma", true)
 	for s in ["scogliaA", "scogliaB", "scogliaC"]:

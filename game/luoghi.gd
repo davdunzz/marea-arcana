@@ -3,6 +3,7 @@ extends Node3D
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
+const Isole = preload("res://game/isole.gd")
 var P := {}                        # luoghi della mappa: nome -> Vector3
 var nodi := {}                     # nodi con nome, usati dalle missioni
 var luci: Array = []               # [nodo, scarto, colore, energia, raggio, sempre, fiamma]
@@ -67,6 +68,7 @@ func costruisci(nome: String) -> void:
 	for i in 8:
 		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
 	if nome == "isola": _isola()
+	elif nome == "arcipelago": var i := Isole.new(); i.name = "isole"; add_child(i); G.isole = i; i.costruisci(self)
 	else: _brumaria()
 
 func _isola() -> void:

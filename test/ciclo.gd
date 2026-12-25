@@ -22,8 +22,15 @@ func _ready() -> void:
 	var t := Engine.get_main_loop() as SceneTree; t.root.add_child(self); _via.call_deferred()
 func _via() -> void:
 	for f in ["user://opzioni.json", "user://salvataggio.json", "user://salvataggio.json.bak", "user://salvataggio_2.json", "user://salvataggio_2.json.bak", "user://salvataggio_3.json", "user://salvataggio_3.json.bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
-	if "solo2" in OS.get_cmdline_user_args(): get_tree().change_scene_to_file("res://game/gioco.tscn"); await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"); bottone("Nuova partita"); await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000); await _libro_secondo(); print("CICLO problemi=%d" % err); get_tree().quit(1 if err else 0); return
+	if "solo2" in OS.get_cmdline_user_args():
+		get_tree().change_scene_to_file("res://game/gioco.tscn"); await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"); if G.Lingua.en: bottone("Italiano"); await fr(4)
+		bottone("Nuova partita"); await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000); await _libro_secondo(); print("CICLO problemi=%d" % err); get_tree().quit(1 if err else 0); return
 	get_tree().change_scene_to_file("res://game/gioco.tscn"); ok(await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"), "si apre il menu")
+	# la lingua: al primo avvio e' quella del computer, poi si cambia dal menu e resta
+	var pc: String = OS.get_locale_language(); ok(G.Lingua.en == (pc != "it"), "al primo avvio la lingua e' quella del computer (%s)" % pc)
+	if not G.Lingua.en: bottone("English"); await fr(5)
+	ok(bottone("Options"), "in inglese il menu e' in inglese"); await fr(5); ok(G.ui.nome_schermo == "opzioni", "options"); bottone("Back"); await fr(5); ok(bottone("Italiano"), "si torna all'italiano"); await fr(5)
+	ok(not G.Lingua.en and String(JSON.parse_string(FileAccess.get_file_as_string("user://opzioni.json")).get("lingua", "")) == "it", "e la scelta resta scritta")
 	ok(not bottone("Continua"), "niente Continua senza salvataggio"); bottone("Opzioni"); await fr(5); ok(G.ui.nome_schermo == "opzioni", "opzioni"); bottone("Indietro"); await fr(5); ok(G.ui.nome_schermo == "menu", "ritorno al menu"); ok(bottone("Nuova partita"), "nuova partita")
 	ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000), "l'introduzione finisce e si gioca"); var p: Vector3 = G.pg.global_position
 	tasto(KEY_W, true); await fr(90); tasto(KEY_W, false); ok(G.pg.global_position.distance_to(p) > 4.0, "W cammina (%.1f m)" % G.pg.global_position.distance_to(p)); p = G.pg.global_position

@@ -1,5 +1,5 @@
 """Icone, icona del gioco, mappe in stile pergamena, font."""
-import cairocffi as ca,math,numpy as np,cv2,json,os
+import cairocffi as ca,math,numpy as np,cv2,json,os,sys
 from fontTools.ttLib import TTFont
 from PIL import Image
 A='/home/claude/marea-arcana/assets/'
@@ -52,13 +52,44 @@ def app(n):
     b=np.ndarray((n,n,4),np.uint8,buffer=s.get_data()).copy();a=b[...,3:]/255.;b[...,:3]=np.clip(b[...,:3]/np.maximum(a,1e-3),0,255);return Image.fromarray(b[...,[2,1,0,3]])
 I='/home/claude/marea-arcana/icons/';os.makedirs(I,exist_ok=True);app(512).save(I+'icona.png');app(256).save(I+'icona.ico',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
 # mappe disegnate
-def pergamena(nome,n):
-    W=A+f'world/{nome}/';j=json.load(open(W+'mappa.json'));h=np.fromfile(W+'altezza.bin','<f4').reshape(j['n'],j['n']);ct=cv2.imread(W+'controllo.png',-1);bi=cv2.resize(cv2.imread(W+'bioma.png',-1),(n,n),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255;h=cv2.resize(h,(n,n),interpolation=cv2.INTER_AREA);ct=cv2.resize(ct,(n,n),interpolation=cv2.INTER_AREA).astype(np.float32)/255
+def leggi(W,n):
+    if os.path.exists(W+'altezza.bin'):return np.fromfile(W+'altezza.bin','<f4').reshape(n,n)
+    import zstandard;return np.frombuffer(zstandard.ZstdDecompressor().decompress(open(W+'altezza_z.bin','rb').read()),'<f4').reshape(n,n)
+def orna(b):
+    """rosa dei venti, rotte e un paio di gobbe nel mare: quello che si disegna quando non si sa che cosa c'e'"""
+    n=b.shape[0];s=ca.ImageSurface(ca.FORMAT_ARGB32,n,n);c=ca.Context(s);c.scale(n/1000,n/1000);X,Y=520,560;q=(.24,.15,.09)
+    for i in range(32):
+        a=i*math.pi/16;c.set_source_rgba(*q,.13 if i%2==0 else .07);c.set_line_width(1.1);c.move_to(X+math.cos(a)*58,Y+math.sin(a)*58);c.line_to(X+math.cos(a)*1500,Y+math.sin(a)*1500);c.stroke()
+    c.set_source_rgba(*q,.5);c.set_line_width(1.6)
+    for r in(56,50):c.arc(X,Y,r,0,7);c.stroke()
+    for i in range(16):
+        a=i*math.pi/8-math.pi/2;R=46 if i%4==0 else 33 if i%2==0 else 20;w=.16 if i%4==0 else .20
+        for z in(1,-1):
+            c.move_to(X,Y);c.line_to(X+math.cos(a+z*w*1.9)*R*.30,Y+math.sin(a+z*w*1.9)*R*.30);c.line_to(X+math.cos(a)*R,Y+math.sin(a)*R);c.close_path();c.set_source_rgba(*q,.62 if z>0 else .18);c.fill_preserve();c.set_source_rgba(*q,.55);c.set_line_width(.8);c.stroke()
+    c.set_source_rgba(*q,.7);c.move_to(X-5,Y-61);c.line_to(X-5,Y-73);c.line_to(X+5,Y-61);c.line_to(X+5,Y-73);c.set_line_width(2);c.stroke()
+    def gobbe(x,y,k,v):   # un serpente di mare
+        c.set_line_width(2.0*k);c.set_source_rgba(*q,.50)
+        for i,(d,r) in enumerate(((0,13),(27,10),(48,7))):c.arc(x+d*k*v,y,r*k,math.pi,0);c.stroke();c.arc(x+d*k*v,y,r*k*.55,math.pi,0);c.stroke()
+        hx=x-24*k*v;c.move_to(hx,y);c.curve_to(hx-2*k*v,y-20*k,hx-4*k*v,y-34*k,hx-16*k*v,y-33*k);c.curve_to(hx-25*k*v,y-32*k,hx-24*k*v,y-25*k,hx-15*k*v,y-25*k);c.curve_to(hx-9*k*v,y-24*k,hx-10*k*v,y-10*k,hx-9*k*v,y);c.stroke();c.arc(hx-15*k*v,y-29*k,1.2*k,0,7);c.fill();c.move_to(x+60*k*v,y);c.curve_to(x+64*k*v,y-12*k,x+70*k*v,y-14*k,x+76*k*v,y-20*k);c.curve_to(x+76*k*v,y-12*k,x+72*k*v,y-6*k,x+68*k*v,y);c.stroke()
+        c.set_line_width(1.1*k);c.set_source_rgba(*q,.35)
+        for i in range(-3,7):c.arc(x+i*14*k*v,y+6*k+(i%2)*3*k,4*k,.2,math.pi-.2);c.stroke()
+    gobbe(610,760,1.05,1);gobbe(300,650,.75,-1)
+    def onde(x,y):
+        c.set_line_width(1.3);c.set_source_rgba(*q,.26)
+        for j in range(3):
+            c.move_to(x+j*5,y+j*7)
+            for i in range(3):c.rel_curve_to(4,-6,9,-6,12,0)
+            c.stroke()
+    for x,y in((180,110),(560,120),(880,250),(90,560),(330,470),(690,470),(860,820),(200,860),(420,820),(700,900),(80,300),(560,400)):onde(x,y)
+    c.set_line_width(2.4);c.set_source_rgba(*q,.45);c.rectangle(34,34,932,932);c.stroke();c.set_line_width(1);c.rectangle(41,41,918,918);c.stroke()
+    a=np.ndarray((n,n,4),np.uint8,buffer=s.get_data()).astype(np.float32);k=a[...,3:]/255.;return np.clip(b*(1-k)+a[...,:3],0,255).astype(np.uint8)
+def pergamena(nome,n,vuota=False):
+    W=A+f'world/{nome}/';j=json.load(open(W+'mappa.json'));h=leggi(W,j['n']);h=h*0-9 if vuota else h;ct=cv2.imread(W+'controllo.png',-1);bi=cv2.resize(cv2.imread(W+'bioma.png',-1),(n,n),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255;h=cv2.resize(h,(n,n),interpolation=cv2.INTER_AREA);ct=cv2.resize(ct,(n,n),interpolation=cv2.INTER_AREA).astype(np.float32)/255
     r=np.random.default_rng(3);ns=sum(cv2.resize(r.random((k,k)).astype(np.float32),(n,n),interpolation=cv2.INTER_CUBIC)*a for k,a in((5,.5),(16,.3),(90,.2),(400,.15)));ns=(ns-ns.min())/(ns.max()-ns.min())
     P=np.array((196,226,240),np.float32)*(.80+.22*ns[...,None]);c=P.copy();gy,gx=np.gradient(cv2.GaussianBlur(h,(0,0),1.2));k=(2*(j['n']-1)/2*j['cella'])/n;sh=np.clip(1+(gx*-.7+gy*-.7)/k*1.1,.45,1.35)[...,None];L=(h>0).astype(np.float32)[...,None]
     land=P*np.array((.80,.95,.97),np.float32);land=land*(1-.30*ct[...,0:1])+np.array((70,120,95),np.float32)*.30*ct[...,0:1];land=land*(1-.5*bi[...,2:3])+np.array((70,130,215),np.float32)*.5*bi[...,2:3];land=land*(1-.45*bi[...,1:2])+np.array((90,120,95),np.float32)*.45*bi[...,1:2];land=land*(1-.7*bi[...,0:1])+np.array((246,244,238),np.float32)*.7*bi[...,0:1];land*=sh
     pa=np.clip(ct[...,2]*1.6,0,1)[...,None];land=land*(1-pa*.75)+np.array((58,84,128),np.float32)*pa*.75;ci=np.clip(ct[...,1]*1.3,0,1)[...,None];land=land*(1-ci*.5)+np.array((90,95,120),np.float32)*ci*.5
     d=cv2.distanceTransform((h<=0).astype(np.uint8),cv2.DIST_L2,5);sea=P*np.array((.98,.93,.80),np.float32);on=(np.sin(d*.62)>.55)*np.exp(-d/26.);sea=sea*(1-.42*on[...,None])+np.array((120,100,60),np.float32)*.42*on[...,None]
     c=sea*(1-L)+land*L;e=cv2.morphologyEx((h>0).astype(np.uint8),cv2.MORPH_GRADIENT,np.ones((3,3)));c[e>0]=c[e>0]*.35+np.array((40,52,76))*.65
-    g=np.minimum.reduce([np.arange(n)[None].repeat(n,0),n-1-np.arange(n)[None].repeat(n,0),np.arange(n)[:,None].repeat(n,1),n-1-np.arange(n)[:,None].repeat(n,1)]);c*=np.clip(.62+.38*np.clip(g/90.+ns*.25,0,1),0,1)[...,None];cv2.imwrite(A+f'ui/mappa_{nome}.webp',np.clip(c,0,255).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,88])
-pergamena('isola',1024);pergamena('brumaria',1536)
+    g=np.minimum.reduce([np.arange(n)[None].repeat(n,0),n-1-np.arange(n)[None].repeat(n,0),np.arange(n)[:,None].repeat(n,1),n-1-np.arange(n)[:,None].repeat(n,1)]);c*=np.clip(.62+.38*np.clip(g/90.+ns*.25,0,1),0,1)[...,None];c=np.clip(c,0,255).astype(np.uint8);c=orna(c) if nome=='arcipelago' else c;cv2.imwrite(A+f'ui/mappa_{"vuota" if vuota else nome}.webp',c,[cv2.IMWRITE_WEBP_QUALITY,88])
+for q in sys.argv[1:] or ['isola','brumaria','arcipelago','vuota']:pergamena('arcipelago' if q=='vuota' else q,1024 if q=='isola' else 1536,q=='vuota')

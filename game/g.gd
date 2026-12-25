@@ -1,6 +1,7 @@
 extends RefCounted
 ## Riferimenti condivisi. Niente autoload e niente class_name: cosi' ogni file si puo' sostituire con un aggiornamento.
 const VERSIONE := "1.0.0"
+const Lingua = preload("res://game/lingua.gd")
 static var gioco: Node            # game/gioco.gd
 static var mondo: Node3D          # game/mondo.gd
 static var pg: Node3D             # giocatore
@@ -18,6 +19,7 @@ static var scuola: Node3D         # l'interno di Astralba
 static var lezioni: Node          # lezioni e duelli
 static var regia: Node            # scene filmate
 static var incarichi: Node3D      # piccole storie dei villaggi
+static var isole: Node3D          # la terza mappa, quando c'e'
 static var pesca: Node3D
 static var vista := Vector3.INF     # durante le scene: dove sta la camera
 static var prova := false         # vero durante i test automatici
@@ -25,12 +27,15 @@ static var opz := {}              # opzioni
 static var dati := {}             # salvataggio in corso
 static var pad := false           # l'ultimo comando e' arrivato da un controller
 
+static func t(x: String) -> String: return Lingua.di(x) if Lingua.en else x   # la frase nella lingua scelta
+
 static func tt(t: String) -> String:
-	## testo da mostrare: al posto di {usa}, {corri}… il nome del tasto di adesso
+	## testo da mostrare: nella lingua scelta, e al posto di {usa}, {corri}… il nome del tasto di adesso
+	if Lingua.en: t = Lingua.di(t)
 	if not t.contains("{"): return t
 	var c = load("res://game/comodi.gd"); t = t.replace("{passi}", c.passi())
-	for a in c.TASTI: if t.contains("{" + a + "}"): t = t.replace("{" + a + "}", c.nome(a))
-	return t
+	for a in c.TASTI: if t.contains("{" + a + "}"): t = t.replace("{" + a + "}", c.nome(a) if not Lingua.en else Lingua.di(c.nome(a)))
+	return Lingua.gia(t)
 
 static func ris(p: String) -> Resource:
 	return load(p) if ResourceLoader.exists(p) else null
