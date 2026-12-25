@@ -2,7 +2,7 @@ extends Node
 ## Come un giocatore vero: menu, tasti e mouse veri, pausa, salvataggio, ritorno al menu, continua.
 const G = preload("res://game/g.gd")
 var err := 0
-func ok(c: bool, s: String) -> void: print(("ok   " if c else "PROBLEMA ") + s); if not c: err += 1
+func ok(c: bool, s: String) -> void: print(("ok   " if c else "PROBLEMA ") + s + "   [%d s]" % (Time.get_ticks_msec() / 1000)); if not c: err += 1
 func fr(n: int) -> void:
 	for i in n: await get_tree().process_frame
 func finche(c: Callable, n := 6000) -> bool:
@@ -22,6 +22,7 @@ func _ready() -> void:
 	var t := Engine.get_main_loop() as SceneTree; t.root.add_child(self); _via.call_deferred()
 func _via() -> void:
 	for f in ["user://salvataggio.json", "user://salvataggio.json.bak"]: if FileAccess.file_exists(f): DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+	if "solo2" in OS.get_cmdline_user_args(): get_tree().change_scene_to_file("res://game/gioco.tscn"); await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"); bottone("Nuova partita"); await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000); await _libro_secondo(); print("CICLO problemi=%d" % err); get_tree().quit(1 if err else 0); return
 	get_tree().change_scene_to_file("res://game/gioco.tscn"); ok(await finche(func(): return G.ui != null and is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"), "si apre il menu")
 	ok(not bottone("Continua"), "niente Continua senza salvataggio"); bottone("Opzioni"); await fr(5); ok(G.ui.nome_schermo == "opzioni", "opzioni"); bottone("Indietro"); await fr(5); ok(G.ui.nome_schermo == "menu", "ritorno al menu"); ok(bottone("Nuova partita"), "nuova partita")
 	ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 9000), "l'introduzione finisce e si gioca"); var p: Vector3 = G.pg.global_position
@@ -38,4 +39,17 @@ func _via() -> void:
 	var pos: Vector3 = G.pg.sicuro; await premi(KEY_ESCAPE); ok(bottone("Salva"), "salva e torna al menu"); await fr(5); ok(await finche(func(): return is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"), "di nuovo al menu"); await fr(10); ok(bottone("Continua"), "Continua"); ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo), "riprende"); await fr(30); ok(G.pg.global_position.distance_to(pos) < 3.0, "stesso posto (%.1f m)" % G.pg.global_position.distance_to(pos)); ok(G.storia.attuale() == "pagina_lux" and G.magia.conosce("ignis"), "stessa storia e stessi incantesimi")
 	# svenimento
 	G.pg.colpisci(500.0); await fr(5); ok(G.pg.fermo, "si sviene"); ok(await finche(func(): return not G.pg.fermo and G.pg.vita > 50.0), "e ci si risveglia")
+	await _libro_secondo()
 	bottone("x"); print("CICLO problemi=%d" % err); get_tree().quit(1 if err else 0)
+
+func _libro_secondo() -> void:
+	## chi aveva finito il Libro Primo si sveglia a scuola; poi si salva e si riprende dentro le mura
+	while not G.ui.dial.is_empty() or G.pg.fermo: await fr(2)
+	await premi(KEY_ESCAPE); ok(bottone("Salva"), "di nuovo al menu, con un salvataggio della versione precedente"); await fr(5); await finche(func(): return is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"); await fr(10)
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/brumaria/mappa.json")); var a: Array = d.luoghi.astralba
+	var f := FileAccess.open("user://salvataggio.json", FileAccess.WRITE); f.store_string(JSON.stringify({"tappa": "libero", "incantesimi": ["lux", "vis", "ignis", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus"], "mappa": "brumaria", "pos": [a[0], 92.6, a[1]], "yaw": 0.0, "bacchetta": 1, "nome": "Prova", "casa": 2, "monete": 31, "ora": 13.0, "cavallo": true, "sigilli": ["a", "b", "c"], "finito": true})); f.close()
+	G.gioco.mostra_menu(); await fr(5); ok(bottone("Continua"), "Continua"); ok(await finche(func(): return G.gioco.in_gioco and G.in_scuola() and not G.pg.fermo, 12000), "un vecchio salvataggio si risveglia a scuola"); ok(G.storia.attuale() == "risveglio2" and G.scuola.dentro == "comune", "nella sala comune della sua Casa (%s, %s)" % [G.storia.attuale(), G.scuola.dentro]); await fr(60)
+	ok(not G.mondo.visible and G.pg.is_on_floor(), "dentro, coi piedi per terra"); await premi(KEY_M); ok(G.ui.nome_schermo == "mappa", "M apre la pianta della scuola"); ok(bottone("Mappa di Brumaria"), "e da li' la mappa grande"); await fr(5); await premi(KEY_M); ok(G.ui.schermo == null, "M la chiude"); await premi(KEY_J); ok(bottone("Scuola"), "il diario ha le pagine di scuola"); await fr(5); await premi(KEY_J); ok(G.ui.schermo == null and not get_tree().paused, "J lo chiude")
+	G.scuola.metti_dentro("biblioteca", Vector3(-30.6, 7, 2.7), 0.7); await fr(90); var p: Vector3 = G.scuola.to_local(G.pg.global_position); await premi(KEY_ESCAPE); ok(bottone("Salva"), "si salva in biblioteca"); await fr(5); ok(await finche(func(): return is_instance_valid(G.ui) and G.ui.nome_schermo == "menu"), "menu"); await fr(10); ok(bottone("Continua"), "Continua"); ok(await finche(func(): return G.gioco.in_gioco and not G.pg.fermo, 12000), "riprende"); await fr(60)
+	ok(G.in_scuola() and G.scuola.dentro == "biblioteca" and G.scuola.to_local(G.pg.global_position).distance_to(p) < 2.0, "ancora in biblioteca (%s, %.1f m)" % [G.scuola.dentro, G.scuola.to_local(G.pg.global_position).distance_to(p)])
+	G.pg.colpisci(900.0); await fr(5); ok(await finche(func(): return not G.pg.fermo and G.pg.vita > 50.0), "si sviene e ci si risveglia"); ok(G.in_scuola(), "sempre dentro la scuola"); G.scuola.esci("sala"); await fr(120); ok(not G.in_scuola() and G.mondo.visible, "si esce in Sala Grande")

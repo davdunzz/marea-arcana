@@ -2,7 +2,7 @@ extends Node
 ## Musica con dissolvenza, ambienti in base al luogo, effetti 2D e 3D, voci mormorate.
 const G = preload("res://game/g.gd")
 const D := "res://assets/audio/"
-const AMB := ["a_onde", "a_vento", "a_pioggia", "a_grilli", "a_uccelli", "a_gabbiani", "a_palude", "a_magia"]
+const AMB := ["a_onde", "a_vento", "a_pioggia", "a_grilli", "a_uccelli", "a_gabbiani", "a_palude", "a_magia", "a_fuoco"]
 var amb := {}
 var mus: Array[AudioStreamPlayer] = []
 var att := 0
@@ -81,6 +81,10 @@ func _process(dt: float) -> void:
 	var riva: float = clampf(1.0 - (alt - 2.0) / 22.0, 0.0, 1.0) * clampf(G.mondo.aperto(o.x, o.z) + (0.7 if absf(o.x) < G.mondo.meta and _mare_vicino(o) else 0.0), 0.0, 1.0)
 	amb.a_onde[2] = riva * 0.55 * den * (1.0 + G.mare.forza * 0.25); amb.a_vento[2] = clampf(0.06 + alt / 260.0 + ci.tempesta * 0.5 + G.pg.vento_volo, 0, 0.8) * den; amb.a_pioggia[2] = smoothstep(0.4, 0.9, ci.tempesta) * 0.5 * lerpf(1.0, 0.35, ci.interno) * (1.0 - bio.b)
 	var bosco := clampf(ct.b * 1.4 + 0.15, 0, 1) * clampf(alt / 4.0, 0, 1); amb.a_uccelli[2] = bosco * 0.36 * (1.0 - ci.notte) * (1.0 - ci.tempesta) * (1.0 - bio.b) * den; amb.a_grilli[2] = clampf(0.2 + bosco, 0, 1) * 0.16 * ci.notte * (1.0 - ci.tempesta) * (1.0 - bio.b) * clampf(alt / 3.0, 0, 1) * den; amb.a_gabbiani[2] = riva * 0.16 * (1.0 - ci.notte) * (1.0 - ci.tempesta) * den; amb.a_palude[2] = bio.g * 0.4; amb.a_magia[2] = G.pg.vicino_magia * 0.5
+	amb.a_fuoco[2] = 0.0
+	if G.in_scuola():
+		for a in amb: amb[a][2] = 0.0
+		var st: String = G.scuola.dentro; amb.a_fuoco[2] = {"comune": 0.5, "pozioni": 0.30, "scale": 0.12, "studio": 0.14, "biblioteca": 0.10, "duelli": 0.12}.get(st, 0.0); amb.a_vento[2] = {"scale": 0.05, "cripta": 0.22, "muto": 0.14}.get(st, 0.02); amb.a_magia[2] = {"cripta": 0.12, "muto": 0.22}.get(st, 0.0) + G.pg.vicino_magia * 0.5
 	(AudioServer.get_bus_effect(0, 0) as AudioEffectLowPassFilter).cutoff_hz = 600.0 if ci.sotto else 20000.0
 	if forzato != "": suona(forzato)
 	elif combatti > 0.0: suona("battaglia")

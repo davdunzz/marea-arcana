@@ -35,7 +35,8 @@ func scudo_attivo() -> bool: return t_scudo > 0.0
 func colore(s: String) -> Color:
 	var c: Color = INFO[s].col; var b := int(G.dati.get("bacchetta", 0))
 	return c if b == 0 else c.lerp([Color.WHITE, Color(1.0, 0.75, 0.35), Color(0.35, 1.0, 0.75), Color(0.75, 0.35, 1.0)][b], 0.22)
-func potenza() -> float: return (1.35 if int(G.dati.get("bacchetta", 0)) > 0 else 1.0) * (1.0 + 0.1 * int(G.dati.get("potere", 0)))
+var muti := {}                     # parole rubate: nome -> secondi
+func potenza() -> float: return (1.25 if G.lezioni and G.lezioni.effetti.has("brace") else 1.0) * (1.35 if int(G.dati.get("bacchetta", 0)) > 0 else 1.0) * (1.0 + 0.1 * int(G.dati.get("potere", 0)))
 
 func _ready() -> void:
 	_im = ImmediateMesh.new(); raggio_vis = MeshInstance3D.new(); raggio_vis.mesh = _im; var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.vertex_color_use_as_albedo = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.disable_fog = true; raggio_vis.material_override = m; raggio_vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; raggio_vis.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(raggio_vis)
@@ -88,6 +89,7 @@ func mira(maxd := 60.0) -> Dictionary:
 
 func _process(dt: float) -> void:
 	if G.pg == null: return
+	for k in muti.keys(): muti[k] -= dt; if muti[k] <= 0.0: muti.erase(k); G.ui.agg_incantesimi()
 	attesa = maxf(attesa - dt, 0.0); _colpi(dt); _tieni(dt); _scudo(dt)
 	if globo:
 		var t := Time.get_ticks_msec() * 0.001; var c: Camera3D = G.pg.cam; var m := c.global_position + c.global_basis * Vector3(-0.75 + sin(t * 1.1) * 0.08, 0.35 + sin(t * 1.7) * 0.07, -1.5); globo.global_position = G.segui3(globo.global_position, m, 5, dt)
@@ -98,6 +100,7 @@ func _process(dt: float) -> void:
 
 func premi() -> void:
 	if (G.dati.get("incantesimi", []) as Array).is_empty() or attesa > 0.0 or G.pg.modo == "acqua": return
+	if muti.has(scelto): G.suono.fai("s_vuoto", -6, 0.7); G.ui.segnala("…", Color(0.7, 0.6, 1.0)); attesa = 0.3; return
 	var i: Dictionary = INFO[scelto]
 	if G.pg.modo == "scopa" and scelto not in ["volatus", "ignis", "fulgur", "lux", "gelum"]: return
 	if G.pg.mana < i.mana: G.suono.fai("s_vuoto", -8); G.ui.lampo_mana(); return
@@ -110,6 +113,7 @@ func destro() -> void: if preso: scaglia()
 
 # ---------- Lux
 func fai_lux() -> void:
+	if G.lezioni and G.lezioni.lux_stella(): return
 	G.suono.fai("s_lux", -5); var m := mira(40.0); var col := colore("lux")
 	for b in bersagli: if b.magia == "lux" and (_pb(b).distance_to(m.pos) < b.raggio + 1.5 or _sulla_linea(_pb(b), b.raggio, 40.0)): _dardo("lux", 34.0, 0.0); return
 	if luce_on: spegni_lux()
@@ -128,17 +132,17 @@ func onda(p: Vector3, c: Color, r: float) -> void:
 	var tw := s.create_tween().set_parallel(); tw.tween_property(s, "scale", Vector3.ONE * r, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART); tw.tween_method(func(v): t.set_shader_parameter("vita", v), 0.8, 0.0, 0.7); tw.chain().tween_callback(s.queue_free)
 
 # ---------- proiettili
-func _dardo(tipo: String, v: float, danno: float, da := Vector3.INF, verso := Vector3.INF, mio := true) -> void:
-	var c: Color = colore(tipo) if mio else Color(0.55, 0.22, 1.0); var n := Node3D.new(); add_child(n); var o: Vector3 = G.pg.punta() if da == Vector3.INF else da; n.global_position = o
+func _dardo(tipo: String, v: float, danno: float, da := Vector3.INF, verso := Vector3.INF, mio := true, tinta := Color(0.55, 0.22, 1.0)) -> void:
+	var c: Color = colore(tipo) if mio else tinta; var n := Node3D.new(); add_child(n); var o: Vector3 = G.pg.punta() if da == Vector3.INF else da; n.global_position = o
 	var d: Vector3 = (mira(120.0).pos - o).normalized() if verso == Vector3.INF else verso
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(0, 2.3 if tipo != "gelum" else 3.2, "", c if tipo != "ignis" else Color(1.0, 0.36, 0.07)), 1.3 if tipo in ["ignis", "gelum"] else 0.95); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q); var mt: ShaderMaterial = q.mesh.material
 	if tipo == "ignis": Fx.emetti(n, {"n": 22, "vita": 0.42, "m": Fx.mat(4, 1.5, "fire.webp"), "dim": 0.85, "vel": 0.3, "forma": 0.12, "col": [Color(1, 0.50, 0.16, 0.75), Color(1, 0.24, 0.05, 0.6), Color(0.5, 0.07, 0.02, 0)], "scala": [0.7, 1.0, 0.4], "anim": true})
 	Fx.emetti(n, {"n": 26, "vita": 0.6, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.4, "vel2": 1.3, "forma": 0.1, "grav": Vector3(0, -1.5, 0), "col": [c.lightened(0.45), c, Color(c, 0)], "scala": [1.0, 0.7, 0.0]})
 	if tipo == "gelum": var k := Mats.scena("oggetti/cristallo2"); n.add_child(k); k.scale = Vector3(0.35, 0.45, 0.35); k.rotation_degrees.x = 90
 	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.2; l.omni_range = 7.0; n.add_child(l); if absf(d.y) < 0.99: n.look_at(o + d)
-	colpi.append({"nodo": n, "v": d * v, "vita": 4.0, "tipo": tipo, "mio": mio, "danno": danno, "mat": mt})
+	colpi.append({"nodo": n, "v": d * v, "vita": 4.0, "tipo": tipo, "mio": mio, "danno": danno, "mat": mt, "tinta": tinta})
 
-func dardo_nemico(da: Vector3, verso: Vector3, danno: float, v := 13.0) -> void: _dardo("vuoto" if false else "vis", v, danno, da, verso, false)
+func dardo_nemico(da: Vector3, verso: Vector3, danno: float, v := 13.0, tinta := Color(0.55, 0.22, 1.0)) -> void: _dardo("vis", v, danno, da, verso, false, tinta)
 
 func _colpi(dt: float) -> void:
 	var sp := get_world_3d().direct_space_state
@@ -151,7 +155,9 @@ func _colpi(dt: float) -> void:
 				for q in bersagli: if q.magia == c.tipo and _pb(q).distance_to(b) < q.raggio + 0.4: fine = true; p = b; break
 		else:
 			var g: Vector3 = G.pg.global_position + Vector3(0, 1.1, 0)
-			if g.distance_to(b) < 0.8: fine = true; p = b; G.pg.colpisci(c.danno, a)
+			if g.distance_to(b) < 0.8 + (0.5 if scudo_attivo() else 0.0):
+				if t_scudo > 5.0 - PARATA and not c.has("rif"): _parata(c, b); continue
+				fine = true; p = b; G.pg.colpisci(c.danno, a)
 		if not fine:
 			var q := PhysicsRayQueryParameters3D.create(a, b, 1 | 4); var r := sp.intersect_ray(q)
 			if r: fine = true; p = r.position; nor = r.normal
@@ -163,7 +169,7 @@ func _colpi(dt: float) -> void:
 		else: n.global_position = b
 
 func _impatto(c: Dictionary, p: Vector3, nor: Vector3) -> void:
-	var col := colore(c.tipo) if c.mio else Color(0.55, 0.22, 1.0)
+	var col: Color = colore(c.tipo) if c.mio else c.tinta
 	match c.tipo:
 		"ignis":
 			G.suono.qui("s_scoppio", p, 2, 1.0, 12); Fx.scoppio(self, p, Color(1.0, 0.5, 0.15), 1.1); G.pg.scossa = maxf(G.pg.scossa, clampf(0.5 - p.distance_to(G.pg.global_position) * 0.02, 0, 0.4))
@@ -174,6 +180,13 @@ func _impatto(c: Dictionary, p: Vector3, nor: Vector3) -> void:
 			G.suono.qui("s_gelum", p, -2, 1.1, 9); Fx.scoppio(self, p, col, 0.7); if c.mio: _tocca("gelum", p, 0.8)
 		"lux": G.suono.qui("s_lux", p, 0, 1.2, 9); Fx.scoppio(self, p, col, 0.8); _tocca("lux", p, 1.2)
 		_: G.suono.qui("s_colpo", p, -6, 1.3); Fx.scoppio(self, p, col, 0.6)
+
+const PARATA := 0.42                # secondi dopo Scutum in cui un colpo torna al mittente
+func _parata(c: Dictionary, p: Vector3) -> void:
+	c.mio = true; c["rif"] = true; c.vita = 4.0; c.danno = maxf(c.danno, 12.0) * 2.2; var e = null; var bd := 1e9
+	for q in G.nemici.vivi: if is_instance_valid(q) and not q.morto: var d: float = q.pos_centro().distance_to(p) - q.pos_centro().direction_to(p).dot(-G.pg.guarda()) * -6.0; if d < bd: bd = d; e = q
+	c.v = ((e.pos_centro() - p).normalized() if e else G.pg.guarda()) * maxf((c.v as Vector3).length() * 1.7, 26.0); G.pg.mana = minf(G.pg.mana + 26.0, G.pg.mana_max); onda(p, colore("scutum"), 5.0); G.suono.fai("s_scutum", 0, 1.6); G.suono.fai("s_campana", -10, 1.8); G.pg.scossa = 0.25; G.ui.segnala("Parata!", Color(0.55, 0.85, 1.0)); G.dati["parate"] = int(G.dati.get("parate", 0)) + 1
+	if not G.prova: Engine.time_scale = 0.35; await get_tree().create_timer(0.22, true, false, true).timeout; Engine.time_scale = 1.0
 
 func fai_ignis() -> void: G.suono.fai("s_ignis", -5); _dardo("ignis", 38.0, 34.0 * potenza())
 func fai_gelum() -> void: G.suono.fai("s_gelum", -7); _dardo("gelum", 40.0, 22.0 * potenza())
@@ -204,6 +217,8 @@ func fai_vis() -> void:
 		preso = r; r.freeze = false; r.gravity_scale = 0.0; r.linear_damp = 5.0; r.angular_damp = 4.0; dist_preso = clampf(r.global_position.distance_to(G.pg.cam.global_position), 3.0, 9.0); G.suono.fai("s_vis", -10)
 		if r.has_meta("incastro"): r.remove_meta("incastro")
 		return
+	for b in bersagli.duplicate():
+		if b.magia == "vis" and _sulla_linea(_pb(b), b.raggio, 24.0): G.suono.fai("s_vis", -6); _fili(G.pg.punta(), _pb(b), colore("vis")); var f: Callable = b.fatto; togli_bersaglio(b.id); f.call(); return
 	# senza oggetti: spinta
 	G.suono.fai("s_vis_lancio", -5); var o: Vector3 = G.pg.global_position + Vector3.UP; var d: Vector3 = G.pg.guarda(); G.nemici.spinta(o, d, 11.0, 0.55, 12.0, 14.0 * potenza(), "vis"); onda(o + d * 2.0, colore("vis"), 5.0); _tocca("vis", o + d * 4.0, 3.0)
 
@@ -307,6 +322,13 @@ func fai_volatus() -> void:
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	elif G.cielo.interno > 0.5: G.ui.diario("Qui dentro no. Ho già rotto un lampadario, credo.")
 	else: G.pg.sali_scopa()
+
+func svuota_effetti() -> void:
+	## passaggio di stanza: via proiettili e lastre, restano bersagli e luce
+	molla(); t_scudo = 0.0; if scudo: scudo.visible = false
+	for c in colpi: c.nodo.queue_free()
+	for l in lastre: l.nodo.queue_free()
+	colpi.clear(); lastre.clear()
 
 func svuota() -> void:
 	molla(); spegni_lux(); t_scudo = 0.0; if scudo: scudo.visible = false

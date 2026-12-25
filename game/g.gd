@@ -14,6 +14,8 @@ static var flora: Node3D
 static var barca: Node3D
 static var luoghi: Node3D
 static var nemici: Node3D
+static var scuola: Node3D         # l'interno di Astralba
+static var lezioni: Node          # lezioni e duelli
 static var prova := false         # vero durante i test automatici
 static var opz := {}              # opzioni
 static var dati := {}             # salvataggio in corso
@@ -22,7 +24,11 @@ static func ris(p: String) -> Resource:
 	return load(p) if ResourceLoader.exists(p) else null
 
 static func alt(x: float, z: float) -> float:
+	# dentro la scuola vale il suo pavimento, ma solo li' attorno: la barca, in mare, resta in mare
+	if scuola and is_instance_valid(scuola) and scuola.dentro != "" and Vector2(x - scuola.global_position.x, z - scuola.global_position.z).length_squared() < 40000.0: return scuola.pavimento(x, z)
 	return mondo.altezza(x, z) if mondo else 0.0
+
+static func in_scuola() -> bool: return scuola != null and is_instance_valid(scuola) and scuola.dentro != ""
 
 static func segui(a: float, b: float, k: float, dt: float) -> float:
 	return lerpf(a, b, 1.0 - exp(-k * dt))

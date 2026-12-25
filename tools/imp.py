@@ -14,5 +14,5 @@ for f in glob.glob(R+'assets/tex/*'):
 for f in glob.glob(R+'assets/world/*/*.png'):
     w(f,'texture','CompressedTexture2D',{'compress/mode':0,'compress/normal_map':2,'mipmaps/generate':'true','process/fix_alpha_border':'false','detect_3d/compress_to':0})
 for f in glob.glob(R+'assets/models/**/*.glb',recursive=True):
-    lod='alberi/' in f or 'natura/' in f
+    lod='alberi/' in f or 'natura/' in f or 'scuola/' in f
     w(f,'scene','PackedScene',{'nodes/root_type':'""','nodes/apply_root_scale':'true','nodes/root_scale':1.0,'meshes/ensure_tangents':'true','meshes/generate_lods':'false' if lod else 'true','meshes/create_shadow_meshes':'true','meshes/light_baking':0,'meshes/force_disable_compression':'false','animation/import':'true','gltf/naming_version':2,'gltf/embedded_image_handling':1})
