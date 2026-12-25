@@ -392,7 +392,7 @@ func rinascita() -> Vector3:
 func _stipiti(p: Node3D) -> void:
 	## il vano dietro le ante: senza questi due blocchi ci si infilava di lato, fra un muro e l'altro
 	var sb := StaticBody3D.new(); sb.collision_layer = 1; p.add_child(sb)
-	for k in [-1, 1]: var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(5.0, 5.4, 2.4); c.shape = x; c.position = Vector3(k * 4.12, 2.1, 1.70); sb.add_child(c)
+	for k in [-1, 1]: var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(5.2, 5.4, 3.14); c.shape = x; c.position = Vector3(k * 4.02, 2.1, 1.33); sb.add_child(c)
 
 func _aggiorna_stanza(subito: bool) -> void:
 	var l := to_local(G.pg.global_position + Vector3.UP * 0.5); var s := stanza_di(l)
