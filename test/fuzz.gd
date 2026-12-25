@@ -57,6 +57,7 @@ var _giu := 0
 func _controlla(che: String) -> void:
 	fatte += 1; var p: Vector3 = G.pg.global_position
 	if not p.is_finite(): male("posizione non valida|" + che); G.pg.teletrasporta(_terra(), 0.0); return
+	if G.in_scuola(): fatte -= 1; _ctrl_s(che); return      # e' entrato nel castello: valgono le misure di dentro (gradini compresi)
 	if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s terreno %.2f" % [che, p, G.alt(p.x, p.z)])
 	# chi cade da cinquanta metri va sotto, e poi torna su: e' un guaio solo se ci resta
 	_giu = _giu + 1 if G.pg.modo == "acqua" and p.y < -4.0 and not G.pg.immerso else 0; if _giu > 6: male("affonda|%s %s" % [che, p])
@@ -84,6 +85,7 @@ func prova(k: int) -> void:
 	if opz.mappa == "isola" and tipo in ["cavallo"]: tipo = "piedi"
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.smonta(); G.pg.modo = "piedi"; G.pg.vita = G.pg.vita_max; var che := "prova %d %s" % [k, tipo]
+	if G.in_scuola(): G.scuola.metti_fuori(G.luoghi.P.cancello + Vector3.UP, 0.0); await fr(2)      # la prova di prima e' finita dentro il castello: si esce come fa il gioco
 	match tipo:
 		"piedi", "scopa", "cavallo": g._posa(_terra() + Vector3(0, 0.3, 0), randf() * TAU)
 		"luogo": var P: Array = G.luoghi.P.values(); var p: Vector3 = P[randi() % P.size()] + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)); p.y = maxf(G.alt(p.x, p.z), 0.0) + 0.5; g._posa(p, randf() * TAU)
