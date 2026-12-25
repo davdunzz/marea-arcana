@@ -15,6 +15,7 @@ func fr(n: int) -> void:
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
 	seed(int(opz.seme)); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; statici()
+	if opz.mappa == "scuola": await _scuola(); return
 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % opz.mappa)); var v: Array = d.luoghi["tobia" if opz.mappa == "isola" else "portolume"]
 	G.dati = {"tappa": "ritorno" if opz.mappa == "isola" else "libero", "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [v[0] + 5, v[2] + 1, v[1] + 9], "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Prova", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true}
 	await g._carica_mappa(opz.mappa); g._entra()
@@ -110,3 +111,68 @@ func prova(k: int) -> void:
 	if tipo == "barca" and G.pg.modo == "barca": G.barca.scendi(); await fr(20); _controlla(che + " scendi")
 	if randf() < 0.05: G.opz["_prova_salva"] = true; g.salva(); var l: Dictionary = g._leggi(); if l.get("tappa", "") != G.dati.tappa: male("salvataggio diverso|")
 	G.nemici.svuota()
+
+# ---------- dentro la scuola
+const B2 := ["libero", "colazione", "pozioni", "duelli", "biblioteca", "creature", "tracce", "registro", "scala142", "nomi", "statue", "salto", "bracieri2", "libero"]
+func _scuola() -> void:
+	var tp: String = opz.get("tappa", B2[int(opz.seme) % B2.size()]); var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/brumaria/mappa.json")); var v: Array = d.luoghi.astralba; var k := -1; for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == tp: k = i
+	G.dati = {"tappa": tp, "incantesimi": G.magia.ORDINE.duplicate(), "mappa": "brumaria", "pos": [v[0], 92.6, v[1]], "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Prova", "casa": randi() % 3, "monete": 20, "ora": 10.0, "cavallo": true, "libro": 2, "sveglio2": true, "sveglio3": k > _ind("mattino2"), "punti": [150, 160, 155], "infusi": 3}
+	if k > _ind("creature"): G.dati.volpe = "Brace"
+	if k > _ind("registro"): G.dati.sezione_muta = true
+	if k > _ind("scala142"): G.dati.muro142 = true
+	if k > _ind("salto"): G.dati.salto_fatto = true
+	await g._carica_mappa("brumaria"); g._entra(); while not g.in_gioco or G.pg.fermo: await fr(1)
+	var S = G.scuola; var cripta: bool = k > _ind("scala142"); var st0 := ["scale", "scale", "biblioteca", "pozioni", "duelli", "comune", "studio"] + (["cripta", "cripta"] if cripta else [])
+	for q in int(opz.prove):
+		await _calma_s(); var st: String = st0[randi() % st0.size()]; var che := "scuola %s %d %s" % [tp, q, st]; if G.pg.modo == "scopa": G.pg.scendi_scopa()
+		var l: Vector3
+		if st == "cripta": var z: float = [-23.0, -40.0, -61.0, -81.0, -111.0, -125.0, -140.0][randi() % 7]; l = Vector3(randf_range(-1, 1), -60, z)
+		else: var nn: Array = S.NODI.keys().filter(func(n): return S.stanza_di(S.NODI[n] + Vector3.UP * 0.5) == st); l = S.NODI[nn[randi() % nn.size()]]
+		if S._transito: await fr(60)
+		S.metti_dentro(st, l, randf() * TAU); G.pg.vita = G.pg.vita_max; await fr(4)
+		for s in randi_range(4, 10):
+			G.pg.auto_mov = Vector2(randf_range(-1, 1), randf_range(-1, 0.4)).normalized(); G.pg.auto_corri = randf() < 0.6; G.pg.yaw += randf_range(-1.2, 1.2); G.pg.pitch = randf_range(-1.0, 0.8)
+			if randf() < 0.4: G.pg.auto_salta = true
+			if randf() < 0.3: G.pg.schiva()
+			if randf() < 0.1: G.pg.bevi()
+			if randf() < 0.65: G.pg.mana = 100; G.magia.attesa = 0.0; G.magia.scegli(G.magia.ORDINE[randi() % 9]); G.magia.auto_tieni = randf() < 0.5; G.magia.premi()
+			if randf() < 0.08: G.nemici.crea(["silente", "cancellatore", "armatura"][randi() % 3], G.pg.global_position + Vector3(randf_range(-4, 4), 0.2, randf_range(-4, 4)))
+			if randf() < 0.35: g._cerca(); if not g.vicino.is_empty(): g.usa()
+			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_mappa(randf() < 0.3); await fr(3); _premi_a_caso()
+			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(randi() % 2); await fr(3); _premi_a_caso()
+			await fr(randi_range(15, 60)); _ctrl_s(che)
+			if randf() < 0.3: G.magia.rilascia()
+			if G.pg.fermo: await _calma_s()
+		G.pg.auto_mov = Vector2.ZERO
+		if randf() < 0.05 and G.in_scuola() and not G.pg.fermo: G.opz["_prova_salva"] = true; g.salva(); var sv: Dictionary = g._leggi(); if sv.get("dentro", "") != S.dentro: male("salvataggio interno diverso|%s %s" % [sv.get("dentro", ""), S.dentro])
+		if randf() < 0.02 and not G.pg.fermo: G.pg.colpisci(900.0); await fr(10); await _calma_s(); _ctrl_s(che + " svenuto")
+		if randf() < 0.02 and not G.pg.fermo: g.sblocca(); await fr(80); _ctrl_s(che + " sbloccato")
+		G.nemici.svuota("")
+	print("FUZZ scuola %s: %d prove, %d problemi %s" % [tp, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
+func _ind(n: String) -> int:
+	for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == n: return i
+	return -1
+func _premi_a_caso() -> void:
+	if G.ui.schermo == null: return
+	var b: Array = G.ui.schermo.find_children("*", "Button", true, false).filter(func(x): return not x.disabled); if b.is_empty() or randf() < 0.3: G.ui.chiudi(); return
+	b[randi() % b.size()].pressed.emit()
+func _calma_s() -> void:
+	var t := 0
+	while (G.pg.fermo or not g.in_gioco or not G.ui.dial.is_empty() or G.ui.schermo != null or G.scuola._transito) and t < 2400:
+		t += 1
+		if G.ui.schermo != null: G.ui.chiudi()
+		await fr(1)
+	if t >= 2400: male("bloccato|fermo=%s dial=%s schermo=%s transito=%s dentro=%s" % [G.pg.fermo, G.ui.dial.size(), G.ui.nome_schermo, G.scuola._transito, G.scuola.dentro]); G.pg.fermo = false
+func _ctrl_s(che: String) -> void:
+	fatte += 1; var S = G.scuola; var p: Vector3 = G.pg.global_position
+	if not p.is_finite(): male("posizione non valida|" + che); return
+	if G.pg.vita < 0.0 and not G.pg.fermo: male("vita negativa|" + che)
+	if G.magia.colpi.size() > 60: male("proiettili che si accumulano|%d" % G.magia.colpi.size())
+	if not G.in_scuola():
+		if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s" % [che, p])
+		return
+	var l: Vector3 = S.to_local(p); var pav: float = S.pavimento(p.x, p.z) - S.global_position.y
+	if l.y < pav - 1.2 and not (S.dentro == "cripta" and l.z < -84.0 and l.z > -110.0): male("sotto il pavimento|%s %s" % [che, l.snapped(Vector3.ONE * 0.01)])
+	var q: Dictionary = S.STANZE[S.dentro]; if l.x < q.a.x - 3 or l.x > q.b.x + 3 or l.z < q.a.z - 3 or l.z > q.b.z + 3: male("fuori dalla stanza|%s %s %s" % [che, S.dentro, l.snapped(Vector3.ONE * 0.01)])
+	if G.pg.modo != "piedi": male("modo strano dentro|%s %s" % [che, G.pg.modo])
+	if G.mondo.visible: male("mondo visibile da dentro|" + che)

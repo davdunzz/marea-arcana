@@ -7,6 +7,7 @@ var P := {}                        # luoghi della mappa: nome -> Vector3
 var nodi := {}                     # nodi con nome, usati dalle missioni
 var luci: Array = []               # [nodo, scarto, colore, energia, raggio, sempre, fiamma]
 var attive: Array[OmniLight3D] = []
+var base_luci: Node3D              # fuori da qui: restano accese anche quando il mondo e' nascosto (dentro la scuola)
 var _scene := {}
 var pale: Array = []
 var _t := 0.0
@@ -62,8 +63,9 @@ func recinto(x0: float, z0: float, x1: float, z1: float) -> void:
 func costruisci(nome: String) -> void:
 	rng.seed = 77; P.clear()
 	for k in G.mondo.dati.luoghi: var v: Array = G.mondo.dati.luoghi[k]; P[k] = Vector3(v[0], v[2], v[1])
+	base_luci = Node3D.new(); base_luci.name = "luci"; (G.gioco if G.gioco else get_parent()).add_child(base_luci)
 	for i in 8:
-		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(l); attive.append(l)
+		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
 	if nome == "isola": _isola()
 	else: _brumaria()
 
@@ -263,7 +265,7 @@ func _interno_sala(c: Node3D) -> void:
 	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visibility_range_end = 170; c.add_child(i); nodi["candele"] = i
 	for z in [-14.0, -23.0, -32.0, -41.0]: luce(c, c.basis * Vector3(0, 8.0, z), Color(1.0, 0.66, 0.36), 2.6, 17.0, true, true)
 	luce(c, c.basis * Vector3(0, 5.0, -49), Color(0.55, 0.85, 1.0), 1.8, 11.0, true)
-	for q in [["stendardo", -7.4, -50.5, 0, 0.35], ["stendardo", 7.4, -50.5, 0, 0.35], ["candelabro", -4.2, -46.3, 0, 0.36], ["candelabro", 4.2, -46.3, 0, 0.36], ["leggio", 0, -47.5, 0, 0.36], ["libreria_alta", -7.7, -12.5, 90, 0.05], ["libreria_alta", 7.7, -12.5, -90, 0.05], ["sedia", -3, -52.3, 0, 0.36], ["sedia", 3, -52.3, 0, 0.36]]:
+	for q in [["stendardo", -7.4, -50.5, 0, 0.35], ["stendardo", 7.4, -50.5, 0, 0.35], ["candelabro", -4.2, -46.3, 0, 0.36], ["candelabro", 4.2, -46.3, 0, 0.36], ["leggio", 0, -47.5, 0, 0.36], ["libreria_alta", -7.7, -12.5, 90, 0.05], ["sedia", -3, -52.3, 0, 0.36], ["sedia", 3, -52.3, 0, 0.36]]:
 		var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4], q[2]); n.rotation_degrees.y = q[3]; c.add_child(n)
 
 func _process(dt: float) -> void:
@@ -276,21 +278,23 @@ func _process(dt: float) -> void:
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
-		if not l[5] and buio < 0.25: continue
+		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue
 		var w: Vector3 = l[0].global_position + l[1]; var d := w.distance_squared_to(o)
 		if d < 3600.0: c.append([d, w, l])
 	c.sort_custom(func(a, b): return a[0] < b[0])
 	for i in attive.size():
 		var L := attive[i]
 		if i < c.size():
-			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]
+			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((3600.0 - c[i][0]) / 900.0, 0, 1)
 		else: L.visible = false
 
 func svuota() -> void:
 	for c in get_children(): c.queue_free()
+	if is_instance_valid(base_luci): base_luci.queue_free()
 	nodi.clear(); luci.clear(); attive.clear(); pale.clear()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_PREDELETE:
+		if is_instance_valid(base_luci): base_luci.queue_free()
 		for k in _scene: if is_instance_valid(_scene[k]): _scene[k].free()

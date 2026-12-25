@@ -7,6 +7,8 @@ const Pg = preload("res://game/pg.gd")
 const DATI := {
 	"silente": {"vita": 70.0, "vel": 3.6, "danno": 12.0, "vista": 30.0, "tiro": 17.0, "raggio": 0.65, "alto": 1.15, "scala": 1.08},
 	"signore": {"vita": 260.0, "vel": 3.2, "danno": 18.0, "vista": 45.0, "tiro": 24.0, "raggio": 1.1, "alto": 2.0, "scala": 1.85},
+	"cancellatore": {"vita": 55.0, "vel": 4.5, "danno": 10.0, "vista": 40.0, "tiro": 19.0, "raggio": 0.6, "alto": 1.15, "scala": 1.0},
+	"armatura": {"vita": 150.0, "vel": 2.7, "danno": 17.0, "vista": 60.0, "tiro": 0.0, "raggio": 0.75, "alto": 1.15, "scala": 1.12, "persona": "guardia", "anim": ["fermo", "cammina", "corri", "attacca", "muore", "colpito"]},
 	"lupo": {"vita": 45.0, "vel": 7.4, "danno": 10.0, "vista": 26.0, "tiro": 0.0, "raggio": 0.6, "alto": 0.6, "scala": 0.30, "file": "lupo", "anim": ["AnimalArmature|Idle", "AnimalArmature|Walk", "AnimalArmature|Gallop", "AnimalArmature|Attack", "AnimalArmature|Death", "AnimalArmature|Idle_HitReact_Left"]},
 	"ragno": {"vita": 55.0, "vel": 5.0, "danno": 11.0, "vista": 22.0, "tiro": 0.0, "raggio": 0.8, "alto": 0.5, "scala": 0.34, "file": "ragno", "anim": ["SpiderArmature|Spider_Idle", "SpiderArmature|Spider_Walk", "SpiderArmature|Spider_Walk", "SpiderArmature|Spider_Attack", "SpiderArmature|Spider_Death", "SpiderArmature|Spider_Idle"]},
 	"drago": {"vita": 900.0, "vel": 5.0, "danno": 24.0, "vista": 200.0, "tiro": 46.0, "raggio": 3.4, "alto": 2.6, "scala": 3.0, "file": "drago", "anim": ["fermo", "cammina", "cammina", "attacca", "muore", "colpito"]}}
@@ -44,6 +46,9 @@ func _ready() -> void:
 	if d.has("file"):
 		mod = Mats.scena("creature/" + d.file); anim = mod.find_children("*", "AnimationPlayer", true, false)[0]
 		for a in anim.get_animation_list(): anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR if a in [d.anim[0], d.anim[1], d.anim[2], "vola", "plana"] else Animation.LOOP_NONE
+	elif d.has("persona"):
+		mod = Mats.scena("personaggi/" + d.persona); var ac := Mats.prendi("acciaio"); for m in mod.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, ac)
+		anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria())
 	else:
 		mod = Mats.scena("personaggi/silente"); mat_ombra = Mats.prendi("ombra").duplicate()
 		for m in mod.find_children("*", "MeshInstance3D", true, false):
@@ -66,7 +71,8 @@ func anima(n: String, vel := 1.0, forza := false) -> void:
 func danno(q: float, magia := "", da := Vector3.ZERO) -> void:
 	if morto or invulnerabile: return
 	var m := 1.0
-	if tipo in ["silente", "signore"]: m = {"lux": 1.6, "ignis": 1.25, "fulgur": 1.2}.get(magia, 1.0)
+	if tipo in ["silente", "signore", "cancellatore"]: m = {"lux": 1.6, "ignis": 1.25, "fulgur": 1.2}.get(magia, 1.0)
+	elif tipo == "armatura": m = {"vis": 3.0, "ventus": 3.0, "fulgur": 1.4, "ignis": 0.7, "gelum": 0.8}.get(magia, 1.0)
 	elif tipo == "ragno" and magia == "ignis": m = 1.5
 	elif tipo == "drago": m = {"ignis": 0.4, "gelum": 1.6, "fulgur": 1.2}.get(magia, 1.0)
 	vita -= q * m; arrabbiato = true; _lam = 1.0; G.suono.combatti = 9.0; G.suono.qui("s_colpo", pos_centro(), -3)
@@ -74,6 +80,13 @@ func danno(q: float, magia := "", da := Vector3.ZERO) -> void:
 	if tipo != "drago" and _colp <= 0.0 and q > 9: _colp = 0.55; _anim(5, 1.0, true)
 	G.ui.segno_colpo(vita <= 0.0)
 	if vita <= 0.0: muori()
+	elif tipo == "cancellatore" and gelato <= 0.0 and randf() < 0.5: _salta_via()
+
+func _salta_via() -> void:
+	## i Cancellatori si cancellano da qui e si riscrivono la'
+	var v := (G.pg.global_position - global_position); v.y = 0; var p := global_position + v.normalized().rotated(Vector3.UP, PI / 2 * [1, -1][randi() % 2]) * randf_range(4.0, 6.5); var o := global_position + Vector3.UP; var q := PhysicsRayQueryParameters3D.create(o, Vector3(p.x, o.y, p.z), 1)
+	if get_world_3d().direct_space_state.intersect_ray(q): return
+	Fx.scoppio(get_parent(), pos_centro(), Color(0.92, 0.92, 1.0), 0.9); p.y = G.alt(p.x, p.z) if not G.in_scuola() else global_position.y; global_position = p; Fx.scoppio(get_parent(), pos_centro(), Color(0.92, 0.92, 1.0), 0.9); G.suono.qui("s_dissolvi", p, -4, 1.7)
 
 func spingi(f: Vector3) -> void: if tipo != "drago": _spinta += f + Vector3(0, 0, 0); arrabbiato = true
 
@@ -120,10 +133,20 @@ func _process(dt: float) -> void:
 	for e in G.nemici.vivi: if is_instance_valid(e) and e != self and not e.morto: var s: Vector3 = global_position - e.global_position; s.y = 0; if s.length() < 1.6 and s.length() > 0.01: dir += s.normalized() * 0.6
 	_v = _v.lerp(dir * vel * frena, 1.0 - exp(-dt * 5.0)); _spinta = _spinta.lerp(Vector3.ZERO, 1.0 - exp(-dt * 4.0)); var np := global_position + (_v + _spinta) * dt; var y: float = G.alt(np.x, np.z)
 	if y < 0.05 and G.mondo.bioma(np.x, np.z).g < 0.3: np = global_position; y = G.alt(np.x, np.z)
+	if G.in_scuola(): np = _muri(np); y = np.y
 	np.y = G.segui(global_position.y, maxf(y, -0.1) + (0.12 + sin(Time.get_ticks_msec() * 0.002 + _casa.x) * 0.10 if mat_ombra else 0.0), 12, dt); global_position = np
 	var gira := Vector3(v.x, 0, v.z) if vede else _v
 	if gira.length() > 0.3: _yaw = lerp_angle(_yaw, atan2(gira.x, gira.z), 1.0 - exp(-dt * 7.0)); mod.rotation.y = _yaw
 	if _blocca <= 0.0 and _colp <= 0.0: var s := _v.length(); _anim(0 if s < 0.4 else (1 if s < 3.4 or mat_ombra else 2), 1.0 if s < 3.4 else 1.3)
+
+func _muri(np: Vector3) -> Vector3:
+	## dentro la scuola: non si attraversano pareti e colonne, e si segue il pavimento vero
+	var sp := get_world_3d().direct_space_state; var o := global_position + Vector3.UP * 0.9; var m := Vector3(np.x - global_position.x, 0, np.z - global_position.z); var l := m.length()
+	if l > 0.0001:
+		var q := PhysicsRayQueryParameters3D.create(o, o + m / l * (l + 0.55), 1); var r := sp.intersect_ray(q)
+		if r: var n := Vector3(r.normal.x, 0, r.normal.z).normalized(); m = m.slide(n) + n * 0.02; q = PhysicsRayQueryParameters3D.create(o, o + m.normalized() * (m.length() + 0.5), 1); if sp.intersect_ray(q): m = Vector3.ZERO
+	var p := global_position + m; var g := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 4.0, 1); var s := sp.intersect_ray(g)
+	return Vector3(p.x, s.position.y if s else global_position.y, p.z) if s else global_position
 
 func _morsi() -> void:
 	if morto or not is_inside_tree(): return

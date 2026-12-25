@@ -88,7 +88,7 @@ func avanti() -> void:
 func _pulisci() -> void:
 	cont = 0; tot = 0; _ogni = Callable(); _punti.clear(); _t = 0.0
 	if roba and is_instance_valid(roba): roba.queue_free()
-	roba = Node3D.new(); G.luoghi.add_child(roba); 
+	roba = Node3D.new(); G.magia.add_child(roba)
 	for e in G.nemici.vivi: if attuale() == "cura" and e.tipo == "drago": e.scena = "cura"
 	G.nemici.svuota("tappa")
 	for n in npc.values(): if is_instance_valid(n): n.segno.visible = false
@@ -114,7 +114,9 @@ func meta_attuale() -> Vector3:
 	if not _punti.is_empty():
 		var o: Vector3 = G.pg.global_position; var b := Vector3.INF; var bd := 1e18
 		for p in _punti:
-			var w: Vector3 = p.global_position if p is Node3D and is_instance_valid(p) else (p if p is Vector3 else Vector3.INF)
+			var w := Vector3.INF
+			if typeof(p) == TYPE_VECTOR3: w = p
+			elif typeof(p) == TYPE_OBJECT and is_instance_valid(p): w = p.global_position
 			if w != Vector3.INF and w.distance_squared_to(o) < bd: bd = w.distance_squared_to(o); b = w
 		if b != Vector3.INF: return b
 	return P(tappe[i][3]) if tappe[i][3] != "" else Vector3.INF

@@ -53,6 +53,11 @@ var _cav_yaw := 0.0
 var _cav_inc := 0.0
 var _alto := 0.0
 var _fov := 72.0
+var _scatto := 0.0                 # schivata
+var _dir_sc := Vector3.ZERO
+var _att_sc := 0.0
+var intoccabile := 0.0
+var _incl := 0.0
 
 func _ready() -> void:
 	collision_layer = 2; collision_mask = 1 | 4; floor_max_angle = deg_to_rad(50); floor_snap_length = 0.45; safe_margin = 0.02; floor_stop_on_slope = true
@@ -91,11 +96,34 @@ func gira(d: Vector2) -> void:
 
 func lancia_anim() -> void: _lancio = 1.0
 
+func schiva() -> void:
+	## uno scatto breve: per un attimo i colpi ti attraversano
+	if modo != "piedi" or sella or fermo or _att_sc > 0.0 or vita <= 0.0: return
+	var i := input_mov(); if i.length() < 0.2: i = Vector2(0, 1)
+	_dir_sc = (Basis(Vector3.UP, yaw) * Vector3(i.x, 0, i.y)).normalized(); _scatto = 0.22; _att_sc = 0.85; intoccabile = 0.40; _incl = -signf(i.x) * 0.07 if absf(i.x) > 0.3 else 0.0; G.suono.fai("s_ventus", -13, 1.5); G.dati["schivate"] = int(G.dati.get("schivate", 0)) + 1
+	Fx.emetti(G.magia, {"pos": global_position + Vector3(0, 0.6, 0), "una": true, "n": 16, "vita": 0.45, "m": Fx.mat(0, 0.8), "dim": 0.5, "vel": 1.0, "vel2": 3.0, "dir": -_dir_sc, "spread": 40, "damp": 4.0, "col": [Color(0.8, 0.9, 1.0, 0.35), Color(0.8, 0.9, 1.0, 0)]})
+
+func bevi() -> void:
+	## infuso di marea: cura
+	var n := int(G.dati.get("infusi", 0))
+	if fermo or vita <= 0.0 or not G.dati.has("infusi"): return
+	if n <= 0: G.ui.suggerisci("Niente infusi. Se ne preparano altri nell'aula di Pozioni", 3.0); return
+	if vita >= vita_max - 1.0: G.ui.suggerisci("Stai benissimo. Tienilo per dopo", 2.0); return
+	G.dati.infusi = n - 1; vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
+
+func trascina(perno: Vector3, da: float) -> void:
+	## la scala che gira porta con se' chi ci sta sopra
+	global_position = perno + (global_position - perno).rotated(Vector3.UP, da); yaw += da; reset_physics_interpolation()
+
 func colpisci(d: float, da := Vector3.ZERO) -> void:
 	if fermo or vita <= 0.0: return
+	if intoccabile > 0.0:
+		if intoccabile < 9.0: G.dati["schivate_ok"] = int(G.dati.get("schivate_ok", 0)) + 1; mana = minf(mana + 14.0, mana_max); G.ui.segnala("Schivata!", Color(0.7, 0.95, 1.0)); G.suono.fai("s_stella", -10, 1.5); intoccabile = 0.0
+		return
 	if G.magia and G.magia.scudo_attivo(): G.suono.fai("s_scutum", -8, 1.4); return
 	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))]; _dolore = 6.0; scossa = maxf(scossa, 0.35); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
 	if da != Vector3.ZERO: velocity += (global_position - da).normalized() * Vector3(4, 0, 4)
+	if vita <= 0.0 and G.lezioni and G.lezioni.in_duello: vita = 1.0; G.lezioni.perso.call_deferred(); return
 	if vita <= 0.0: vita = 0.0; G.gioco.svieni()
 
 func teletrasporta(p: Vector3, y := INF) -> void:
@@ -137,7 +165,7 @@ func input_mov() -> Vector2:
 
 func _physics_process(dt: float) -> void:
 	if G.mondo == null or not G.gioco.in_gioco: return
-	_dolore = maxf(_dolore - dt, 0.0)
+	_dolore = maxf(_dolore - dt, 0.0); _att_sc = maxf(_att_sc - dt, 0.0); intoccabile = maxf(intoccabile - dt, 0.0)
 	if vita > 0.0 and _dolore <= 0.0: vita = minf(vita + dt * 7.0, vita_max)
 	mana = minf(mana + dt * (9.0 if not G.magia.trattiene() else -4.0), mana_max)
 	match modo:
@@ -170,9 +198,10 @@ func _a_piedi(dt: float) -> void:
 	if modo == "acqua": modo = "piedi"
 	var a_terra := is_on_floor(); _coyote = 0.13 if a_terra else _coyote - dt; _salto_buf -= dt
 	if ((Input.is_action_just_pressed("salta") and not fermo) or auto_salta): _salto_buf = 0.14
-	var guado := clampf(prof / 1.1, 0.0, 1.0); var vm := ((19.0 if correre else 10.5) if sella else (CORSA if correre else VEL)) * lerpf(1.0, 0.45, guado) * (1.0 if G.dati.get("stivali", false) == false else 1.12)
+	var guado := clampf(prof / 1.1, 0.0, 1.0); var vm := ((19.0 if correre else 10.5) if sella else (CORSA if correre else VEL)) * lerpf(1.0, 0.45, guado) * (1.0 if G.dati.get("stivali", false) == false else 1.12) * (1.2 if G.lezioni and G.lezioni.effetti.has("vento") else 1.0)
 	var acc := (2.6 if sella else 11.0) if a_terra else (1.0 if sella else 3.2)
 	velocity.x = G.segui(velocity.x, d.x * vm, acc, dt); velocity.z = G.segui(velocity.z, d.z * vm, acc, dt)
+	if _scatto > 0.0: _scatto -= dt; velocity.x = _dir_sc.x * 15.5; velocity.z = _dir_sc.z * 15.5; if _scatto <= 0.0: velocity.x *= 0.35; velocity.z *= 0.35
 	if _salto_buf > 0.0 and _coyote > 0.0: velocity.y = SALTO * (1.32 if sella else 1.0); _salto_buf = 0.0; _coyote = 0.0; G.suono.fai("s_salto", -12); a_terra = false; floor_snap_length = 0.0
 	else: floor_snap_length = 0.45 if not sella else 0.9
 	planata = false
@@ -193,7 +222,7 @@ func _a_piedi(dt: float) -> void:
 		_passi += v2 * dt; _bob += v2 * dt * 1.35
 		if _passi > ((3.1 if correre else 2.4) if sella else (2.35 if correre else 1.75)): _passi = 0.0; G.suono.passo("acqua" if guado > 0.12 else superficie())
 	_t_sic -= dt
-	if a_terra and _t_sic <= 0.0 and guado < 0.1 and G.alt(global_position.x, global_position.z) > 0.8: _t_sic = 1.5; sicuro = global_position
+	if a_terra and _t_sic <= 0.0 and guado < 0.1 and G.alt(global_position.x, global_position.z) > 0.8 and not (G.in_scuola() and G.scuola.dentro in ["cripta", "muto"] and G.scuola.to_local(global_position).y < -63.0 and G.scuola.dentro == "cripta"): _t_sic = 1.5; sicuro = global_position
 
 func _gradino(dt: float, d: Vector3) -> void:
 	## sale i gradini bassi senza saltare
@@ -208,6 +237,7 @@ func _gradino(dt: float, d: Vector3) -> void:
 func superficie() -> String:
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 0.4, 0), 1); var r := get_world_3d().direct_space_state.intersect_ray(q)
 	if r and not r.collider.has_meta("suolo"):
+		if G.in_scuola(): return "legno" if G.scuola.dentro in ["biblioteca", "duelli", "comune", "studio"] or (G.scuola.dentro == "scale" and absf(G.scuola.to_local(global_position).y - 7.0) < 0.3) else ("acqua" if G.scuola.dentro == "muto" else "pietra")
 		var n: String = String(r.collider.get_parent().name).to_lower()
 		return "legno" if n.contains("molo") or n.contains("capanna") or n.contains("faro") or n.contains("passerella") or n.contains("taverna") or n.contains("bottega") else "pietra"
 	var x := global_position.x; var z := global_position.z; var c: Color = G.mondo.controllo(x, z); var b: Color = G.mondo.bioma(x, z)
@@ -247,6 +277,7 @@ func _agg_cam(dt: float, subito := false) -> void:
 	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
 	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
 	cam.global_transform = Transform3D(b, Vector3(p.x, _cam_y, p.z) + b * Vector3(bx, bo, 0) + b * sh)
+	_incl = G.segui(_incl, 0.0, 5, dt); if absf(_incl) > 0.001: cam.rotate_object_local(Vector3.BACK, _incl)
 	if modo == "scopa": var roll := clampf(-v_scopa.dot(cam.global_basis.x) * 0.012, -0.35, 0.35); cam.rotate_object_local(Vector3.BACK, roll)
 	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov
 	vento_volo = G.segui(vento_volo, clampf((v_scopa.length() if modo == "scopa" else (9.0 if planata else 0.0)) / 36.0, 0, 0.6), 3, dt)

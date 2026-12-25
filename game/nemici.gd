@@ -61,7 +61,7 @@ func spinta(o: Vector3, d: Vector3, r: float, cosm: float, f: float, dn: float, 
 		if v.length() < r + e.raggio and (cosm < -1.0 or v.normalized().dot(d) > cosm): e.spingi((v.normalized() if d == Vector3.ZERO else d) * f); e.danno(dn, tipo, o)
 
 func stordisci(p: Vector3, r: float, t: float) -> void:
-	for e in vivi: if is_instance_valid(e) and not e.morto and e.tipo == "silente" and e.global_position.distance_to(p) < r: e.stordito = t; e.danno(4.0, "lux", p)
+	for e in vivi: if is_instance_valid(e) and not e.morto and e.tipo in ["silente", "cancellatore"] and e.global_position.distance_to(p) < r: e.stordito = t; e.danno(4.0, "lux", p)
 
 func svuota(scena := "*") -> void:
 	for e in vivi: if is_instance_valid(e) and (scena == "*" or e.scena == scena): e.queue_free()

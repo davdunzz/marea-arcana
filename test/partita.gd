@@ -36,17 +36,24 @@ func aspetta(s: float) -> void:
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
-	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
+	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); b2.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
 	var k := -1; for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == opz.da: k = i
 	if opz.da == "risveglio": await g._carica_mappa("isola"); g.nuova()
 	else:
 		var inc := []; for i in k: var n: String = G.storia.tappe[i][0]; if n.begins_with("pagina_"): inc.append(n.substr(7))
 		if k > ind("pale"): inc.append("scutum")
 		if k > ind("pozione"): inc.append("fulgur")
-		if k > ind("finale"): inc.append("volatus")
+		if k > ind("finale"): inc = ["lux", "vis", "ignis", "ventus", "nexus", "scutum", "gelum", "fulgur", "volatus"]
 		var mp: String = G.storia.tappe[k][1]; var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/%s/mappa.json" % mp)); var lu: String = G.storia.tappe[maxi(k - 1, 0)][3] if G.storia.tappe[maxi(k - 1, 0)][1] == mp else "molo"; if lu == "": lu = "borgosalice"
 		var v: Array = d.luoghi[lu]; G.dati = {"tappa": opz.da, "incantesimi": inc, "mappa": mp, "pos": [v[0] + 5, v[2] + 1, v[1] + 9], "bacchetta": 1 if k > ind("bacchetta") else 0, "sigilli": [] if k < ind("elio") else ["a"], "nome": "Prova", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": k > ind("spiga")}
 		if k <= ind("specchio"): G.dati.erase("nome"); G.dati.erase("casa")
+		if k > ind("finale") and opz.da != "libero":
+			G.dati.merge({"libro": 2, "sveglio2": k > ind("risveglio2"), "sveglio3": k > ind("mattino2"), "punti": [150, 160, 155], "mana_max": 160.0, "vita_max": 120.0}, true); var ca: Array = d.luoghi.astralba; G.dati.pos = [ca[0], 92.6, ca[1]]
+			if k > ind("pozioni"): G.dati.infusi = 3
+			if k > ind("creature"): G.dati.volpe = "Biscotto"
+			if k > ind("registro"): G.dati.sezione_muta = true
+			if k > ind("scala142"): G.dati.muro142 = true
+			if k > ind("salto"): G.dati.salto_fatto = true
 		if opz.da == "varco": G.dati.barca = [d.luoghi.caletta[0] + 14, d.luoghi.caletta[1] + 8, 1.2]; G.dati.in_barca = true
 		var f := FileAccess.open(g.SALVA, FileAccess.WRITE); f.store_string(JSON.stringify(G.dati)); f.close(); g.continua()
 	while not g.in_gioco or G.pg.fermo: await passo_()
@@ -114,7 +121,8 @@ func tappa(t: String) -> bool:
 		"ponte": return await ponte()
 		"specchio": return await prendi("spec")
 	if t.begins_with("pagina_") or t == "finale": return await prendi("pagina")
-	return false
+	return await b2.tappa(t)
+var b2 = preload("res://test/scuola_bot.gd").new()
 
 # ---------- cammino
 func alt(x: float, z: float) -> float: return G.alt(x, z)

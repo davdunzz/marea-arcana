@@ -116,7 +116,29 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"gambo": return piatto(Color(0.80, 0.78, 0.66), "", 0.6)
 		"cappello": return piatto(Color(0.18, 0.75, 0.80), "", 0.35, 0.0, 0.9)
 		"candela": return piatto(Color(0.96, 0.92, 0.80), "", 0.5, 0.0, 0.25)
+		"parquet": var m := _std("parquet_d", "parquet_n", "", 0.42); m.albedo_color = Color(0.80, 0.80, 0.80); m.normal_scale = 0.8; return m
+		"maiolica": var m := _std("maiolica_d", "maiolica_n", "", 0.30); m.albedo_color = Color(0.86, 0.84, 0.82); m.normal_scale = 0.7; return m
+		"libri": var m := _std("libri_d", "libri_n", "", 0.62); m.albedo_color = Color(1.15, 1.08, 1.0); return m
+		"gonfaloni": var m := _std("gonfaloni_d", "", "", 0.9); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"quadri": var m := _std("quadri_d", "", "", 0.45); return m
+		"lavagna": var m := _std("lavagna_d", "", "", 0.85); m.albedo_color = Color(1.3, 1.3, 1.3); return m
+		"nomi": var m := _std("nomi_d", "nomi_n", "", 0.8); return m
+		"voltaBlu": var m := _std("Plaster_d", "Plaster_n", "", 0.9); m.albedo_color = Color(0.13, 0.21, 0.46); return m
+		"piombo", "rosone", "vetrata": var m := ShaderMaterial.new(); m.shader = sh("piombo"); m.set_shader_parameter("rosa", ["piombo", "rosone", "vetrata"].find(nome)); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"muto": var m := ShaderMaterial.new(); m.shader = sh("muto"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
+		"nebula": return prendi("soffitto")
+		"buio": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.012, 0.010, 0.016); m.disable_fog = true; return m
+		"acciaio": return piatto(Color(0.40, 0.43, 0.48), "", 0.34, 0.75)
+		"brace": return piatto(Color(1.0, 0.30, 0.06), "", 0.9, 0.0, 2.6)
+		"lampadaV": return piatto(Color(0.40, 1.0, 0.52), "", 0.5, 0.0, 2.4)
+		"lumeV": return piatto(Color(0.10, 0.62, 0.30), "", 0.15, 0.0, 0.9)
+		"mappamondo": return piatto(Color(0.14, 0.34, 0.40), "stoffa", 0.4)
+		"velluto": return piatto(col, "stoffa", 0.95)
+		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.04; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
+		"sabbia": return piatto(col, "", 0.6, 0.0, 0.5)
 		"fiamma": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 1.9, 0.7); return m
+	if nome.begins_with("tappeto"): var m := _std("tappeto_d", "", "", 0.95); m.albedo_color = Color(col.r * 1.7, col.g * 1.7, col.b * 1.7); return m
+	if nome.begins_with("brodo") or nome.begins_with("vaso"): return piatto(col, "", 0.2, 0.0, 1.5)
 	if base is BaseMaterial3D and base.albedo_texture == null:
 		var n := nome.to_lower()
 		var c := col.srgb_to_linear() if false else col
@@ -129,6 +151,36 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		if n.contains("crystal") or n.contains("gem"): return piatto(c, "", 0.1, 0.1, 0.8)
 		return piatto(c, "stoffa" if n.contains("red") or n.contains("white") else "", 0.75)
 	return base
+
+# ---------- interni: gli stessi materiali, ma con la luce gia' cotta nei vertici
+static var _int := {}
+static func interno(nome: String, base: Material) -> Material:
+	var k: String = nome + (base.albedo_color.to_html() if base is BaseMaterial3D else "")
+	if _int.has(k): return _int[k]
+	nome = nome.get_slice("~", 0); var m := prendi(nome, base); var o: Material = m; var smorza := {"legnoS": Color(0.74, 0.80, 0.86), "legnoC": Color(0.86, 0.90, 0.94), "pietraC": Color(0.92, 0.94, 1.0), "pietraCastello": Color(0.90, 0.92, 0.96), "oroP": Color(0.95, 1.08, 1.7)}
+	if m is StandardMaterial3D and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
+		var s := ShaderMaterial.new(); s.shader = sh("nomi" if nome == "nomi" else ("interno_t" if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else "interno"))
+		if m.albedo_texture: s.set_shader_parameter("tex", m.albedo_texture)
+		if m.normal_enabled: s.set_shader_parameter("nor", m.normal_texture)
+		if m.roughness_texture: s.set_shader_parameter("rug", m.roughness_texture)
+		if nome == "nomi": s.set_shader_parameter("masch", _tx("nomi_m"))
+		for q in [["tinta", m.albedo_color * smorza.get(nome, Color.WHITE)], ["scala", Vector2(m.uv1_scale.x, m.uv1_scale.y)], ["forza", m.normal_scale if m.normal_enabled else 0.0], ["ruvido", m.roughness], ["metallo", m.metallic], ["speculare", m.metallic_specular]]: s.set_shader_parameter(q[0], q[1])
+		o = s
+	elif m is ShaderMaterial and m.shader == sh("piatto"):
+		var s := ShaderMaterial.new(); s.shader = sh("interno_p")
+		for q in [["tinta", "colore"], ["tex", "grana"], ["nor", "rilievo"], ["forza", "forza"], ["ruvido", "ruvido"], ["metallo", "metallo"], ["luminoso", "luminoso"]]: var v = m.get_shader_parameter(q[1]); if v != null: s.set_shader_parameter(q[0], v)
+		var c = m.get_shader_parameter("scala"); s.set_shader_parameter("scala", Vector2.ONE * float(c if c != null else 1.0)); o = s
+		if smorza.has(nome): s.set_shader_parameter("tinta", (m.get_shader_parameter("colore") as Color) * smorza[nome])
+	_int[k] = o; return o
+
+static func lume_nomi(v: float) -> void:
+	## i nomi incisi nei muri si accendono quando arriva Lux
+	for k in _int: if k.begins_with("nomi"): _int[k].set_shader_parameter("lume", v)
+
+static func applica_interno(n: Node) -> void:
+	if n is MeshInstance3D and n.mesh:
+		for i in n.mesh.get_surface_count(): var b: Material = n.mesh.surface_get_material(i); n.set_surface_override_material(i, interno(b.resource_name if b else "none", b))
+	for c in n.get_children(): applica_interno(c)
 
 static func applica(n: Node, mappa := {}) -> void:
 	if n is MeshInstance3D and n.mesh:

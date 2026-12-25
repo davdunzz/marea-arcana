@@ -139,5 +139,6 @@ def jingle(n,i,txt,bpm=120,prog=None):
     b=Br(bpm,11);b.mel(i,0,txt,88)
     if prog:b.acc('violini2',0,prog,2,54,4);b.mel('carillon',0,txt,60,12)
     b.salva(n,{},{},.9,.6,2.2)
-for f in(tema,isola,mare_,villaggio,selva,montagna,palude,battaglia,astralba):f()
-jingle('j_missione','arpa','D5:.33 F#5:.33 A5:.34 D6:1 A5:.5 F#6:1.5',130,['D','D']);jingle('j_incantesimo','celesta','D5:.25 E5:.25 G5:.25 A5:.25 B5:.25 D6:.25 G6:1.5',130,['G','D'])
+if __name__=='__main__':
+    for f in(tema,isola,mare_,villaggio,selva,montagna,palude,battaglia,astralba):f()
+    jingle('j_missione','arpa','D5:.33 F#5:.33 A5:.34 D6:1 A5:.5 F#6:1.5',130,['D','D']);jingle('j_incantesimo','celesta','D5:.25 E5:.25 G5:.25 A5:.25 B5:.25 D6:.25 G6:1.5',130,['G','D'])

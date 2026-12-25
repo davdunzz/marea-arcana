@@ -27,6 +27,9 @@ var dir := Vector3.UP
 var vento := Vector2(0.8, 0.6)
 var forza_vento := 1.0
 var interno := 0.0
+var _scuola := {}                  # stanza della scuola: luce ambiente propria, niente cielo
+func scuola(si: bool, d: Dictionary) -> void:
+	_scuola = d if si else {}; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if si else Environment.REFLECTION_SOURCE_SKY; env.background_mode = Environment.BG_COLOR if si else Environment.BG_SKY; env.background_color = Color(0.004, 0.004, 0.008)
 
 func _ready() -> void:
 	luce = DirectionalLight3D.new(); luce.shadow_enabled = true; luce.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS; luce.directional_shadow_max_distance = 260; luce.directional_shadow_split_1 = 0.045; luce.directional_shadow_split_2 = 0.14; luce.directional_shadow_split_3 = 0.38
@@ -77,9 +80,11 @@ func _process(dt: float) -> void:
 	var fd := lerpf(0.00020, 0.0026, tempesta) + nebbia_extra * 0.014
 	if sotto: fc = Color(0.012, 0.15, 0.19) * lerpf(1.0, 0.12, notte); fd = 0.075
 	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = fd; env.fog_sky_affect = 1.0 if sotto else clampf(nebbia_extra * 0.6 + tempesta * 0.25, 0.0, 0.8)
-	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
+	if not _scuola.is_empty():
+		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
+	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if env.volumetric_fog_enabled:
-		env.volumetric_fog_density = 0.0 if sotto else 0.0035 + 0.006 * tr + tempesta * 0.006 + nebbia_extra * 0.02; env.volumetric_fog_albedo = fc.lightened(0.3)
+		env.volumetric_fog_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 + 0.006 * tr + tempesta * 0.006 + nebbia_extra * 0.02; env.volumetric_fog_albedo = fc.lightened(0.3)
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)

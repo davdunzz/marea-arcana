@@ -221,8 +221,21 @@ if __name__=='__main__':
     P['paesana1']=corpo('cf','a8c0d8')+testa('women','Formal','4a2c1a');P['paesana2']=corpo('cf','d8a8a0','8c5a3c')+testa('women','Casual','20160f','8c5a3c');P['paesana3']=corpo('rf','b0c890')+testa('women','Suit','b06a30')
     P['guardia']=intero('men','King',{'Gold':'b8bcc8','Blue':'27457a','Beige':'c8c8c8','Hair_White':'5a4028'},togli=())
     P['studente1']=mago('cm','17306a','d8a83a',testa('men','Casual','7a4a22'),cap=False,tinta='506090');P['studente2']=mago('cf','4a1f66','b8c4e0',testa('women','Casual','d8b060'),cap=False,tinta='705090');P['studente3']=mago('cm','0f4f52','d8c890',testa('men','Casual2','1c1410','8c5a3c'),cap=True,tinta='407070',pelle='8c5a3c',h=.40);P['studente4']=mago('cf','17306a','d8a83a',testa('women','Formal','c0441c'),cap=True,tinta='506090',h=.40)
+    # ---- Libro Secondo: allievi delle tre Case (abito scuro, mantellina e bordi del colore della Casa) e nuovi professori
+    CS=[('7a4f0c','e0ac42'),('0c4a50','35bcbe'),('3a1a68','9564e0')]
+    def allievo(t,k,head,pelle='d9a07c',cap=False,h=.38):
+        c,b=C('171a26'),C(CS[k][1]);r=corpo(t,'3a3c48',pelle,togli=('Pauldron','Bracer','Belt','Legs'))+veste(c,b)+maniche(c,b)+head+mantellina(C(CS[k][0]),b);return r+cappello(c,b,h) if cap else r
+    P['nico']=allievo('cm',1,testa('men','Casual','b0481a','e8b592'),'e8b592');P['viola']=allievo('cf',1,testa('women','SciFi','2a1c34','d8a888',cambia={'Hair_Black':'33203f','Blue':'5a3a78'}),'d8a888')
+    P['fiammetta']=allievo('cf',2,testa('women','Formal','d8481a','e8b592'),'e8b592');P['bianca']=allievo('cf',0,testa('women','Suit','ecdcae','e8b592'),'e8b592');P['kofi']=allievo('cm',2,testa('men','Casual2','140e0c','6a3f26'),'6a3f26')
+    P['orso']=allievo('cm',0,testa('men','Adventurer','4a3020','c98f6a'),'c98f6a');P['tommaso']=allievo('cm',0,testa('men','Suit','6a4424'),cap=True);P['livio']=allievo('cm',2,testa('men','Beach','e2d4a0','e4b494',togli=('Earrings',)),'e4b494')
+    P['st_f1']=allievo('cf',0,testa('women','Soldier','3a2418','8c5a3c'),'8c5a3c');P['st_a1']=allievo('cm',1,testa('men','Casual','201610','a8744e'),'a8744e',True);P['st_a2']=allievo('cf',1,testa('women','Casual','c89a4a'));P['st_t1']=allievo('cf',2,testa('women','Punk','8a3ad0',togli=('Pink',)) if False else testa('women','Adventurer','5a3018','c98f6a'),'c98f6a',True);P['st_t2']=allievo('cm',2,testa('men','Punk','2a1a4a','d9a07c',togli=('Earrings',),cambia={'Red':'6a3ac0','Red_Dark':'4a2890'}));P['st_f2']=allievo('cm',0,testa('men','Casual2','8a5a2a'))
+    P['nives']=mago('cf','26364a','c4ccd8',testa('women','Soldier','ccd2da','d2a184'),cap=False,tinta='4a5a70');P['quinto']=mago('cm','4c3524','b89a58',testa('men','Worker','a8a296','d2a080',togli=('Worker_Yellow','Yellow','Worker_Vest')),cap=False,tinta='6a5440');P['aurelio']=mago('cm','1c2f6e','d8b35a',testa('men','King','f0eee8','d9b094',('Gold',)),cap=False,tinta='5060a0')
+    if '--nuovi' in sys.argv:P={k:v for k,v in P.items() if k in('nico','viola','fiammetta','bianca','kofi','orso','tommaso','livio','st_f1','st_f2','st_a1','st_a2','st_t1','st_t2','nives','quinto','aurelio')}
     hood=pezzo(Q+'Male_Ranger.gltf',lambda n:'Hood' in n,{'MI_Ranger':'ombra'});bl=[0,0,0,1]
     si=[['ombra',bl]+x[2:] for x in corpo('cm',solo=('Body','Arms'))+veste(bl,bl,.02,1.25)+maniche(bl,bl,1.7)+mantellina(bl,bl)+hood]
+    if '--nuovi' in sys.argv:
+        for k,v in P.items():scrivi(k,v);print(k,sum(len(x[5])//3 for x in v),end=' ')
+        sys.exit()
     P['silente']=si+occhi()
     P['braccia']=corpo('rm','8896b8',solo=('Arms',),togli=('Bracer',))+maniche(C('1c2c58'),C(ORO),.12,.60)
     for k,v in P.items():scrivi(k,v);print(k,sum(len(x[5])//3 for x in v),end=' ')
