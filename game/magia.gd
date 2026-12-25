@@ -437,7 +437,7 @@ func fulmine(p: Vector3) -> void:
 # ---------- Volatus
 func fai_volatus() -> void:
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
-	elif G.cielo.interno > 0.5: G.ui.diario("Qui dentro no. Ho già rotto un lampadario, credo.")
+	elif G.in_scuola() or G.cielo.interno > 0.5: G.ui.diario("Qui dentro no. Ho già rotto un lampadario, credo.")
 	else: G.pg.sali_scopa()
 
 func svuota_effetti() -> void:

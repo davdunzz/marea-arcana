@@ -202,7 +202,7 @@ var _chiuse := {}
 
 func _monta_scale(n: Node3D) -> void:
 	for id in USCITE:
-		var d: Dictionary = USCITE[id]; var p := Node3D.new(); n.add_child(p); p.position = d.p; p.rotation_degrees.y = d.y; var l := Mats.scena("scuola/anta"); var r := Mats.scena("scuola/anta"); p.add_child(l); p.add_child(r); l.position = Vector3(-1.3, 0.02, 0); r.position = Vector3(1.3, 0.02, 0); r.rotation.y = PI; uscite[id] = {"n": p, "l": l, "rr": r, "ap": 0.0}
+		var d: Dictionary = USCITE[id]; var p := Node3D.new(); n.add_child(p); p.position = d.p; p.rotation_degrees.y = d.y; _stipiti(p); var l := Mats.scena("scuola/anta"); var r := Mats.scena("scuola/anta"); p.add_child(l); p.add_child(r); l.position = Vector3(-1.3, 0.02, 0); r.position = Vector3(1.3, 0.02, 0); r.rotation.y = PI; uscite[id] = {"n": p, "l": l, "rr": r, "ap": 0.0}
 	giro = (load("res://assets/models/scuola/giro.glb") as PackedScene).instantiate(); Mats.applica_interno(giro); n.add_child(giro)
 	for m in giro.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; n.set_meta("mesh", n.get_meta("mesh") + [m]); giro.position = Vector3(0, 10.5, 0)
 	for q in [[Vector3(-1.28, 7, 9.12), 0.0, 0], [Vector3(-9.12, 7, 1.28), 90.0, 1], [Vector3(1.28, 14, -9.12), 180.0, 0], [Vector3(9.12, 14, -1.28), 270.0, 1]]:
@@ -366,7 +366,7 @@ func _soglie() -> void:
 		var d: Dictionary = uscite[id]; var w: Vector3 = d.n.to_local(G.pg.global_position); d.vic = absf(w.x) < 2.6 and absf(w.y) < 3.0 and w.z > -3.4
 		if d.vic and not _tit.get("u" + id, false): _tit["u" + id] = true; G.ui.suggerisci(USCITE[id].t, 2.5)
 		if d.vic and w.z > 0.75 and not G.pg.fermo: esci(id); return
-	if dentro == "scale" and l.x < -13.0 and l.y > 19.0 and l.z < -5.6 and G.dati.get("muro142", false) and not G.pg.fermo: vai("cripta", "cripta_in"); return
+	if dentro == "scale" and l.x < -13.0 and l.y > 19.0 and l.z < -3.0 and G.dati.get("muro142", false) and not G.pg.fermo: vai("cripta", "cripta_in"); return
 	if dentro == "cripta":
 		if l.z > -19.3 and not G.pg.fermo: vai_a("scale", Vector3(-11.2, 19.9, -6.8), -PI / 2); return
 		if l.y < -66.0 and not G.pg.fermo: _caduto(l)
@@ -389,9 +389,14 @@ func rinascita() -> Vector3:
 			for z in [-60.5, -80.6, -111.0, -118.6, -139.0]: if l.z < z + 1.0: p.z = z
 	return to_global(p + Vector3.UP * 0.1)
 
+func _stipiti(p: Node3D) -> void:
+	## il vano dietro le ante: senza questi due blocchi ci si infilava di lato, fra un muro e l'altro
+	var sb := StaticBody3D.new(); sb.collision_layer = 1; p.add_child(sb)
+	for k in [-1, 1]: var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(5.0, 5.4, 2.4); c.shape = x; c.position = Vector3(k * 4.12, 2.1, 1.70); sb.add_child(c)
+
 func _aggiorna_stanza(subito: bool) -> void:
 	var l := to_local(G.pg.global_position + Vector3.UP * 0.5); var s := stanza_di(l)
-	if s == "scale" and (absf(l.x) > 16.0 or absf(l.z) > 17.5 or l.y > 34.0 or l.y < -4.0) and not _transito: G.pg.teletrasporta(rinascita(), G.pg.yaw); return      # finito oltre i muri: si torna dentro
+	if s == "scale" and (absf(l.x) > 16.0 or absf(l.z) > 17.5 or l.y > 34.0 or l.y < -0.5) and not _transito: G.pg.teletrasporta(rinascita(), G.pg.yaw); return      # finito oltre i muri: si torna dentro
 	if s != dentro and stanze.has(s): dentro = s; subito = true; G.cielo.scuola(true, STANZE[s])
 	if subito and G.gioco.in_gioco: _nome_stanza(s)
 	for k in stanze:
