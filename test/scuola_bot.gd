@@ -7,7 +7,7 @@ func C(l: Vector3) -> Vector3: return G.luoghi.nodi.castello.to_global(l)
 func CL() -> Vector3: return G.luoghi.nodi.castello.to_local(G.pg.global_position)
 func calmo() -> void: while G.pg.fermo or not G.ui.dial.is_empty() or G.ui.schermo != null or G.scuola._transito: G.pg.auto_mov = Vector2.ZERO; await b._chiudi_schermi()
 
-func passo(q: Vector3, r := 0.5, s := 16.0, corri := false) -> bool:
+func passo(q: Vector3, r := 0.5, s := 16.0, corri := false, _ri := false) -> bool:
 	## verso un punto del mondo, in linea retta
 	var t: float = b.t_sim + s; var pr: Vector3 = G.pg.global_position; var tp: float = b.t_sim
 	var era: bool = G.in_scuola()
@@ -16,6 +16,11 @@ func passo(q: Vector3, r := 0.5, s := 16.0, corri := false) -> bool:
 		if G.in_scuola() != era: G.pg.auto_mov = Vector2.ZERO; return true
 		var v: Vector3 = q - G.pg.global_position; v.y = 0
 		if v.length() < r: G.pg.auto_mov = Vector2.ZERO; return true
+		if b.t_sim > t and not _ri and G.in_scuola() and G.scuola.dentro == "cripta":
+			# un combattimento puo' averlo spinto nella sala di prima, di fianco al varco: si torna al centro del corridoio e si riprova
+			var o := L(); var w: Vector3 = G.scuola.to_local(q)
+			for z in [Vector3(0, o.y, o.z), Vector3(0, w.y, w.z)]: await passo(G.scuola.mondo(z), 0.9, 14.0, corri, true)
+			return await passo(q, r, s, corri, true)
 		if b.t_sim > t: G.pg.auto_mov = Vector2.ZERO; b.male("bloccato a %s (stanza '%s') verso %s, mancano %.1f m" % [L() if G.in_scuola() else CL(), G.scuola.dentro, G.scuola.to_local(q) if G.in_scuola() else G.luoghi.nodi.castello.to_local(q), v.length()]); return false
 		G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = 0.0; G.pg.auto_corri = corri; G.pg.auto_mov = Vector2(0, -1 if v.length() > 0.9 else -0.55)
 		if b.t_sim - tp > 1.6:
