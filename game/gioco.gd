@@ -385,10 +385,12 @@ func _conti(dt: float) -> void:
 	if _t_med < 1.5 or G.regia.attiva or not G.ui.dial.is_empty() or G.ui.schermo != null: return
 	_t_med = 0.0; Traguardi.controlla(); if not is_instance_valid(G.ui._med): Traguardi.mostra_prossima()
 
+var _ult_o := Vector3.ZERO
 func _segui_cam(o: Vector3) -> void:
 	RenderingServer.global_shader_parameter_set("occhio", o); RenderingServer.global_shader_parameter_set("giocatore", G.pg.global_position)
 	if G.in_scuola(): return
-	G.mondo.aggiorna(o); G.flora.aggiorna(o); G.mare.segui(o); G.cielo.meteo(o, G.mondo.bioma(o.x, o.z).b)
+	var salto := o.distance_squared_to(_ult_o) > 3600.0; _ult_o = o            # dopo uno stacco il mondo attorno si prepara tutto insieme
+	G.mondo.aggiorna(o, salto); G.flora.aggiorna(o, salto); G.mare.segui(o); G.cielo.meteo(o, G.mondo.bioma(o.x, o.z).b)
 
 func _zone(dt: float) -> void:
 	_tz -= dt

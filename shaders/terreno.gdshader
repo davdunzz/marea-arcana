@@ -51,9 +51,9 @@ void strato(int i,float w,vec2 q,vec2 dx,vec2 dy,float cont,inout vec4 A,inout v
 }
 void roccia_tri(int i,float s,vec3 bl,float k,inout vec4 a,inout vec2 n,inout vec3 m){
 	vec2 u1=wp.zy*s,u2=wp.xz*s,u3=wp.xy*s;vec2 d1x=dFdx(u1),d1y=dFdy(u1),d2x=dFdx(u2),d2y=dFdy(u2),d3x=dFdx(u3),d3y=dFdy(u3);float l=float(i);vec4 q;vec2 t;
-	if(bl.x>.05){a+=textureGrad(strati_d,vec3(u1,l),d1x,d1y)*bl.x*k;q=textureGrad(strati_n,vec3(u1,l),d1x,d1y)*bl.x*k;t=q.xy*2.-bl.x*k;n+=q.zw;m+=vec3(0.,-t.y,t.x);}
-	if(bl.y>.05){a+=textureGrad(strati_d,vec3(u2,l),d2x,d2y)*bl.y*k;q=textureGrad(strati_n,vec3(u2,l),d2x,d2y)*bl.y*k;t=q.xy*2.-bl.y*k;n+=q.zw;m+=vec3(t.x,0.,-t.y);}
-	if(bl.z>.05){a+=textureGrad(strati_d,vec3(u3,l),d3x,d3y)*bl.z*k;q=textureGrad(strati_n,vec3(u3,l),d3x,d3y)*bl.z*k;t=q.xy*2.-bl.z*k;n+=q.zw;m+=vec3(t.x,-t.y,0.);}
+	if(bl.x>.001){a+=textureGrad(strati_d,vec3(u1,l),d1x,d1y)*bl.x*k;q=textureGrad(strati_n,vec3(u1,l),d1x,d1y)*bl.x*k;t=q.xy*2.-bl.x*k;n+=q.zw;m+=vec3(0.,-t.y,t.x);}
+	if(bl.y>.001){a+=textureGrad(strati_d,vec3(u2,l),d2x,d2y)*bl.y*k;q=textureGrad(strati_n,vec3(u2,l),d2x,d2y)*bl.y*k;t=q.xy*2.-bl.y*k;n+=q.zw;m+=vec3(t.x,0.,-t.y);}
+	if(bl.z>.001){a+=textureGrad(strati_d,vec3(u3,l),d3x,d3y)*bl.z*k;q=textureGrad(strati_n,vec3(u3,l),d3x,d3y)*bl.z*k;t=q.xy*2.-bl.z*k;n+=q.zw;m+=vec3(t.x,-t.y,0.);}
 }
 void fragment(){
 	vec2 p=wp.xz;vec2 mu=(p+meta)/(2.*meta);
@@ -106,14 +106,15 @@ void fragment(){
 	float vu=vulcano.z>0.?1.-smoothstep(vulcano.z,vulcano.w,distance(p,vulcano.xy)+(nb-.5)*46.):0.;
 	vec3 nr=vec3(0.);float kr=0.;
 	if(roccia>.015){
-		vec3 bl=pow(abs(gn),vec3(4.));bl/=bl.x+bl.y+bl.z;
+		vec3 bl=pow(abs(gn),vec3(4.));bl/=bl.x+bl.y+bl.z;bl=max(bl-.05,0.);bl/=bl.x+bl.y+bl.z;
 		float gri=smoothstep(.34,.66,fbm2(p*.011+7.)*.8+clamp((wp.y-30.)/260.,0.,.35)+bio.b*.2);
 		int i1=gri>.5?10:5,i2=gri>.5?5:10;float m2=1.-abs(gri*2.-1.);m2=smoothstep(.15,1.,m2)*.5;if(vu>.5){i1=14;m2=0.;}
 		vec4 a=vec4(0.);vec2 n=vec2(0.);
 		if(far<.99)roccia_tri(i1,SC[i1],bl,(1.-far)*(1.-m2),a,n,nr);if(far>.01)roccia_tri(i1,SC[i1]*.30,bl,far*(1.-m2),a,n,nr);
 		if(m2>.02)roccia_tri(i2,SC[i2]*mix(1.,.30,step(.5,far)),bl,m2,a,n,nr);
 		// la stessa roccia dodici volte piu' grande: gobbe, spacchi e cenge che si leggono da lontano
-		vec4 g4=vec4(0.);vec2 g2=vec2(0.);vec3 g3=vec3(0.);roccia_tri(i1,SC[i1]*.083,bl,1.,g4,g2,g3);nr+=g3*mix(.90,1.70,far);a.rgb*=mix(.40,1.22,smoothstep(.14,.76,g4.a));
+		vec4 g4=vec4(0.);vec2 g2=vec2(0.);vec3 g3=vec3(0.);roccia_tri(i1,SC[i1]*.083,bl,m2>.02?1.-m2:1.,g4,g2,g3);if(m2>.02)roccia_tri(i2,SC[i2]*.083,bl,m2,g4,g2,g3);      // tutt'e due le rocce, sfumate: con una sola restava una riga dove si passa dall'una all'altra
+		nr+=g3*mix(.90,1.70,far);a.rgb*=mix(.40,1.22,smoothstep(.14,.76,g4.a));
 		float str=mix(.5+.5*sin(wp.y*.55+nb*7.+n1*2.),.35+.5*nb,smoothstep(120.,420.,dcam));a.rgb*=mix(vec3(.80,.79,.80),vec3(1.10,1.06,1.),str);
 		// licheni e muschio dove l'acqua ristagna
 		a.rgb=mix(a.rgb,a.rgb*vec3(.60,.70,.42),smoothstep(.42,.75,nb+gn.y*.25)*.65*(1.-bio.b)*(1.-vu));

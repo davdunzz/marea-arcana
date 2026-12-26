@@ -45,9 +45,10 @@ def albero(nome,fronda,cort,H,tronco,r0,chioma,primi=11,ang=(38,72),secondi=6,an
         if capi==1:
             R=r0*(1-np.linspace(0,1,len(T))**1.25*.94);rami.append((T,R,0));madri=[(T,R,tronco,1.)]
         else:
-            R=r0*np.linspace(1,.80,len(T));rami.append((T,R,0));madri=[]
+            R=r0*np.linspace(1,.80,len(T));td=n_(T[-1]-T[-2]);cp=((.32,.97),(.62,.85),(.86,.63),(1.02,.33),(1.08,.02))      # in cima il tronco si chiude a cupola: i rami principali ne escono, senza il gradino del tubo tagliato
+            rami.append((np.concatenate([T,[T[-1]+td*r0*.80*x for x,_ in cp]]),np.concatenate([R,[r0*.80*y for _,y in cp]]),0));madri=[]
             for c in range(capi):
-                az=c*2*math.pi/capi+g.uniform(-.4,.4);an=math.radians(apre_capi*g.uniform(.7,1.25));d=n_(np.array([math.cos(az)*math.sin(an),math.cos(an),math.sin(az)*math.sin(an)]));p=T[-1]-np.array([0,r0*.4,0]);L=CH.spazio(p,d)*g.uniform(.88,1.0);l=linea(g,p,d,L,11,nodi,su);rr=r0*.80*capi**-.42*(1-np.linspace(0,1,len(l))**1.1*.90);rami.append((l,rr,1));madri.append((l,rr,.22,.8))
+                az=c*2*math.pi/capi+g.uniform(-.4,.4);an=math.radians(apre_capi*g.uniform(.7,1.25));d=n_(np.array([math.cos(az)*math.sin(an),math.cos(an),math.sin(az)*math.sin(an)]));p=T[-1]-np.array([0,r0*.4,0]);L=CH.spazio(p,d)*g.uniform(.88,1.0);l=linea(g,p,d,L,11,nodi,su);rr=r0*.80*capi**-.42*(1-np.linspace(0,1,len(l))**1.1*.90);rq=rr.copy();rq[0]*=1.38;rq[1]*=1.12;rami.append((l,rq,1));madri.append((l,rr,.22,.8))
         az=g.uniform(0,6.28)
         for l,rr,t0,_ in madri:
             np_=primi if capi==1 else max(3,round(primi/capi))

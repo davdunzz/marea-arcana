@@ -123,7 +123,7 @@ static func vetro(c: Color) -> Material:
 
 func _sirene() -> void:
 	var c: Vector3 = P.sirene
-	for i in 3: var a := i * TAU / 3 + 0.5; L.metti("natura/scogliaB", c.x + cos(a) * 16, c.z + sin(a) * 16, i * 120, -1.2, 0.6, 1200)
+	for i in 3: var a := i * TAU / 3 + 0.5; for g in 2: L.metti("natura/scogliaB", c.x + cos(a) * 16, c.z + sin(a) * 16, i * 120 + g * 180, -1.2, 0.75, 1200)
 	for i in 5: var a := i * TAU / 5; L.metti("natura/rocciaC", c.x + cos(a) * 7, c.z + sin(a) * 7, i * 70, -0.5, 1.9, 500)
 	# i faraglioni: cinque sagome, ognuna girata e scalata a modo suo, con del verde dove c'e' un ripiano
 	var ci: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/world/arcipelago/guglie.json")); var corpo := StaticBody3D.new(); corpo.collision_layer = 1; L.add_child(corpo); var forme := {}; var celle := {}; var verde := {}
@@ -217,7 +217,7 @@ func _isolette() -> void:
 	for i in 10:
 		var c: Vector3 = P["isoletta%d" % i]
 		match i % 5:
-			0: L.metti("oggetti/rovinaB", c.x + 5, c.z - 4, i * 40, -1.0, 0.6, 1200); L.metti("oggetti/colonna_r", c.x - 4, c.z + 3, 0, -0.1, 1, 500)
+			0: L.metti("oggetti/rovinaB", c.x + 5, c.z - 4, i * 40, -0.4, 0.8, 1200); L.metti("oggetti/colonna_r", c.x - 4, c.z + 3, 0, -0.1, 1, 500)
 			1: L.metti("oggetti/menhir2", c.x, c.z, i * 30, -0.3, 1.2, 900)
 			2: L.metti("oggetti/tenda", c.x + 3, c.z, i * 50, 0, 1, 500); L.campo_fuoco(c.x - 2, c.z + 3); L.metti("oggetti/cassa", c.x - 4, c.z - 1, 20, 0, 1, 160)
 			3: L.metti("oggetti/arco", c.x, c.z, i * 25, -0.1, 1.2, 900); L.metti("oggetti/statua", c.x, c.z - 5, i * 25, 0, 1.0, 900)

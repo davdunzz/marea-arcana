@@ -319,7 +319,9 @@ func _process(dt: float) -> void:
 	_agg_cam(dt)
 
 func _agg_cam(dt: float, subito := false) -> void:
-	var p := get_global_transform_interpolated().origin; _alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
+	var p := global_position if subito else get_global_transform_interpolated().origin
+	if p.distance_squared_to(global_position) > 36.0: p = global_position      # subito dopo un salto la posizione interpolata puo' essere ancora quella vecchia
+	_alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var don := float(G.opz.get("dondolio", 1.0)); var bo := sin(_bob * 2.0) * 0.022 * don; var bx := cos(_bob) * 0.016 * don
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
 	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))

@@ -127,11 +127,11 @@ func _isola() -> void:
 	for i in 10:
 		var a := i * TAU / 10; var s: String = ["colonna", "colonna_r", "colonna", "colonna", "colonna_r"][i % 5]
 		if i != 2 and i != 3: metti("oggetti/" + s, m.x + cos(a) * 15, m.z + sin(a) * 15, i * 36, -0.1, 1, 700)
-	metti("oggetti/rovinaB", m.x - 3, m.z - 21, 180, -0.8, 0.8, 900); metti("oggetti/statua", m.x, m.z - 9.5, 0, 0.0, 1.25, 700, "statua"); metti("oggetti/altare", m.x, m.z + 1, 0, 0, 1, 250, "altare_tempio")
+	metti("oggetti/rovinaB", m.x - 3, m.z - 21, 20, -0.15, 0.9, 900); metti("oggetti/statua", m.x, m.z - 9.5, 0, 0.0, 1.25, 700, "statua"); metti("oggetti/altare", m.x, m.z + 1, 0, 0, 1, 250, "altare_tempio")
 	metti("oggetti/arco", m.x + 5, m.z + 17, 18, -0.1, 1.1, 500); metti("oggetti/colonna_t", m.x + 9, m.z + 8, 50); metti("oggetti/colonna_t", m.x - 11, m.z + 5, 140)
 	for i in 3: metti("oggetti/piedistallo2", m.x + (i - 1) * 5.0, m.z + 9, 0, 0, 1, 250, "piastra%d" % i)
 	# giardino di spine
-	var b: Vector3 = P.rovi; metti("oggetti/rovinaA", b.x - 5, b.z - 17, 20, -0.7, 0.75, 900); metti("oggetti/portale", b.x + 17, b.z + 4, -78, -0.1, 1, 600); metti("oggetti/altare", b.x, b.z, 0, 0, 1, 250, "altare_rovi")
+	var b: Vector3 = P.rovi; metti("oggetti/rovinaA", b.x - 5, b.z - 17, 20, -0.1, 0.8, 900); metti("oggetti/portale", b.x + 17, b.z + 4, -78, -0.1, 1, 600); metti("oggetti/altare", b.x, b.z, 0, 0, 1, 250, "altare_rovi")
 	for i in 3: var a := i * TAU / 3 + 0.5; braciere(b.x + cos(a) * 9, b.z + sin(a) * 9, false, "braciere%d" % i)
 	# rupe del vento
 	var w: Vector3 = P.vento; metti("oggetti/altare", w.x, w.z, 0, 0, 1, 300, "altare_vento")
@@ -228,17 +228,17 @@ func _brumaria() -> void:
 	for i in 9: var a := i * 0.7; metti("natura/fungo", p.x + cos(a) * (6 + i), p.z + sin(a) * (6 + i), i * 60, -0.05, 4.0 + (i % 3) * 1.6, 200)
 	metti("oggetti/scaffale_poz", p.x + 9, p.z + 5, -60); spargi(["cranio", "ossa", "barile", "candela", "vaso"], p.x + 5, p.z + 7, 5, 9)
 	# ---------- Valle d'Ambra e rovine di Vetusta
-	p = P.rovine; metti("oggetti/rovinaA", p.x - 24, p.z - 10, 30, -0.8, 1, 1500); metti("oggetti/rovinaB", p.x + 22, p.z - 16, 200, -0.8, 1.1, 1500); metti("oggetti/rovinaC", p.x + 2, p.z - 36, 0, -0.8, 1.1, 1500); metti("oggetti/statua", p.x, p.z - 14, 0, 0, 1.7, 900); metti("oggetti/portale", p.x, p.z + 24, 0, -0.1, 1.3, 900)
+	p = P.rovine; metti("oggetti/rovinaA", p.x - 24, p.z - 10, 50, -0.1, 1, 1500); metti("oggetti/rovinaB", p.x + 22, p.z - 16, -40, -0.1, 1.1, 1500); metti("oggetti/rovinaC", p.x + 2, p.z - 36, 0, -0.1, 1.1, 1500); metti("oggetti/statua", p.x, p.z - 14, 0, 0, 1.7, 900); metti("oggetti/portale", p.x, p.z + 24, 0, -0.1, 1.3, 900)
 	for i in 12: var a := i * TAU / 12; metti("oggetti/" + ["colonna", "colonna_r", "colonna_t", "colonna"][i % 4], p.x + cos(a) * 18, p.z + sin(a) * 15, i * 40, -0.1, 1.15, 700)
 	metti("oggetti/altare", p.x, p.z, 0, 0, 1, 300, "altare_rovine"); braciere(p.x + 5, p.z + 5); braciere(p.x - 5, p.z + 5)
 	p = P.campo; for q in [["tenda", -7, 0, 30], ["tenda", 6, 4, -60], ["tenda", 1, -8, 170], ["carretto", 10, -6, 40], ["banco1", -9, 9, 100]]: metti("oggetti/" + q[0], p.x + q[1], p.z + q[2], q[3], 0, 1, 260)
 	campo_fuoco(p.x, p.z); spargi(["barile", "cassa", "sacchi", "pacco"], p.x + 6, p.z - 4, 5, 8)
 	# ---------- Brinalba: monastero e tana del drago
-	p = P.monastero; metti("oggetti/rovinaC", p.x - 14, p.z - 14, 40, -0.6, 1.25, 2500); metti("oggetti/rovinaA", p.x + 20, p.z - 12, 160, -0.6, 1, 2500); casa("torrione", p.x + 2, p.z - 26, 0); metti("oggetti/statua", p.x, p.z - 6, 0, 0, 1.6, 900)
+	p = P.monastero; metti("oggetti/rovinaC", p.x - 14, p.z - 14, 40, -0.1, 1.25, 2500); metti("oggetti/rovinaA", p.x + 20, p.z - 12, -20, -0.1, 1, 2500); casa("torrione", p.x + 2, p.z - 26, 0); metti("oggetti/statua", p.x, p.z - 6, 0, 0, 1.6, 900)
 	for i in 8: metti("oggetti/" + ["colonna", "colonna_r"][i % 2], p.x + (7 if i % 2 else -7), p.z + 4 + (i / 2) * 6, 0, -0.1, 1, 700)
 	for i in 4: braciere(p.x + (4.5 if i % 2 else -4.5), p.z + 6 + (i / 2) * 12)
 	p = P.drago
-	for i in 9: var a := i * TAU / 9 + 0.2; metti("natura/scogliaC", p.x + cos(a) * 56, p.z + sin(a) * 56, -rad_to_deg(a) + 90, -4, 1.1, 1500); 
+	for i in 9: var a := i * TAU / 9 + 0.2; for g in 2: metti("natura/scogliaC", p.x + cos(a) * (56.6 - g * 1.2), p.z + sin(a) * (56.6 - g * 1.2), -rad_to_deg(a) + 90 + g * 180, -3.6, 1.1, 1500)      # due facce, spalla a spalla: da dentro la tana si vedevano i rovesci
 	for i in 8: var a := i * TAU / 8; metti("oggetti/" + ["colonna", "colonna_r", "colonna_t"][i % 3], p.x + cos(a) * 34, p.z + sin(a) * 34, i * 45, -0.2, 1.5, 700)
 	spargi(["ossa", "cranio", "ossa", "spada"], p.x, p.z, 30, 26)
 	# ---------- Borgosalice, il paese dei maghi
@@ -272,7 +272,7 @@ func _brumaria() -> void:
 	for i in 4: var w: Vector3 = cast.transform * Vector3([-17, 17, -17, 17][i], 0, [28, 28, 42, 42][i]); metti("alberi/" + ["betulla1", "quercia3"][i % 2], w.x, w.z, i * 80, 0, 0.6, 700, "", 92.0)
 	# ---------- isole e relitto
 	p = P.naufragio; metti("oggetti/veliero", p.x - 70, p.z + 90, 130, -2.5, 1, 2000, "", 0.0).rotation_degrees = Vector3(6, 130, -28); metti("oggetti/tenda", p.x, p.z, 20); campo_fuoco(p.x + 4, p.z + 3)
-	for k in ["isola1", "isola2", "isola3", "isolotto"]: metti("oggetti/menhir2", P[k].x, P[k].z, 0, -0.3, 1.2, 900); metti("oggetti/rovinaB", P[k].x + 12, P[k].z - 8, 60, -1.5, 0.6, 900)
+	for k in ["isola1", "isola2", "isola3", "isolotto"]: metti("oggetti/menhir2", P[k].x, P[k].z, 0, -0.3, 1.2, 900); metti("oggetti/rovinaB", P[k].x + 12, P[k].z - 8, -50, -0.4, 0.85, 900)
 	metti("oggetti/portale", P.ambra.x, P.ambra.z, 80, -0.1, 1.1, 900)
 
 func _porto_fitto(o: Vector3) -> void:
