@@ -195,6 +195,7 @@ class Fitta extends AStarGrid2D:
 		var d := 0.6 * Vector2(b - a).length(); var y: float = ys.get(b, 0.0) - ys.get(a, 0.0)
 		if y > 0.85 * d / 0.6: return d + 260.0
 		if y < -0.85 * d / 0.6: return d + 9.0 - y * 3.0
+		if y > 0.46 * d / 0.6: return d + 14.0      # un letto, una cassa: ci si sale solo saltando, meglio girarci intorno
 		return d * (14.0 if absf(y) > 1.05 * d else 1.0)
 	func _estimate_cost(a: Vector2i, b: Vector2i) -> float: return 0.6 * Vector2(b - a).length()
 func fine_(da: Vector3, a: Vector3) -> Array:
@@ -243,6 +244,10 @@ func vai(p: Vector3, r := 2.0, pre := true) -> bool:
 			G.pg.smonta(); await aspetta(0.3); var via := fine_(G.pg.global_position, p); var es: int = await _segui(via, p, r, 0.45, t_sim + 30.0 + via.size() * 0.3)
 			if es == 1 or d2(p) < r: G.pg.auto_mov = Vector2.ZERO; return true
 		await aspetta(0.1)
+		if giro >= 3:
+			# la stessa strada lo riporta sempre contro lo stesso spigolo: si allontana a caso, come farebbe chiunque, e ci riprova da li'
+			G.pg.yaw = randf() * TAU; G.pg.auto_corri = true; G.pg.auto_mov = Vector2(0, -1); G.pg.auto_salta = true; await aspetta(randf_range(0.7, 1.8)); G.pg.auto_mov = Vector2.ZERO
+			if giro > 5: log_("  cambio strada verso %s, giro %d, da %s" % [p, giro, G.pg.global_position])
 	G.pg.auto_mov = Vector2.ZERO; male("non raggiungo %s, fermo a %s (%.1f m)" % [p, G.pg.global_position, d2(p)]); return false
 func _tele(p: Vector3, d: float) -> void:
 	_te(p, d)

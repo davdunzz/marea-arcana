@@ -1,5 +1,6 @@
 extends Node3D
 ## I nove incantesimi e i loro effetti.
+const Saetta = preload("res://game/saetta.gd")
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
@@ -244,16 +245,7 @@ func turbine(p: Vector3, v: Vector3, t: float, r: float, c: Color) -> void:
 
 func arco(a: Vector3, b: Vector3, col: Color) -> void:
 	## una scarica tra due punti
-	var im := ImmediateMesh.new(); var mi := MeshInstance3D.new(); mi.mesh = im; mi.material_override = raggio_vis.material_override; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi); var sg := randf() * 99.0; var l := a.distance_to(b)
-	var f := func(al: float):
-		im.clear_surfaces(); var c: Vector3 = G.pg.cam.global_position
-		for q in [[0.13, 0.35], [0.045, 1.0]]:
-			im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-			for i in 15:
-				var k := i / 14.0; var v := a.lerp(b, k) + (Vector3(G.h01(i, sg) - 0.5, G.h01(i, sg + 3.0) - 0.5 + 0.12 * l * 0.2, G.h01(i, sg + 7.0) - 0.5) * minf(l * 0.22, 1.7) * sin(k * PI)); var la := (b - a).cross(c - v).normalized() * (q[0] as float); var cc := Color(col.r * 2.2, col.g * 2.2, col.b * 2.4, (q[1] as float) * al)
-				im.surface_set_color(cc); im.surface_add_vertex(v + la); im.surface_set_color(cc); im.surface_add_vertex(v - la)
-			im.surface_end()
-	f.call(1.0); var tw := mi.create_tween(); tw.tween_method(f, 1.0, 0.0, 0.32); tw.tween_callback(mi.queue_free); Fx.scoppio(self, b, col, 0.7); G.suono.qui("s_scarica", b, -3, 1.0, 13)
+	var l := a.distance_to(b); Saetta.colpo(self, a, b, col, {"larga": 0.17, "rami": 5, "livelli": 6 if l > 5.0 else 5, "amp": 0.11, "dura": 0.40}); Fx.scoppio(self, b, col, 0.7); G.suono.qui("s_scarica", b, -3, 1.0, 13)
 
 func _arte(dt: float) -> void:
 	# il globo che punge
@@ -421,19 +413,8 @@ func fai_fulgur() -> void:
 			var l: Array = G.nemici.vicini(p, 16.0); var z: Vector3 = (l[randi() % l.size()] as Node3D).pos_centro() if not l.is_empty() else p + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)); fulmine(z); G.nemici.area(z, 3.4, w * 0.45, "fulgur"))
 
 func fulmine(p: Vector3) -> void:
-	G.suono.fai("s_fulgur", -2); G.pg.scossa = maxf(G.pg.scossa, 0.55); G.cielo.lampo = 0.9; var col := Color(0.72, 0.82, 1.0); var im := ImmediateMesh.new(); var mi := MeshInstance3D.new(); mi.mesh = im; mi.material_override = raggio_vis.material_override; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
-	var su := p + Vector3(randf_range(-9, 9), 62, randf_range(-9, 9)); var tr := [[su, p, 0.30, 26]]
-	for i in 5: var k := randf_range(0.25, 0.8); var a := su.lerp(p, k); tr.append([a, a + Vector3(randf_range(-9, 9), randf_range(-13, -4), randf_range(-9, 9)), 0.10, 9])
-	var disegna := func(al: float):
-		im.clear_surfaces(); var c: Camera3D = G.pg.cam
-		for t in tr:
-			for q in [[t[2], 0.35 * al], [t[2] * 0.3, 1.0 * al]]:
-				im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP); var sg := 5
-				for i in int(t[3]) + 1:
-					var k: float = float(i) / float(t[3]); var v: Vector3 = (t[0] as Vector3).lerp(t[1], k); if i > 0 and i < t[3]: v += Vector3(G.h01(i + t[2] * 77, sg) - 0.5, 0, G.h01(i * 3.1 + t[2] * 31, sg) - 0.5) * 2.6 * (1.0 - absf(k - 0.5))
-					var la: Vector3 = ((t[1] as Vector3) - (t[0] as Vector3)).cross(c.global_position - v).normalized() * q[0]; im.surface_set_color(Color(col.r * 2.4, col.g * 2.4, col.b * 2.6, q[1])); im.surface_add_vertex(v + la); im.surface_set_color(Color(col.r * 2.4, col.g * 2.4, col.b * 2.6, q[1])); im.surface_add_vertex(v - la)
-				im.surface_end()
-	disegna.call(1.0); var tw := mi.create_tween(); tw.tween_method(disegna, 1.0, 0.25, 0.09); tw.tween_method(disegna, 1.0, 0.0, 0.28); tw.tween_callback(mi.queue_free)
+	G.suono.fai("s_fulgur", -2); G.pg.scossa = maxf(G.pg.scossa, 0.55); G.cielo.lampo = 0.9; var col := Color(0.72, 0.82, 1.0)
+	Saetta.colpo(self, p + Vector3(randf_range(-13, 13), 52, randf_range(-13, 13)), p, Color(0.50, 0.63, 1.0), {"nasce": 0.12, "terra": p.y - maxf(G.alt(p.x, p.z), 0.0) < 2.4 and not G.in_scuola()})
 	Fx.scoppio(self, p, col, 1.6); Fx.lampo_luce(self, p + Vector3.UP * 2, col, 14.0, 34.0, 0.45)
 	Fx.emetti(self, {"pos": p, "una": true, "n": 34, "vita": 0.9, "m": Fx.mat(3, 4.0), "dim": 0.14, "vel": 5.0, "vel2": 13.0, "dir": Vector3.UP, "spread": 80, "grav": Vector3(0, -14, 0), "col": [Color.WHITE, col, Color(col, 0)]})
 

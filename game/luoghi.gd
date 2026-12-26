@@ -16,8 +16,16 @@ var rng := RandomNumberGenerator.new()
 
 func _modello(p: String, mappa := {}) -> Node3D:
 	var k := p + str(mappa)
-	if not _scene.has(k): _scene[k] = Mats.scena(p, mappa)
+	if not _scene.has(k):
+		_scene[k] = Mats.scena(p, mappa)
+		if p == "edifici/capanna": _rampa(_scene[k])
 	return _scene[k].duplicate()
+
+func _rampa(n: Node3D) -> void:
+	## i gradini della capanna si vedevano soltanto: una rampa sotto i piedi li fa salire senza saltare
+	var c := StaticBody3D.new(); c.name = "capanna_gradini"; var f := CollisionShape3D.new(); var s := ConvexPolygonShape3D.new(); var l := PackedVector3Array()
+	for x in [-1.64, -0.36]: l.append_array([Vector3(x, 0.30, 3.30), Vector3(x, 0.30, 3.56), Vector3(x, -1.90, 6.20), Vector3(x, -2.20, 6.20), Vector3(x, -0.40, 3.30)])
+	s.points = l; f.shape = s; c.add_child(f); n.add_child(c)
 
 func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis := 0.0, nome := "", y := INF, mappa := {}) -> Node3D:
 	var n := _modello(p, mappa); n.position = Vector3(x, (G.alt(x, z) if y == INF else y) + dy, z); n.rotation_degrees.y = ry
