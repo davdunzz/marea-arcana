@@ -40,7 +40,7 @@ def musica():
 # ---------- i tagli: girato, numero del piano, da che secondo del piano, quante battute
 TAGLI=[('i1',0,1.4,3),('i1',1,1.2,2),('i2',0,.25,2),('c1',0,.4,2),('c1',1,.9,2),('c1',2,.8,2),('b2a',0,.5,1),('b2b',0,.5,1),('b2c',0,.5,1),('c3',0,.7,2),('c2a',0,.25,1),('c2a',1,.3,1),('c2',0,.3,1),('s1',0,.35,1),('c3',2,.35,1),('s1',1,.5,1),('a1',0,.5,2),('a1',1,.6,1),('a3',1,.4,2),('a3',2,.2,1),('c3',4,1.0,1.5),('a1',4,3.2,1.5),('c3',1,0.,2),('a2',0,0.,4.5)]
 # la luce di qualche piano: un po' piu' di contrasto dove c'e' foschia, un filo d'ombra in meno di notte
-LUCE={('c1',0):'contrast=1.08:saturation=1.12',('c1',1):'contrast=1.13:saturation=1.16:gamma=0.97',('c1',2):'contrast=1.08:saturation=1.10',('a1',0):'contrast=1.18:saturation=1.22:gamma=0.93',('c3',1):'contrast=1.06:saturation=1.10',('c3',4):'contrast=1.04:saturation=1.05:gamma=1.10',('a1',1):'contrast=1.05:saturation=1.08:gamma=1.08'}
+LUCE={('c1',0):'contrast=1.08:saturation=1.12',('c1',1):'contrast=1.13:saturation=1.16:gamma=0.97',('c1',2):'contrast=1.08:saturation=1.10',('a1',0):'contrast=1.18:saturation=1.22:gamma=0.93',('c3',1):'contrast=1.06:saturation=1.10',('c3',4):'contrast=1.04:saturation=1.05:gamma=1.10',('a1',1):'contrast=1.05:saturation=1.08:gamma=1.08',('a2',0):'contrast=1.12:saturation=1.45:gamma=0.68'}
 FRASI=[(.95,3.6,'Una notte il mare si è preso il tuo nome.'),(5.6,2.6,'E tutto il resto.'),(8.6,3.0,'Le tue mani, però, ricordano la magia.'),(13.7,2.8,'C’è un mondo, oltre la tempesta.'),(18.6,2.9,'E una scuola che ti aspettava.'),(30.2,1.6,'Nove incantesimi.'),(31.9,1.6,'Dieci modi di unirli.'),(36.9,2.9,'Creature che hanno un nome.'),(40.2,2.9,'Isole che l’hanno perso.'),(45.2,2.9,'E un mare che non risponde più.'),(50.6,4.0,'Tre libri. Una storia sola.'),(55.2,2.9,'E il mago lo scegli tu.')]
 FPS=24
 def _ft(n,s):
@@ -67,6 +67,7 @@ def monta(dove='/tmp/t/',W=1920,H=1080,uscita=None):
     for k,(f,n,da,b) in enumerate(TAGLI):
         tt+=b*BAR;q=round(tt*FPS)-fr;fr+=q;inizio=piani[f][n][0]/FPS+da+2/FPS;ex='' if (f,n)!=TAGLI[0][:2] else ',fade=t=in:st=0:d=1.1'
         if n+1<len(piani[f]):assert inizio+q/FPS<=piani[f][n+1][0]/FPS+.05,(f,n,inizio+q/FPS,piani[f][n+1][0]/FPS)
+        if k==len(TAGLI)-1:ex=',vignette=angle=PI/5.4'      # il titolo si legge meglio su un'alba piu' carica
         if k==20:ex=',fade=t=in:st=0:d=0.35:color=white'
         subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',f'{inizio:.4f}','-i',dove+f'g_{f}.avi','-frames:v',str(q),'-vf',f'scale={W}:{H}:flags=lanczos,eq={LUCE.get((f,n),"contrast=1.05:saturation=1.07")}{ex},format=yuv420p','-r',str(FPS),'-c:v','libx264','-preset','veryfast','-crf','12','-an',D_+f's/{k:02d}.mp4'],check=True)
         d=q/FPS;subprocess.run(['ffmpeg','-y','-loglevel','error','-ss',f'{inizio:.4f}','-i',dove+f'g_{f}.avi','-t',f'{d:.4f}','-vn','-af',f'apad=whole_dur={d:.4f},afade=t=in:d=0.05,afade=t=out:st={d-.09:.4f}:d=0.09','-ar','48000','-ac','2',D_+f's/{k:02d}.wav'],check=True);lista.append(k)
@@ -75,7 +76,10 @@ def monta(dove='/tmp/t/',W=1920,H=1080,uscita=None):
     C=cartelli(W,H);T=fr/FPS;inp=['-i',D_+'s/v.mp4','-i',D_+'s/a.wav','-i',D_+'musica.wav'];f='';u='0:v'
     for k,(p_,t,d) in enumerate(C):
         inp+=['-loop','1','-framerate',str(FPS),'-t',f'{d:.3f}','-i',p_];fi=.45 if k<len(FRASI) else .9;f+=f'[{k+3}:v]format=rgba,fade=t=in:st=0:d={fi}:alpha=1'+(f',fade=t=out:st={d-.4:.3f}:d=0.4:alpha=1' if k<len(FRASI) else '')+f',setpts=PTS+{t:.3f}/TB[c{k}];[{u}][c{k}]overlay=eof_action=pass[v{k}];';u=f'v{k}'
-    f+=f'[{u}]fade=t=out:st={T-1.3:.3f}:d=1.3[v];[1:a]volume=0.62[e];[2:a]volume=1.0[m];[e][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.92,afade=t=out:st={T-1.6:.3f}:d=1.6,atrim=0:{T:.3f}[a]'
-    subprocess.run(['ffmpeg','-y','-loglevel','error',*inp,'-filter_complex',f,'-map','[v]','-map','[a]','-c:v','libx264','-preset','slow','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',uscita],check=True);print('trailer',round(T,2),'s',os.path.getsize(uscita)//1048576,'MB')
+    f+=f'[{u}]fade=t=out:st={T-1.3:.3f}:d=1.3[v];[1:a]volume=0.62[e];[2:a]volume=1.0[m];[e][m]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.84:level=disabled,afade=t=out:st={T-1.6:.3f}:d=1.6,atrim=0:{T:.3f}[a]'
+    subprocess.run(['ffmpeg','-y','-loglevel','error',*inp,'-filter_complex',f,'-map','[v]','-map','[a]','-c:v','libx264','-preset','veryfast','-crf','14','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k',D_+'s/tutto.mp4'],check=True)
+    # due copie: una bella grande, e una leggera per i messaggi
+    for nome,h,v in((uscita,H,'9.5M'),(uscita[:-4]+' leggero.mp4',720,'3.3M')):
+        subprocess.run(['ffmpeg','-y','-loglevel','error','-i',D_+'s/tutto.mp4','-vf',f'scale=-2:{h}:flags=lanczos','-c:v','libx264','-preset','medium','-b:v',v,'-maxrate',f'{float(v[:-1])*1.6:.1f}M','-bufsize',f'{float(v[:-1])*2:.1f}M','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart',nome],check=True);print(os.path.basename(nome),round(T,2),'s',os.path.getsize(nome)//1048576,'MB')
 if __name__=='__main__':
     for k in sys.argv[1:]:globals()[k]()
