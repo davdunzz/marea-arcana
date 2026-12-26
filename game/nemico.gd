@@ -116,7 +116,7 @@ func lega(t: float) -> void: legato = t
 func accendi(t: float) -> void:
 	if tipo in ["golem", "affogato", "drago", "granchio"] or morto or gelato > 0.0: return
 	brucia = maxf(brucia, t); _br_d = 5.0 * G.magia.potenza("ignis") * (1.6 if Arte.grado("ignis") >= 1 else 1.0) * Arte.debole(tipo, "ignis")
-	if _fuoco == null: _fuoco = Fx.emetti(self, {"n": 14, "vita": 0.6, "m": Fx.mat(4, 2.4, "fire.webp"), "dim": 0.8 * maxf(raggio, 0.6) / 0.6, "vel": 0.6, "vel2": 1.4, "dir": Vector3.UP, "spread": 14, "forma": 0.4 * raggio / 0.6, "pos": Vector3(0, d.alto * grande, 0), "col": [Color(1, 0.6, 0.25, 0), Color(1, 0.45, 0.14, 0.85), Color(0.6, 0.1, 0.03, 0)], "scala": [0.5, 1.0, 0.4], "anim": true, "vis": 90})
+	if _fuoco == null: _fuoco = Fx.emetti(self, {"n": 14, "vita": 0.6, "m": Fx.mat_fiamma(1.25, 0.66), "dim": 0.8 * maxf(raggio, 0.6) / 0.6, "vel": 0.6, "vel2": 1.4, "dir": Vector3.UP, "spread": 14, "forma": 0.4 * raggio / 0.6, "pos": Vector3(0, d.alto * grande, 0), "col": [Color(1, 0.42, 0.08, 0), Color(1, 0.30, 0.05, 0.9), Color(0.5, 0.06, 0.02, 0)], "scala": [0.5, 1.0, 0.4], "anim": true, "vis": 90})
 	_fuoco.emitting = true
 func solleva(t: float) -> void: if not grosso() and tipo != "drago": _su = t; _su0 = t; stordito = maxf(stordito, t + 0.5)
 func risucchia(p: Vector3, dt: float, r: float) -> void:
@@ -412,5 +412,5 @@ func bocca() -> Vector3: return global_position + Vector3(sin(_yaw), 0, cos(_yaw
 func _fiato() -> void:
 	if morto or fase != "soffio": return
 	G.suono.qui("s_soffio", bocca(), 5, 1.0, 25); var dd := Vector3(sin(_yaw), -0.14, cos(_yaw)); var n := Node3D.new(); add_child(n); n.global_position = bocca()
-	var p := Fx.emetti(n, {"n": 90, "vita": 0.95, "m": Fx.mat(4, 3.6, "fire.webp"), "dim": 2.4, "vel": 16.0, "vel2": 22.0, "dir": dd, "spread": 9, "col": [Color(1, 0.9, 0.6, 0.9), Color(1, 0.45, 0.12, 0.9), Color(0.6, 0.1, 0.05, 0)], "scala": [0.3, 1.0, 1.7], "anim": true, "aabb": 30.0}); G.luoghi.luce(n, dd * 6, Color(1, 0.5, 0.2), 5.0, 22.0, true, true)
+	var p := Fx.emetti(n, {"n": 90, "vita": 0.95, "m": Fx.mat_fiamma(1.15, 0.80, 5.0), "dim": 2.4, "vel": 16.0, "vel2": 22.0, "dir": dd, "spread": 9, "col": [Color(1, 0.42, 0.08, 1.0), Color(1, 0.24, 0.03, 0.95), Color(0.40, 0.05, 0.01, 0)], "scala": [0.3, 1.0, 1.7], "anim": true, "aabb": 30.0}); G.luoghi.luce(n, dd * 6, Color(1, 0.5, 0.2), 5.0, 22.0, true, true)
 	n.create_tween().tween_callback(n.queue_free).set_delay(3.2); p.create_tween().tween_property(p, "emitting", false, 0.0).set_delay(1.9)

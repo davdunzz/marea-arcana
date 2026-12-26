@@ -13,6 +13,12 @@ static func mat(forma: int, energia := 2.0, tex := "", tinta := Color.WHITE) -> 
 		_c[k] = m
 	return _c[k]
 
+static func mat_fiamma(energia := 1.15, copre := 0.72, vicino := 0.0) -> ShaderMaterial:
+	var k := "f%.2f_%.2f_%.1f" % [energia, copre, vicino]
+	if not _c.has(k):
+		var m := ShaderMaterial.new(); m.shader = Mats.sh("fiamma"); m.set_shader_parameter("energia", energia); m.set_shader_parameter("copre", copre); m.set_shader_parameter("vicino", vicino); m.set_shader_parameter("tex", load(T + "fire.webp")); _c[k] = m
+	return _c[k]
+
 static func mat_acqua(energia: float, tinta: Color, taglio: float) -> ShaderMaterial:
 	## aloni a pelo d'acqua: taglio > 0 svaniscono prima di toccarla, taglio 0 ci si posano sopra come un riflesso
 	var k := "a%.2f_%.2f_%s" % [energia, taglio, tinta.to_html()]
@@ -62,7 +68,8 @@ static func emetti(padre: Node, d: Dictionary) -> GPUParticles3D:
 
 static func fuoco(padre: Node3D, pos: Vector3, s := 1.0, luce := true, col := Color(1.0, 0.55, 0.2)) -> Node3D:
 	var n := Node3D.new(); n.position = pos; padre.add_child(n)
-	emetti(n, {"n": 14, "vita": 0.9, "m": mat(4, 3.2, "fire.webp"), "dim": 1.15 * s, "vel": 0.35 * s, "spread": 12, "grav": Vector3(0, 0.6 * s, 0), "col": [Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 0.9), Color(col.r, col.g * 0.5, col.b * 0.3, 0.0)], "scala": [0.6, 1.0, 0.7], "forma": 0.10 * s, "anim": true, "ruota": false, "loc": true, "prima": 1.0, "vis": 130, "pos": Vector3(0, 0.35 * s, 0)})
+	var w := clampf(col.r - col.b, 0.0, 1.0); var cf := Color(col.r, col.g * lerpf(1.0, 0.62, w), col.b * lerpf(1.0, 0.25, w))      # la fiamma e' piu' carica della luce che fa
+	emetti(n, {"n": 18, "vita": 0.9, "m": mat_fiamma(1.2, 0.66), "dim": 1.32 * s, "vel": 0.35 * s, "spread": 12, "grav": Vector3(0, 0.6 * s, 0), "col": [Color(cf, 0.0), Color(cf, 0.95), Color(cf.r * 0.7, cf.g * 0.4, cf.b * 0.5, 0.0)], "scala": [0.6, 1.0, 0.7], "forma": 0.12 * s, "anim": true, "ruota": false, "loc": true, "prima": 1.0, "vis": 130, "pos": Vector3(0, 0.35 * s, 0)})
 	emetti(n, {"n": 9, "vita": 1.8, "m": mat(3, 4.0), "dim": 0.05, "vel": 0.7 * s, "vel2": 1.6 * s, "spread": 22, "grav": Vector3(0, 0.5, 0), "col": [Color(1, 0.7, 0.3, 1), Color(1, 0.35, 0.1, 0)], "forma": 0.18 * s, "turb": 1.2, "vis": 45, "pos": Vector3(0, 0.3 * s, 0)})
 	if s > 0.75: emetti(n, {"n": 7, "vita": 3.4, "m": mat_fumo(), "dim": 1.5 * s, "vel": 0.7, "spread": 10, "grav": Vector3(0.25, 0.25, 0), "col": [Color(0.16, 0.15, 0.15, 0), Color(0.2, 0.19, 0.19, 0.20), Color(0.3, 0.3, 0.3, 0)], "scala": [0.5, 1.0, 1.7], "anim": true, "prima": 3.0, "vis": 90, "pos": Vector3(0, 1.0 * s, 0)})
 	if luce and G.luoghi: G.luoghi.luce(n, Vector3(0, 0.8 * s, 0), Color(1.0, 0.58, 0.26), 2.6 * s, 9.0 * s, true, true)

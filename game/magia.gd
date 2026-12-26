@@ -153,7 +153,7 @@ func _dardo(tipo: String, v: float, danno: float, da := Vector3.INF, verso := Ve
 	var c: Color = colore(tipo) if mio and INFO.has(tipo) else tinta; var n := Node3D.new(); add_child(n); var o: Vector3 = G.pg.punta() if da == Vector3.INF else da; n.global_position = o
 	var d: Vector3 = (mira(120.0).pos - o).normalized() if verso == Vector3.INF else verso
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(0, 2.3 if tipo != "gelum" else 3.2, "", c if tipo != "ignis" else Color(1.0, 0.36, 0.07)), (1.3 if tipo in ["ignis", "gelum"] else 0.95) * gr); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.add_child(q); var mt: ShaderMaterial = q.mesh.material
-	if tipo == "ignis": Fx.emetti(n, {"n": 22, "vita": 0.42, "m": Fx.mat(4, 1.5, "fire.webp"), "dim": 0.85 * gr, "vel": 0.3, "forma": 0.12 * gr, "col": [Color(1, 0.50, 0.16, 0.75), Color(1, 0.24, 0.05, 0.6), Color(0.5, 0.07, 0.02, 0)], "scala": [0.7, 1.0, 0.4], "anim": true})
+	if tipo == "ignis": Fx.emetti(n, {"n": 22, "vita": 0.42, "m": Fx.mat_fiamma(1.3, 0.6), "dim": 0.85 * gr, "vel": 0.3, "forma": 0.12 * gr, "col": [Color(1, 0.50, 0.16, 0.75), Color(1, 0.24, 0.05, 0.6), Color(0.5, 0.07, 0.02, 0)], "scala": [0.7, 1.0, 0.4], "anim": true})
 	Fx.emetti(n, {"n": 26, "vita": 0.6, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.4, "vel2": 1.3, "forma": 0.1, "grav": Vector3(0, -1.5, 0), "col": [c.lightened(0.45), c, Color(c, 0)], "scala": [1.0, 0.7, 0.0]})
 	if tipo == "gelum": var k := Mats.scena("oggetti/cristallo2"); n.add_child(k); k.scale = Vector3(0.35, 0.45, 0.35); k.rotation_degrees.x = 90
 	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.2; l.omni_range = 7.0; n.add_child(l); if absf(d.y) < 0.99: n.look_at(o + d)
@@ -233,7 +233,7 @@ func _scintille(p: Vector3, tranne) -> void:
 func brace(p: Vector3, r: float, t: float) -> void:
 	## terreno in fiamme
 	if braci.size() > 7: var v: Dictionary = braci.pop_front(); v.nodo.queue_free()
-	var n := Node3D.new(); add_child(n); n.global_position = p; var pa := Fx.emetti(n, {"n": 26, "vita": 0.8, "m": Fx.mat(4, 2.2, "fire.webp"), "dim": 1.15, "vel": 0.5, "vel2": 1.2, "dir": Vector3.UP, "spread": 12, "box": Vector3(r * 0.62, 0.05, r * 0.62), "grav": Vector3(0, 0.8, 0), "col": [Color(1, 0.55, 0.2, 0), Color(1, 0.45, 0.14, 0.85), Color(0.7, 0.12, 0.03, 0)], "scala": [0.5, 1.0, 0.5], "anim": true, "ruota": false, "vis": 110}); G.luoghi.luce(n, Vector3(0, 0.9, 0), Color(1.0, 0.5, 0.2), 2.6, 8.0, true, true); G.suono.qui("s_soffio", p, -6, 1.4)
+	var n := Node3D.new(); add_child(n); n.global_position = p; var pa := Fx.emetti(n, {"n": 26, "vita": 0.8, "m": Fx.mat_fiamma(1.25, 0.68), "dim": 1.15, "vel": 0.5, "vel2": 1.2, "dir": Vector3.UP, "spread": 12, "box": Vector3(r * 0.62, 0.05, r * 0.62), "grav": Vector3(0, 0.8, 0), "col": [Color(1, 0.40, 0.08, 0), Color(1, 0.30, 0.05, 0.9), Color(0.6, 0.08, 0.02, 0)], "scala": [0.5, 1.0, 0.5], "anim": true, "ruota": false, "vis": 110}); G.luoghi.luce(n, Vector3(0, 0.9, 0), Color(1.0, 0.5, 0.2), 2.6, 8.0, true, true); G.suono.qui("s_soffio", p, -6, 1.4)
 	braci.append({"nodo": n, "p": p, "r": r, "t": t, "s": 0.0, "pa": pa})
 
 func turbine(p: Vector3, v: Vector3, t: float, r: float, c: Color) -> void:
