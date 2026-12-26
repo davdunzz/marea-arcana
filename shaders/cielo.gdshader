@@ -16,7 +16,7 @@ vec3 gradiente(vec3 d,float s){
 	float vs=dot(normalize(vec3(d.x,0.,d.z)+1e-4),normalize(vec3(dir_sole.x,0.,dir_sole.z)+1e-4))*.5+.5;
 	ori=mix(ori,mix(vec3(.62,.30,.36),vec3(1.25,.52,.16),pow(vs,2.)),tr*.85);zen=mix(zen,vec3(.17,.17,.38),tr*.55);
 	vec3 c=mix(ori,zen,1.-exp(-y*mix(3.6,2.6,tr)));
-	vec3 st=mix(vec3(.006,.009,.014),vec3(.20,.235,.27),gi);return mix(c,mix(st*1.25,st*.7,y),tempesta*.92);
+	vec3 st=mix(vec3(.006,.009,.014),vec3(.20,.235,.27),gi)*mix(vec3(1.),vec3(.62,.92,1.42),fosco);return mix(c,mix(st*1.25,st*.7,y),tempesta*.92);
 }
 vec4 nuvole(vec3 d,vec3 cielo,float s,int passi){
 	if(d.y<.015)return vec4(0.);

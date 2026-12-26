@@ -208,7 +208,7 @@ func _a_piedi(dt: float) -> void:
 	var li := _acqua(); var prof := li - global_position.y; var nuota := prof > 1.15
 	if nuota:
 		if sella: smonta()
-		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.emetti(get_parent(), {"pos": Vector3(global_position.x, li, global_position.z), "una": true, "n": 40, "vita": 0.9, "m": Fx.mat(0, 1.0), "dim": 0.16, "vel": 2.0, "vel2": 5.0, "dir": Vector3.UP, "spread": 50, "grav": Vector3(0, -11, 0), "col": [Color(0.8, 0.95, 1, 0.8), Color(0.8, 0.95, 1, 0)]})
+		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.spruzzo(get_parent(), Vector3(global_position.x, li, global_position.z), 0.6, Vector3.UP, 90.0)
 		if (immerso or ((Input.is_action_pressed("scendi") or auto_scendi) and not fermo and li - G.alt(global_position.x, global_position.z) > 2.6)) and prof > 1.0: _sotto(dt, i, li, correre); return
 		var v := d * (4.6 if correre else 3.2); velocity.x = G.segui(velocity.x, v.x, 4, dt); velocity.z = G.segui(velocity.z, v.z, 4, dt); var su := (prof - 1.32) * 4.0
 		if (Input.is_action_pressed("salta") or auto_salta) and not fermo: su = maxf(su, 1.6); if d.length() > 0.2 and _sporgenza(d.normalized()): velocity = Vector3(d.x * 3.0, 7.6, d.z * 3.0); global_position.y += 0.12; modo = "piedi"; G.suono.fai("s_tuffo", -12, 1.4); move_and_slide(); return

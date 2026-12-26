@@ -89,7 +89,7 @@ func _process(dt: float) -> void:
 	_muovi_onde(); _succhia(dt, ba); _amici(dt)
 
 func _spruzzo() -> void:
-	for i in 12: var a := i * TAU / 12; Fx.emetti(G.magia, {"pos": centro + Vector3(cos(a), 0, sin(a)) * 15.0, "una": true, "n": 30, "vita": 2.4, "m": Fx.mat(0, 0.9), "dim": 3.0, "vel": 9.0, "vel2": 22.0, "dir": Vector3(cos(a) * 0.3, 1, sin(a) * 0.3), "spread": 22, "grav": Vector3(0, -13, 0), "forma": 3.0, "aabb": 60.0, "col": [Color(0.85, 0.96, 1, 0.7), Color(0.85, 0.96, 1, 0)], "scala": [0.5, 1.0, 1.8]})
+	for i in 12: var a := i * TAU / 12; Fx.spruzzo(G.magia, centro + Vector3(cos(a), 0, sin(a)) * 15.0, 2.3 + (i % 3) * 0.3, Vector3(cos(a) * 0.3, 1, sin(a) * 0.3).normalized(), 700.0)
 
 func _attacca(dt: float, b: Vector3) -> void:
 	_att -= dt

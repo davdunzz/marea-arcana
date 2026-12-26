@@ -62,7 +62,7 @@ func gira(piani: Array, opz := {}) -> void:
 		scena = null; return
 	if not filtro.is_empty():
 		var l := []
-		for k in filtro: var p: Dictionary = piani[k]; p.erase("detti"); p.erase("chiude"); l.append(p); if float(filtro[k]) > 0.0: p.t = filtro[k]
+		for k in filtro: var p: Dictionary = piani[k]; p.erase("detti"); p.erase("chiude"); p.apre = 0.04; l.append(p); if float(filtro[k]) > 0.0: p.t = filtro[k]
 		piani = l
 	attiva = true; _salta = false; _tenuto = 0.0; G.cielo.cielo_scena = float(opz.get("cielo", -1.0)); var g = G.gioco; var era_hud: bool = G.ui.hud.visible; var era_fermo: bool = G.pg.fermo; var era_sotto: bool = G.cielo.sotto; G.pg.fermo = true; G.ui.hud.visible = false; G.pg.braccia.visible = false; G.pg.set_process(false); G.pg.intoccabile = 99.0; _crea_ui(); _bande(1.0 if opz.get("nero", false) else 0.0)
 	cam = Camera3D.new(); add_child(cam); cam.cull_mask = 0x7FFFF; cam.far = 9000; cam.near = 0.08; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.global_transform = G.pg.cam.global_transform; cam.fov = G.pg.cam.fov; var ult: Vector3 = G.pg.cam.global_position; var primo := true; var era_mus: String = G.suono.forzato; if opz.has("musica"): G.suono.forzato = opz.musica

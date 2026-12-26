@@ -138,7 +138,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"brace": return piatto(Color(1.0, 0.30, 0.06), "", 0.9, 0.0, 2.6)
 		"lampadaV": return piatto(Color(0.40, 1.0, 0.52), "", 0.5, 0.0, 2.4)
 		"lumeV": return piatto(Color(0.10, 0.62, 0.30), "", 0.15, 0.0, 0.9)
-		"mappamondo": return piatto(Color(0.14, 0.34, 0.40), "stoffa", 0.4)
+		"mappamondo": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("mappamondo"); m.uv1_scale = Vector3(1.0 / 3.0, 1.0 / 1.445, 1.0); m.roughness = 0.45; m.metallic_specular = 0.45; return m
 		"velluto": return piatto(col, "stoffa", 0.95)
 		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"sabbia": return piatto(col, "", 0.6, 0.0, 0.5)

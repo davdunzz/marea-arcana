@@ -25,7 +25,7 @@ static func rotta_sud() -> void:
 static func tartaruga() -> void:
 	if not G.regia.si_puo(): return
 	G.cielo.nebbia_extra = 0.0; G.cielo.nebbia_mira = 0.0; var t: Node3D = G.isole.tart; var c: Vector3 = G.luoghi.P.tartaruga; var a: Vector3 = t.ASSE; var la := a.cross(Vector3.UP); var riva := c + a * 120.0; riva.y = 0.0; t.fisso = c + a * 100.0 + Vector3(0, 12, 0); t.metti(0.0)
-	var spr := func(): for k in 9: Fx.emetti(G.magia, {"pos": riva + a * randf_range(24, 52) + la * randf_range(-16, 16), "una": true, "n": 34, "vita": 2.6, "m": Fx.mat(0, 0.9), "dim": 3.4, "vel": 6.0, "vel2": 17.0, "dir": Vector3.UP, "spread": 30, "grav": Vector3(0, -11, 0), "forma": 3.0, "aabb": 60.0, "col": [Color(0.9, 0.97, 1, 0.7), Color(0.9, 0.97, 1, 0)], "scala": [0.5, 1.0, 1.7]})
+	var spr := func(): for k in 9: Fx.spruzzo(G.magia, riva + a * randf_range(24, 52) + la * randf_range(-16, 16), randf_range(1.8, 2.6), Vector3.UP, 700.0)
 	await G.regia.gira([
 		{"t": 3.6, "da": c + Vector3(14, 9, 16), "a": c + Vector3(10, 6, 12), "guarda": c + Vector3(-8, 2, 8), "fov": [58, 52], "mano": 0.10, "ev": [[0.0, func(): G.pg.scossa = 0.9; G.suono.fai("s_golem", 4, 0.4)], [1.8, func(): G.pg.scossa = 0.9; t.svegliati(8.5)]], "detti": [[0.6, "Diario", "Perché si muove il pavimento?", 2.4]]},
 		{"t": 6.4, "da": riva + a * 78 + la * 62 + Vector3(0, 9, 0), "a": riva + a * 70 + la * 50 + Vector3(0, 6, 0), "guarda": riva + a * 34 + Vector3(0, 2, 0), "guarda_a": riva + a * 40 + Vector3(0, 9, 0), "fov": [60, 52], "ev": [[0.8, func(): G.suono.fai("s_tuffo", 4, 0.35); G.pg.scossa = 0.8; spr.call()], [2.4, func(): spr.call(); G.suono.fai("s_tuffo", 2, 0.45)], [4.2, func(): spr.call()]]},

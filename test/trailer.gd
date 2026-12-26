@@ -17,9 +17,11 @@ func _ready() -> void:
 	var tp: String = opz.tappa if opz.tappa != "" else {"isola": "tobia", "brumaria": "eudora", "arcipelago": "tre_isole"}[opz.mappa]
 	G.dati = {"tappa": tp, "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "bacchetta": 0 if opz.mappa == "isola" else 1, "nome": "Davide", "ora": float(opz.ora), "sigilli": ["a", "b", "c"], "casa": 1, "cavallo": true, "mana_max": 400.0, "vita_max": 400.0, "maestria": {"ignis": 260, "gelum": 200, "fulgur": 260, "vis": 200, "ventus": 200, "scutum": 260}, "mago": {"veste": 0, "legno": 0, "pelle": 1}}
 	if opz.mappa == "arcipelago": G.dati.merge({"libro": 3, "polena": 1, "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"], "nome_isola": "Casa Storta", "barca": [-440.0, -1060.0, 0.0], "sveglio2": true, "sveglio3": true}, true)
-	await g._carica_mappa(opz.mappa); var p: Vector3 = G.luoghi.P[{"brumaria": "portolume", "arcipelago": "molo"}.get(opz.mappa, "inizio")]; G.dati.pos = [p.x, G.alt(p.x, p.z), p.z]; await g._entra(); g.applica_opzioni("qualita"); G.nemici.liberi = false; G.regia.forza = true; await fr(20); G.ui.visible = false; vp.disable_3d = false; await fr(6)
+	await g._carica_mappa(opz.mappa); var p: Vector3 = G.luoghi.P[{"brumaria": "portolume", "arcipelago": "molo"}.get(opz.mappa, "inizio")]; G.dati.pos = [p.x, G.alt(p.x, p.z), p.z]; await g._entra(); g.applica_opzioni("qualita"); if opz.has("leggero"): G.cielo.qualita(2); vp.msaa_3d = Viewport.MSAA_2X; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; vp.scaling_3d_scale = 0.75; G.flora.visible = false; G.mondo.visible = false; G.mare.visible = false      # negli interni il mondo fuori non serve, e pesa
+	G.nemici.liberi = false; G.regia.forza = true; await fr(20); G.ui.visible = false; vp.disable_3d = false; await fr(6)
 	for x in String(opz.piani).split(",", false):
-		var n := x.get_slice(":", 0); G.regia.filtro = {}; if x.contains(":"): for q in x.get_slice(":", 1).split(";"): G.regia.filtro[int(q.get_slice("=", 0))] = float(q.get_slice("=", 1)) if q.contains("=") else 0.0
+		var n := x.get_slice(":", 0); G.regia.filtro = {}; if n.contains("@"): G.cielo.ora = float(n.get_slice("@", 1)); G.cielo.scorre = false; G.cielo._agg = 0.0; n = n.get_slice("@", 0)      # muta_arriva@18.1: a che ora si gira
+		if x.contains(":"): for q in x.get_slice(":", 1).split(";"): G.regia.filtro[int(q.get_slice("=", 0))] = float(q.get_slice("=", 1)) if q.contains("=") else 0.0
 		print("SCENA ", n); if has_method("p_" + n): await call("p_" + n)
 		else: await scena(n)
 		await fr(4)
@@ -28,7 +30,7 @@ func _ready() -> void:
 func scena(n: String) -> void:
 	match n:
 		"drago": var c: Vector3 = G.luoghi.P.drago; G.pg.teletrasporta(c + Vector3(12, 1, 20)); var dr = G.nemici.crea("drago", c + Vector3(0, 0, -8), "tappa"); dr.fase = "attesa"; await Scene.drago(dr); dr.queue_free()
-		"mattina": G.scuola.metti_dentro("comune", Vector3(0, 7, 18), 0.0); await Scene.mattina()
+		"mattina": G.scuola.metti_dentro("comune" if not opz.has("leggero") else {0: "scale", 1: "biblioteca", 2: "pozioni", 3: "duelli"}[G.regia.filtro.keys()[0]], {0: Vector3(0, 0, 9), 1: Vector3(-20, 7, 0.6), 2: Vector3(-19, -4, 0), 3: Vector3(14, 0, 0)}[G.regia.filtro.keys()[0]] if opz.has("leggero") else Vector3(0, 7, 18), 0.0); await Scene.mattina()
 		"prologo", "arrivo", "castello", "finale_primo", "finale_secondo", "visione": await Callable(Scene, n).call()
 		_: await Callable(Scene3, n).call()
 

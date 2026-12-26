@@ -92,6 +92,13 @@ static func vortice(padre: Node3D, c: Color, r := 6.0) -> MeshInstance3D:
 	var q := QuadMesh.new(); q.size = Vector2(r * 2, r * 2); var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("colore", c); t.set_shader_parameter("rumore", load(T + "rumore.png")); t.set_shader_parameter("tipo", 3); t.set_shader_parameter("forza", 1.5); q.material = t
 	var i := MeshInstance3D.new(); i.mesh = q; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; padre.add_child(i); return i
 
+static func spruzzo(padre: Node, p: Vector3, s := 1.0, dir := Vector3.UP, vis := 260.0) -> void:
+	## acqua sollevata: sbuffi che si aprono e ricadono, gocce, e la schiuma che corre via alla base
+	var c := Color(0.86, 0.94, 1.0); var g := Vector3(0, -4.4 * s, 0)
+	emetti(padre, {"pos": p, "una": true, "espl": 0.8, "n": 16, "vita": 1.15 + 0.32 * s, "m": mat_fumo(0.10), "dim": 1.55 * s, "vel": 2.8 * s, "vel2": 7.2 * s, "dir": dir, "spread": 19, "grav": g, "forma": 0.9 * s, "aabb": 14.0 * s, "vis": vis, "col": [Color(c, 0.0), Color(c, 0.85), Color(c, 0.0)], "scala": [0.35, 1.0, 1.9], "anim": true})
+	emetti(padre, {"pos": p, "una": true, "espl": 0.9, "n": 44, "vita": 1.05 + 0.30 * s, "m": mat(0, 1.0), "dim": 0.13 + 0.07 * s, "vel": 3.6 * s, "vel2": 9.0 * s, "dir": dir, "spread": 32, "grav": g * 1.35, "forma": 0.7 * s, "aabb": 16.0 * s, "vis": vis * 0.5, "col": [Color(c, 0.9), Color(c, 0.55), Color(c, 0)]})
+	emetti(padre, {"pos": p + Vector3(0, 0.15 * s, 0), "una": true, "espl": 0.9, "n": 12, "vita": 1.3 + 0.25 * s, "m": mat_fumo(0.08), "dim": 1.25 * s, "vel": 1.6 * s, "vel2": 3.2 * s, "dir": Vector3(0, 0.12, 0), "spread": 180, "damp": 1.4 * s, "grav": Vector3(0, -0.5 * s, 0), "forma": 0.8 * s, "aabb": 12.0 * s, "vis": vis, "col": [Color(c, 0.0), Color(c, 0.55), Color(c, 0.0)], "scala": [0.5, 1.0, 1.6], "anim": true})
+
 static func scoppio(padre: Node, pos: Vector3, c: Color, s := 1.0) -> void:
 	emetti(padre, {"pos": pos, "una": true, "n": 40, "vita": 0.8, "m": mat(3, 2.6), "dim": 0.14 * s, "vel": 2.5 * s, "vel2": 6.5 * s, "damp": 5.0, "col": [c.lightened(0.5), c, Color(c.r, c.g, c.b, 0)], "scala": [1.0, 0.7, 0.0]})
 	emetti(padre, {"pos": pos, "una": true, "n": 1, "vita": 0.45, "m": mat(1, 1.5), "dim": 3.4 * s, "vel": 0.0, "vel2": 0.01, "col": [c, Color(c.r, c.g, c.b, 0)], "scala": [0.1, 0.9, 1.3], "smin": 1.0, "smax": 1.0})

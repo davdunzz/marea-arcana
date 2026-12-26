@@ -402,7 +402,7 @@ def biblioteca():
     # banco del bibliotecario, mappamondo, scalette
     cassa(s,'legnoS',-19.6,-17.4,Y,Y+1.02,-5.2,-4.6,uv=.6,col=True);barra(s,'legnoC',[-19.75,Y+1.02,-4.88],[-17.25,Y+1.02,-4.88],.86,.07);cassa(s,'legnoS',-19.6,-19.1,Y,Y+1.02,-6.3,-5.2,uv=.6,col=True);barra(s,'legnoC',[-19.35,Y+1.02,-6.4],[-19.35,Y+1.02,-5.25],.64,.07);pila(s,-18.9,Y+1.09,-4.95,6);libroap(s,-18.2,Y+1.10,-4.9,180,1.2);lume(s,-17.6,Y+1.09,-4.9,e=1.6,rt=.8);s.posto('bibliotecario',-18.4,Y,-5.9,0)
     for x,z,ry in((-30.4,-8.0,0),(-43.0,-8.0,0),(-36.5,8.0,180)):scaletta(s,x,Y,z-.45*(1 if ry==0 else -1),ry,4.2)
-    s.m.lathe('legnoS',[(.34,0),(.30,.06),(.06,.14),(.05,.5),(.20,.62)],12,T(-24.6,Y,4.3));s.m.lathe('mappamondo',[(.46*math.cos(a),.46*math.sin(a)) for a in np.linspace(-math.pi/2,math.pi/2,13)],24,T(-24.6,Y+1.12,4.3,rz=18));s.m.colors['mappamondo']=[.12,.30,.36,1];s.m.tube('oroP',[[-24.6+.54*math.cos(a),Y+1.12+.54*math.sin(a),4.3] for a in np.linspace(0,2*math.pi,25)],.02,5);s.m.colcyl(.5,1.6,T(-24.6,Y,4.3),8)
+    s.m.lathe('legnoS',[(.34,0),(.30,.06),(.06,.14),(.05,.5),(.20,.62)],12,T(-18.7,Y,4.7));s.m.lathe('mappamondo',[(.46*math.cos(a),.46*math.sin(a)) for a in np.linspace(-math.pi/2,math.pi/2,13)],24,T(-18.7,Y+1.12,4.7,rz=18));s.m.colors['mappamondo']=[.12,.30,.36,1];s.m.tube('oroP',[[-18.7+.54*math.cos(a),Y+1.12+.54*math.sin(a),4.7] for a in np.linspace(0,2*math.pi,25)],.02,5);s.m.colcyl(.5,1.6,T(-18.7,Y,4.7),8)
     # la Sezione Muta: cancellata in fondo
     xg=X0+L-.1
     for z0,z1 in((-Z,-1.3),(1.3,Z)):

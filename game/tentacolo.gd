@@ -87,7 +87,7 @@ func _process(dt: float) -> void:
 
 func _botta() -> void:
 	_togli_linea(); G.suono.qui("s_tuffo", punto(0.5), 8, 0.5, 40); G.suono.qui("s_pietra", punto(0.5), 4, 0.6, 30); var f := global_basis.z; var b: Vector3 = G.barca.global_position - global_position; var lu := clampf(b.dot(f), 0.0, LU * sc); var lat := (Vector3(b.x, 0, b.z) - f * lu).length()
-	for i in 6: Fx.emetti(G.magia, {"pos": global_position + f * (4.0 + i * 4.4), "una": true, "n": 26, "vita": 1.5, "m": Fx.mat(0, 0.9), "dim": 1.3, "vel": 5.0, "vel2": 13.0, "dir": Vector3.UP, "spread": 38, "grav": Vector3(0, -14, 0), "forma": 1.2, "col": [Color(0.85, 0.96, 1, 0.75), Color(0.85, 0.96, 1, 0)], "scala": [0.5, 1.0, 1.6]})
+	for i in 6: Fx.spruzzo(G.magia, global_position + f * (4.0 + i * 4.4), 1.25 + (i % 2) * 0.25)
 	if G.pg.modo == "barca" and lat < 3.7: G.barca.colpisci(forza, global_position + f * lu - global_basis.x * signf(global_basis.x.dot(b)) * 3.0)
 	elif lat < 12.0: G.pg.scossa = maxf(G.pg.scossa, 0.35)
 
