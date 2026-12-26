@@ -4,7 +4,7 @@ render_mode cull_disabled,diffuse_lambert,specular_schlick_ggx,depth_draw_always
 #include "mare.gdshaderinc"
 uniform sampler2D altezze : filter_linear, repeat_disable;
 uniform sampler2D campi : filter_linear, repeat_disable;
-uniform sampler2D increspa : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler3D moto : filter_linear_mipmap_anisotropic, repeat_enable;     // onde piccole vere, da uno spettro: pendenza, altezza, cresta che si ripiega
 uniform sampler2D schermo : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D profondita : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float meta=1024.;
@@ -46,13 +46,16 @@ void fragment(){
 	vec2 g;float h=onda(p,6,g);g*=amp;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
 	float fd=1.-smoothstep(60.,700.,dist);
 	vec2 q=p+vec2(orologio*.35,orologio*.22);
-	vec3 n1=texture(increspa,p*.085+vec2(orologio*.021,orologio*.013)).xyz*2.-1.,n2=texture(increspa,p*.031-vec2(orologio*.012,-orologio*.009)).xyz*2.-1.,n3=texture(increspa,p*.27+vec2(-orologio*.05,orologio*.04)).xyz*2.-1.;
-	vec2 dn=(n1.xy*.42+n2.xy*.5+n3.xy*.25*fd)*mix(.35,1.,amp)*(.35+.65*fd)/(1.+dist*.010);
+	// tre misure della stessa superficie, girate e col loro tempo: non si vede mai la ripetizione
+	float tz=orologio/6.;vec2 q2=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829),q3=vec2(p.x*.342+p.y*.940,-p.x*.940+p.y*.342);
+	vec4 m1=texture(moto,vec3(p/24.,tz)),m2=texture(moto,vec3(q2/6.9,tz*1.86+.31)),m3=texture(moto,vec3(q3/97.,tz*.50+.62));
+	vec2 s1=(m1.rg*2.-1.)*.7,s2=(m2.rg*2.-1.)*.7,s3=(m3.rg*2.-1.)*.7;s2=vec2(s2.x*.829+s2.y*.559,-s2.x*.559+s2.y*.829);s3=vec2(s3.x*.342-s3.y*.940,s3.x*.940+s3.y*.342);
+	float calmo=mix(.30,1.,amp)*mix(.45,1.,smoothstep(0.,1.6,prof));vec2 dn=(s1*.95+s2*.62*fd+s3*.70)*calmo;
 	// scia della barca
 	float sc=0.;for(int i=0;i<16;i++){if(scia[i].w>0.){float dd=length(p-scia[i].xy);sc=max(sc,scia[i].w*(1.-smoothstep(scia[i].z*.35,scia[i].z,dd))*(.55+.45*sin(dd*3.-orologio*4.)));}}
-	vec3 wn=normalize(vec3(-g.x-dn.x*.32,1.,-g.y-dn.y*.32));if(!FRONT_FACING)wn=-wn;
+	vec3 wn=normalize(vec3(-g.x-dn.x,1.,-g.y-dn.y));if(!FRONT_FACING)wn=-wn;
 	NORMAL=normalize((VIEW_MATRIX*vec4(wn,0.)).xyz);
-	vec3 vd=normalize(occhio-wp);float fre=pow(1.-clamp(dot(wn,vd),0.,1.),5.);fre=mix(.02,1.,fre);
+	vec3 vd=normalize(occhio-wp);float fre=pow(1.-clamp(dot(wn,vd),0.,1.),5.);fre=mix(.02,1.,fre)*mix(1.,.62,smoothstep(40.,900.,dist));
 	// rifrazione
 	vec2 off=wn.xz*.055*clamp(prof*.6,0.,1.)/(1.+dist*.035);vec2 su=SCREEN_UV+off;
 	float zd=textureLod(profondita,su,0.).r;vec4 ups=INV_PROJECTION_MATRIX*vec4(su*2.-1.,zd,1.);float lz=-ups.z/ups.w;float qui=-VERTEX.z;
@@ -67,11 +70,11 @@ void fragment(){
 	// schiuma: riva, creste, scia
 	float nf=vn(p*1.5+orologio*.12)*.6+vn(p*4.3-orologio*.2)*.4;
 	// il merletto: due rumori che scorrono uno contro l'altro lasciano una rete di fili
-	vec2 pm=p+dn*1.2;float re1=pow(1.-abs(vn(pm*1.15+vec2(orologio*.11,-orologio*.07))-vn(pm*1.15-vec2(orologio*.09,orologio*.06)+9.)),6.),re2=pow(1.-abs(vn(pm*3.4+vec2(-orologio*.16,orologio*.12))-vn(pm*3.4+vec2(orologio*.13,orologio*.09)+4.)),5.);
+	vec2 pm=p+dn*.5;float re1=pow(1.-abs(vn(pm*1.15+vec2(orologio*.11,-orologio*.07))-vn(pm*1.15-vec2(orologio*.09,orologio*.06)+9.)),6.),re2=pow(1.-abs(vn(pm*3.4+vec2(-orologio*.16,orologio*.12))-vn(pm*3.4+vec2(orologio*.13,orologio*.09)+4.)),5.);
 	float rete=mix(re1*.68+re2*.42,nf,smoothstep(25.,120.,dist)*.6);
 	float lin=sin(prof*3.1-orologio*1.05+vn(p*.2)*5.)*.5+.5;
 	float riva=(1.-smoothstep(0.,.26,prof))*.8+smoothstep(.72,1.,lin)*(1.-smoothstep(.2,2.1,prof))*.85;
-	float cre=smoothstep(.64,1.25,h*amp);float cr=cre*smoothstep(.80-cre*.34,1.02,rete+nf*.16)*.82;
+	float cre=clamp(smoothstep(.64,1.25,h*amp)+smoothstep(.30,.75,m1.a*.7+m3.a*.6)*amp*smoothstep(.25,.9,h*amp+.25)*.7,0.,1.);float cr=cre*smoothstep(.80-cre*.34,1.02,rete+nf*.16)*.82;
 	float sch=clamp(riva*smoothstep(.34,.86,rete*.72+nf*.30+riva*.22)+cr+sc*smoothstep(.40,.95,rete+sc*.22),0.,1.)*fd;
 	// il vortice: braccia di schiuma che girano e un buco nero in mezzo
 	vec3 luci=vec3(0.);
@@ -84,7 +87,7 @@ void fragment(){
 		float b=(1.-smoothstep(la*.72,la,w))*smoothstep(-1.,1.,u)*(1.-smoothstep(lg-3.,lg,u)),s=.5+.5*sin(u*1.9-orologio*9.+sin(w*2.3+orologio*4.)*1.2),bo=smoothstep(la*.42,la*.80,w);luci+=vec3(.22,.80,1.)*b*(.08+.34*s+.60*bo)*linee_d[i].z;}
 	if(FRONT_FACING){
 		EMISSION=(bg*tr+dif*(1.-tr))*(1.-fre)*(1.-sch)+luci;
-		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.11,.34,smoothstep(25.,500.,dist)),.75,sch);SPECULAR=.55;METALLIC=0.;
+		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.055,.40,smoothstep(0.,1.,pow(clamp(dist/900.,0.,1.),.55)))*mix(.7,1.1,calmo),.8,sch);SPECULAR=mix(.36,.5,sch);METALLIC=0.;
 		ALPHA=clamp(smoothstep(0.,.07,spes)+sch*.0,0.,1.);
 	}else{EMISSION=mix(bg,dif*1.6,.45);ALBEDO=vec3(0.);ROUGHNESS=.2;ALPHA=1.;}
 }

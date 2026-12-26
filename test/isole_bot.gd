@@ -127,7 +127,7 @@ func tappa(t: String) -> bool:
 			if G.in_scuola():      # si esce dal cortile e dal portone, a piedi
 				if not await b.b2.fuori("cortile"): return false
 				b.log_("  in cortile a %s" % b.b2.CL())
-				for z in [-6, 4, 24, 48, 80, 120, 160, 200, 262]: if not await b.b2.passo(b.b2.C(Vector3(0, 0, z)), 1.8, 40.0): return false
+				for z in [-6, 4, 24, 34, 48, 80, 120, 160, 200, 262]: if not await b.b2.passo(b.b2.C(Vector3(6.4 if z == 34 else 0.0, 0, z)), 1.8, 40.0): return false      # a 34 c'e' la fontana del cortile: ci si gira attorno
 				b.log_("  fuori dal castello a %s" % b.b2.CL())
 			return await b.parla("brezza")
 		"scafo3": return await b.parla("olmo")

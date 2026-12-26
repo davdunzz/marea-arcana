@@ -3,6 +3,24 @@ extends Node3D
 const Saetta = preload("res://game/saetta.gd")
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
+const POTENZA := 2.5               # il sole prima di entrare nell'aria: la stessa cifra dello shader del cielo
+# la stessa aria dello shader, per la luce del sole e il colore della foschia
+const BR := Vector3(5.802e-6, 13.558e-6, 33.1e-6); const BO := Vector3(0.650e-6, 1.881e-6, 0.085e-6); const RT := 6371e3
+static func _chap(x: float, c: float) -> float:
+	var k := sqrt(1.5707963 * x); if c >= 0.0: return k / ((k - 1.0) * c + 1.0)
+	var x0 := sqrt(maxf(1.0 - c * c, 0.0)) * x; return 2.0 * sqrt(1.5707963 * x0) * exp(minf(x - x0, 60.0)) - k / ((k - 1.0) * -c + 1.0)
+static func _passa(h: float, c: float, q := 1.0) -> Vector3:
+	var r := exp(-h / 8000.0) * 8000.0 * _chap((RT + h) / 8000.0, c); var m := exp(-h / 1200.0) * 1200.0 * _chap((RT + h) / 1200.0, c); var o := 15000.0 * minf(1.0 / maxf(c + 0.06, 0.05), 12.0)
+	var v := (BR * r + Vector3.ONE * 8.25e-6 * m + BO * o) * q; return Vector3(exp(-v.x), exp(-v.y), exp(-v.z))
+static func aria(d: Vector3, s: Vector3) -> Vector3:
+	var b := RT * d.y; var tm := -b + sqrt(b * b + 2.0 * RT * 1e5 + 1e10); var mu := d.dot(s); var pr := 0.0596831 * (1.0 + mu * mu); var pm := 0.1193662 * (0.3916 * (1.0 + mu * mu)) / (2.6084 * pow(maxf(1.6084 - 1.56 * mu, 1e-4), 1.5))
+	var l := Vector3.ZERO; var od := Vector3.ZERO; var t0 := 0.0
+	for i in 8:
+		var f := (i + 1) / 8.0; var t1 := tm * f * f * f; var dt := t1 - t0; var tt := (t0 + t1) * 0.5; t0 = t1; var h := maxf(sqrt(RT * RT + tt * tt + 2.0 * RT * tt * d.y) - RT, 0.0)
+		var r := exp(-h / 8000.0) * dt; var m := exp(-h / 1200.0) * dt; var e := BR * r + Vector3.ONE * 8.25e-6 * m + BO * maxf(0.0, 1.0 - absf(h - 25000.0) / 15000.0) * dt; od += e * 0.5
+		var cs := (RT * s.y + tt * mu) / (RT + h); var tv := Vector3(exp(-od.x), exp(-od.y), exp(-od.z)); var a := _passa(h, cs) * (BR * r * pr + Vector3.ONE * 7.5e-6 * m * pm) + _passa(h, maxf(cs, 0.02), 0.32) * smoothstep(-0.20, 0.10, cs) * (BR * r + Vector3.ONE * 7.5e-6 * m) * 0.0302
+		l += tv * a; od += e * 0.5
+	return l * POTENZA * PI
 var ora := 7.0
 var scorre := true
 const MIN_GIORNO := 26.0           # minuti reali per un giorno
@@ -43,16 +61,24 @@ func _ready() -> void:
 	luce.directional_shadow_blend_splits = true; luce.directional_shadow_fade_start = 0.8; luce.shadow_normal_bias = 1.4; luce.shadow_bias = 0.05; luce.light_angular_distance = 0.6; luce.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(luce)
 	env = Environment.new(); amb = WorldEnvironment.new(); amb.environment = env; add_child(amb)
 	if RenderingServer.get_rendering_device(): var co := Compositor.new(); co.compositor_effects = [load("res://game/igiene.gd").new()]; amb.compositor = co
-	sky_m = ShaderMaterial.new(); sky_m.shader = Mats.sh("cielo"); sky_m.set_shader_parameter("rumore", load("res://assets/tex/rumore.png"))
+	sky_m = ShaderMaterial.new(); sky_m.shader = Mats.sh("cielo"); sky_m.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); sky_m.set_shader_parameter("potenza", POTENZA); sky_m.set_shader_parameter("luna", load("res://assets/tex/luna.webp"))
 	var s := Sky.new(); s.sky_material = sky_m; s.radiance_size = Sky.RADIANCE_SIZE_128; s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = s; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = 1.0; env.tonemap_white = 6.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.16; env.tonemap_agx_white = 12.0; env.tonemap_agx_contrast = 1.34
 	env.glow_enabled = true; env.glow_intensity = 0.55; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.05; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 1.8; env.ssao_power = 1.6; env.ssao_light_affect = 0.12
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = 0.55; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.18
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.10; env.adjustment_contrast = 1.03; env.ambient_light_color = Color(0.62, 0.60, 0.55); env.ambient_light_sky_contribution = 0.72
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.14; env.adjustment_contrast = 1.02; env.ambient_light_color = Color(0.62, 0.60, 0.55); env.ambient_light_sky_contribution = 0.72
 	pioggia = _gocce(3200, Vector3(22, 1, 22), 1.0, Vector3(0.012, 0.55, 1), Color(0.75, 0.85, 0.95, 0.30), 21.0, 0.0)
 	neve = _gocce(1800, Vector3(20, 1, 20), 6.0, Vector3(0.035, 0.035, 1), Color(1, 1, 1, 0.85), 2.4, 1.2)
+
+var _fo_s := Vector3.ZERO; var _fo := Color.BLACK
+func _foschia(gi: float) -> Color:
+	## la foschia lontana ha il colore dell'orizzonte: si ricalcola solo quando il sole si e' mosso
+	if _fo_s.distance_squared_to(dir) > 1e-6:
+		_fo_s = dir; var v := Vector3.ZERO; for a in 4: v += aria(Vector3(cos(a * PI * 0.5 + 0.7), 0.045, sin(a * PI * 0.5 + 0.7)).normalized(), dir) * 0.25
+		_fo = Color(v.x, v.y, v.z)
+	var n := Color(0.022, 0.034, 0.062); return (_fo * lerpf(0.92, 1.0, gi) + n * (1.0 - gi)).linear_to_srgb()
 
 func _gocce(n: int, ex: Vector3, vita: float, dim: Vector3, c: Color, vel: float, turb: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = vita; p.preprocess = vita; p.local_coords = false; p.emitting = false; p.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
@@ -70,22 +96,23 @@ func _process(dt: float) -> void:
 	notte = 1.0 - smoothstep(-0.12, 0.12, s)
 	var giorno := s > -0.02; var d := dir if giorno else luna
 	d.y = maxf(d.y, 0.09); d = d.normalized(); luce.look_at_from_position(Vector3.ZERO, -d, Vector3.UP if absf(d.y) < 0.98 else Vector3.RIGHT)
-	var tr := exp(-pow(s * 5.2 - 0.12, 2.0)) * (1.0 - fosco); var cs := Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.56, 0.27), tr)
-	var e := smoothstep(-0.02, 0.24, s) * 1.9
-	if not giorno: cs = Color(0.50, 0.63, 0.95); e = smoothstep(0.02, 0.2, -s) * 0.46
-	e *= lerpf(1.0, 0.16, tempesta)
+	var tr := exp(-pow(s * 5.2 - 0.12, 2.0)) * (1.0 - fosco); var fi := _passa(60.0, maxf(s, -0.012)) * POTENZA * smoothstep(-0.035, 0.03, s); fi = fi.lerp(Vector3.ONE * (fi.x + fi.y + fi.z) / 3.0, fosco * 0.7)
+	var e := maxf(fi.x, maxf(fi.y, fi.z)); var cs := Color(fi.x / maxf(e, 1e-4), fi.y / maxf(e, 1e-4), fi.z / maxf(e, 1e-4)).linear_to_srgb()
+	if not giorno: cs = Color(0.50, 0.63, 0.95); e = smoothstep(0.02, 0.2, -s) * 0.62
+	e *= lerpf(1.0, 0.16, tempesta) * lerpf(1.0, 0.72, smoothstep(0.55, 0.85, copertura))
 	lampo = maxf(lampo - dt * 5.0, 0.0); if bool(G.opz.get("lampi", false)): lampo = minf(lampo, 0.12)
 	if tempesta > 0.55:
 		_prox -= dt
 		if _prox <= 0.0:
 			_prox = randf_range(5.0, 15.0); fulmine()
 	luce.light_color = cs.lerp(Color(0.8, 0.88, 1.0), clampf(lampo, 0, 1)); luce.light_energy = e + lampo * 2.2
-	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8; env.ambient_light_color = Color.WHITE.lerp(Color(0.17, 0.23, 0.40), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
+	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8; env.ambient_light_color = Color.WHITE.lerp(Color(0.20, 0.27, 0.46), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
 	_agg -= dt
 	if _agg <= 0.0:
 		_agg = 0.12
-		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", _t], ["aurora", aurora], ["fosco", fosco]]: sky_m.set_shader_parameter(q[0], q[1])
-	var gi := smoothstep(-0.12, 0.22, s); var fc := Color(0.022, 0.034, 0.062).lerp(Color(0.56, 0.71, 0.84), gi).lerp(Color(0.88, 0.55, 0.40), tr * 0.6).lerp(Color(0.02, 0.026, 0.034).lerp(Color(0.33, 0.38, 0.42), gi), tempesta * 0.9)
+		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", _t + 900.0], ["aurora", aurora], ["fosco", fosco]]: sky_m.set_shader_parameter(q[0], q[1])
+	_nubi_passo(luna)
+	var gi := smoothstep(-0.12, 0.22, s); var fc := _foschia(gi).lerp(Color(0.02, 0.026, 0.034).lerp(Color(0.33, 0.38, 0.42), gi), tempesta * 0.9)
 	var fd := lerpf(0.00020, 0.0026, tempesta) + nebbia_extra * 0.014
 	if sotto: fc = Color(0.012, 0.15, 0.19).lerp(Color(0.020, 0.25, 0.31), limpido) * lerpf(1.0, 0.12 + limpido * 0.16, notte); fd = lerpf(0.075, 0.018, limpido)
 	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = fd; env.fog_aerial_perspective = 0.0 if sotto else 0.55; env.fog_sun_scatter = 0.0 if sotto else 0.18; _acqua_viva(sotto); env.fog_sky_affect = 1.0 if sotto else clampf(nebbia_extra * 0.6 + tempesta * 0.25, 0.0, 0.8)
@@ -97,6 +124,36 @@ func _process(dt: float) -> void:
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
+
+# --- il pittore di nuvole: tre fasce di panorama (vecchia, nuova, in lavorazione), un riquadro per fotogramma
+const NUBI := [[1024, 256, 44, 3, 32], [1536, 384, 60, 4, 48], [2560, 640, 84, 5, 80], [4096, 1024, 108, 6, 128]]   # larghezza, altezza, passi, passi verso il sole, riquadri
+static var nubi_q := -1            # le prove senza scheda video usano un panorama piccolo
+var _nv: SubViewport; var _nr: ColorRect; var _nm: ShaderMaterial; var _nd: Array = []
+var _nf := [0, 0, 1]; var _nt := [0.0, 0.0, 0.0]; var _nk := 0; var _n_tutto := true; var _n_ora := 0.0; var _n_tem := 0.0; var _n_cop := 0.0
+func _nubi_prepara(q: int) -> void:
+	var d: Array = NUBI[q if nubi_q < 0 else nubi_q]; if d == _nd: return
+	_nd = d; if _nv: _nv.queue_free()
+	_nv = SubViewport.new(); _nv.size = Vector2i(d[0], int(d[1]) * 3); _nv.disable_3d = true; _nv.use_hdr_2d = true; _nv.transparent_bg = true; _nv.gui_disable_input = true
+	_nv.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE; _nv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_nv)
+	_nm = ShaderMaterial.new(); _nm.shader = Mats.sh("nubi"); _nm.set_shader_parameter("cumuli", load("res://assets/tex/cumuli.png")); _nm.set_shader_parameter("nuvole3d", load("res://assets/tex/nuvole3d.png")); _nm.set_shader_parameter("potenza", POTENZA); _nm.set_shader_parameter("passi", d[2]); _nm.set_shader_parameter("luci", d[3])
+	_nr = ColorRect.new(); _nr.material = _nm; _nv.add_child(_nr); sky_m.set_shader_parameter("nubi", _nv.get_texture()); _nf = [0, 0, 1]; _nk = 0; _n_tutto = true
+
+func _nubi_passo(luna: Vector3) -> void:
+	if _nv == null: return
+	if not _scuola.is_empty(): _nv.render_target_update_mode = SubViewport.UPDATE_DISABLED; _n_tutto = true; _nk = 0; return
+	_nv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var n: int = _nd[4]; var tt := _t + 900.0
+	if _nk > (0 if _n_tutto else n - 1):         # la fascia e' finita (nel fotogramma scorso): diventa quella nuova
+		_nf = [_nf[2], _nf[2], (int(_nf[2]) + 1) % 3] if _n_tutto else [_nf[1], _nf[2], 3 - int(_nf[1]) - int(_nf[2])]
+		_n_tutto = false; _nk = 0
+	if _nk == 0 or _n_tutto:
+		var salto := absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.4 or absf(tempesta - _n_tem) > 0.25 or absf(copertura - _n_cop) > 0.25; if salto: _n_tutto = true
+		_n_ora = ora; _n_tem = tempesta; _n_cop = copertura; _nt[_nf[2]] = tt
+		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", tt], ["fosco", fosco]]: _nm.set_shader_parameter(q[0], q[1])
+	elif absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.4 or absf(copertura - _n_cop) > 0.25: _nk = 0; _n_tutto = true; _nubi_passo(luna); return
+	var p := Vector4(0, 0, 1, 1); if not _n_tutto: var c := 16; var r := n / c; p = Vector4(float(_nk % c) / c, float(_nk / c) / r, 1.0 / c, 1.0 / r)
+	_nm.set_shader_parameter("pezzo", p); _nr.position = Vector2(p.x * float(_nd[0]), (float(_nf[2]) + p.y) * float(_nd[1])); _nr.size = Vector2(p.z * float(_nd[0]), p.w * float(_nd[1]))
+	sky_m.set_shader_parameter("nubi_ab", Vector4(_nf[0], _nf[1], tt - float(_nt[_nf[0]]), tt - float(_nt[_nf[1]]))); sky_m.set_shader_parameter("nubi_f", 1.0 if _n_tutto else float(_nk) / n); _nk += 1
 
 var _sub: Node3D
 func _acqua_viva(v: bool) -> void:
@@ -124,6 +181,7 @@ func fulmine() -> void:
 	if G.suono: G.suono.tuono(rit)
 
 func qualita(q: int) -> void:
+	_nubi_prepara(q)
 	env.ssao_enabled = q >= 1; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_length = 90; env.volumetric_fog_gi_inject = 0.0; env.volumetric_fog_ambient_inject = 0.35; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_anisotropy = 0.5
 	env.ssil_enabled = q >= 3; env.ssil_intensity = 0.7
 	luce.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

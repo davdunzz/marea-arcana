@@ -35,7 +35,7 @@ func carica() -> void:
 
 func collega() -> void:
 	var m = G.mondo; gorgo.w = 0.0; gorgo_mira = 0.0; urti.clear(); linee.clear(); _pieno = true
-	for q in [["altezze", m.tex_h], ["campi", m.tex_campi], ["increspa", load("res://assets/tex/increspa.png")], ["meta", m.meta], ["cella", m.cella]]: mat.set_shader_parameter(q[0], q[1])
+	for q in [["altezze", m.tex_h], ["campi", m.tex_campi], ["moto", load("res://assets/tex/moto_mare.png")], ["meta", m.meta], ["cella", m.cella]]: mat.set_shader_parameter(q[0], q[1])
 
 func _process(dt: float) -> void:
 	tempo += dt; forza = G.segui(forza, forza_mira, 0.35, dt)

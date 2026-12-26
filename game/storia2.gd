@@ -254,7 +254,7 @@ func _leva() -> void:
 const RONDE := [[Vector3(-20, 7, 2.5), Vector3(-42.5, 7, 2.5), Vector3(-42.5, 7, -2.5), Vector3(-20, 7, -2.5)], [Vector3(-42.5, 7, -6.3), Vector3(-24, 7, -6.3), Vector3(-24, 7, -2.5), Vector3(-42.5, 7, -2.5)]]
 func _ronda_via() -> void:
 	for k in 2:
-		var n := Node3D.new(); roba.add_child(n); var m := Mats.scena("personaggi/guardia"); n.add_child(m); m.scale = Vector3.ONE * 1.08; var ac := Mats.prendi("acciaio"); for x in m.find_children("*", "MeshInstance3D", true, false): for z in x.mesh.get_surface_count(): x.set_surface_override_material(z, ac)
+		var n := Node3D.new(); roba.add_child(n); var m := Mats.scena("corpi/armatura"); n.add_child(m); m.scale = Vector3.ONE * 1.08
 		var an := AnimationPlayer.new(); m.add_child(an); an.add_animation_library("", preload("res://game/pg.gd").libreria()); an.play("cammina", 0.0, 0.85); var l := SpotLight3D.new(); l.light_color = Color(1.0, 0.80, 0.48); l.light_energy = 5.0; l.spot_range = 13.0; l.spot_angle = 27.0; l.shadow_enabled = true; l.position = Vector3(0.35, 1.45, 0.3); l.rotation_degrees = Vector3(-9, 180, 0); m.add_child(l); var g := Mats.scena("oggetti/lanterna"); m.add_child(g); g.position = Vector3(0.38, 1.0, 0.42)
 		n.global_position = G.scuola.mondo(RONDE[k][0]); _armate.append({"n": n, "m": m, "k": 0, "r": k, "yaw": 0.0, "p": 0.0, "f": 0.0})
 	_ogni = _ronda

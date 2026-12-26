@@ -10,7 +10,7 @@ const DATI := {
 	"silente": {"vita": 70.0, "vel": 3.6, "danno": 12.0, "vista": 30.0, "tiro": 17.0, "raggio": 0.65, "alto": 1.15, "scala": 1.08},
 	"signore": {"vita": 260.0, "vel": 3.2, "danno": 18.0, "vista": 45.0, "tiro": 24.0, "raggio": 1.1, "alto": 2.0, "scala": 1.85},
 	"cancellatore": {"vita": 55.0, "vel": 4.5, "danno": 10.0, "vista": 40.0, "tiro": 19.0, "raggio": 0.6, "alto": 1.15, "scala": 1.0},
-	"armatura": {"vita": 150.0, "vel": 2.7, "danno": 17.0, "vista": 60.0, "tiro": 0.0, "raggio": 0.75, "alto": 1.15, "scala": 1.12, "persona": "guardia", "anim": ["fermo", "cammina", "corri", "attacca", "muore", "colpito"]},
+	"armatura": {"vita": 150.0, "vel": 2.7, "danno": 17.0, "vista": 60.0, "tiro": 0.0, "raggio": 0.75, "alto": 1.15, "scala": 1.12, "persona": "armatura", "anim": ["fermo", "cammina", "corri", "attacca", "muore", "colpito"]},
 	"lupo": {"vita": 45.0, "vel": 7.4, "danno": 10.0, "vista": 26.0, "tiro": 0.0, "raggio": 0.6, "alto": 0.6, "scala": 0.30, "file": "lupo", "anim": ["AnimalArmature|Idle", "AnimalArmature|Walk", "AnimalArmature|Gallop", "AnimalArmature|Attack", "AnimalArmature|Death", "AnimalArmature|Idle_HitReact_Left"]},
 	"ragno": {"vita": 55.0, "vel": 5.0, "danno": 11.0, "vista": 22.0, "tiro": 0.0, "raggio": 0.8, "alto": 0.5, "scala": 0.34, "file": "ragno", "anim": ["SpiderArmature|Spider_Idle", "SpiderArmature|Spider_Walk", "SpiderArmature|Spider_Walk", "SpiderArmature|Spider_Attack", "SpiderArmature|Spider_Death", "SpiderArmature|Spider_Idle"]},
 	"affogato": {"vita": 62.0, "vel": 2.6, "danno": 13.0, "vista": 24.0, "tiro": 0.0, "raggio": 0.6, "alto": 1.05, "scala": 1.0, "corpo": "affogato", "anim": ["morto_fermo", "morto_cammina", "morto_corre", "morto_attacca", "muore", "colpito"]},
@@ -85,10 +85,10 @@ func _ready() -> void:
 		if d.corpo != "granchio": anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria())
 		if tipo == "affogato": Fx.emetti(self, {"n": 10, "vita": 0.8, "m": Fx.mat(3, 0.9), "dim": 0.05, "vel": 0.1, "vel2": 0.5, "box": Vector3(0.28, 0.7, 0.22), "pos": Vector3(0, 0.95, 0), "grav": Vector3(0, -6, 0), "col": [Color(0.55, 0.8, 0.85, 0.9), Color(0.55, 0.8, 0.85, 0.2)], "vis": 45}); G.luoghi.luce(self, Vector3(0, 1.1, 0.4), Color(0.35, 0.95, 0.88), 0.8, 4.5, true)
 	elif d.has("persona"):
-		mod = Mats.scena("personaggi/" + d.persona); var ac := Mats.prendi("acciaio"); for m in mod.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count(): m.set_surface_override_material(i, ac)
+		mod = Mats.scena("corpi/" + d.persona)
 		anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria())
 	else:
-		mod = Mats.scena("personaggi/silente"); mat_ombra = Mats.prendi("ombra").duplicate()
+		mod = Mats.scena("corpi/silente"); mat_ombra = Mats.prendi("ombra").duplicate()
 		for m in mod.find_children("*", "MeshInstance3D", true, false):
 			for i in m.mesh.get_surface_count(): if m.get_surface_override_material(i) is ShaderMaterial: m.set_surface_override_material(i, mat_ombra)
 		anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria())

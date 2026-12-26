@@ -177,7 +177,7 @@ func _griglia() -> void:
 		var a := Vector2(p[0], p[1]); var b := Vector2(p[2], p[3]); var l := a.distance_to(b); var d := (b - a) / l
 		var i := -6.0
 		while i < l + 6.0: var c := _k(a + d * i); gr.set_point_solid(c, false); gr.set_point_weight_scale(c, 0.6); i += 2.0
-	G.mondo.collisioni(G.pg.global_position, true); G.flora._corpi(G.flora.centro); await passo_()
+	G.mondo.collisioni(G.pg.global_position, true); G.flora._corpi(G.flora.centro, true); await passo_()
 func _k(p: Vector2) -> Vector2i: return Vector2i(((p + Vector2(G.mondo.meta, G.mondo.meta)) / cel).floor()).clampi(0, gr.region.size.x - 1)
 func _libero(k: Vector2i) -> Vector2i:
 	for r in 14:

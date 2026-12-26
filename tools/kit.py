@@ -43,14 +43,28 @@ def load(path):
         for c in n.get('children',[]):walk(c,W)
     for r in j['scenes'][j.get('scene',0)]['nodes']:walk(r,np.eye(4))
     _cache[path]=out;return out
+def load4(path,suf='_0'):
+    """come load, ma solo il modello da vicino e con le UV a quattro colonne (u, v, strato, tinta) quando c'e' TEXCOORD_1"""
+    b=open(path,'rb').read();l=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+l]);bi=b[28+l:];nomi=[n.get('name','') for n in j['nodes'] if 'mesh' in n and not n.get('name','').endswith('colonly')];due=any(n.endswith('_0') for n in nomi) and any(n.endswith('_1') for n in nomi);out=[]
+    def acc(i):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];n=NC[a['type']];dt=np.dtype(CT[a['componentType']]);return np.frombuffer(bi,dt,a['count']*n,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,n)
+    for n in j['nodes']:
+        if 'mesh' not in n or n.get('name','').endswith('colonly') or (due and not n['name'].endswith(suf)):continue
+        L=np.array(n['matrix']).reshape(4,4).T if 'matrix' in n else np.eye(4)
+        for p in j['meshes'][n['mesh']]['primitives']:
+            A=p['attributes'];m=j['materials'][p['material']];P=(L[:3,:3]@acc(A['POSITION']).astype(float).T).T+L[:3,3];N=(L[:3,:3]@acc(A['NORMAL']).astype(float).T).T;U=acc(A['TEXCOORD_0']).astype(float)
+            if m['name'].split('~')[0] in('strati','arrediA','arrediB'):U=np.c_[U,acc(A['TEXCOORD_1']).astype(float)] if 'TEXCOORD_1' in A else np.c_[U,np.zeros((len(U),2))]
+            out.append((n['name'],m['name'],P,N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9),U,acc(p['indices']).ravel().astype(np.uint32),m.get('pbrMetallicRoughness',{}).get('baseColorFactor',[1,1,1,1])))
+    return out
 class Mesh:
-    def __init__(s,name='m'):s.name=name;s.p={};s.colors={};s.col=[];s.colquads=[]
-    def raw(s,mat,P,N,UV,I,M=None):
+    def __init__(s,name='m'):s.name=name;s.p={};s.vc={};s.tg={};s.w2={};s.colors={};s.col=[];s.colquads=[]
+    def raw(s,mat,P,N,UV,I,M=None,C=None,G=None,W=None):
         P=np.asarray(P,float);N=np.asarray(N,float);UV=np.asarray(UV,float);I=np.asarray(I,np.uint32).ravel()
         if M is not None:
             P=(M[:3,:3]@P.T).T+M[:3,3];NM=np.linalg.inv(M[:3,:3]).T;N=(NM@N.T).T;N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
             if np.linalg.det(M[:3,:3])<0:I=I.reshape(-1,3)[:,::-1].ravel()
-        s.p.setdefault(mat,[]).append((P,N,UV,I));return s
+            if G is not None:G=np.asarray(G,float).copy();G[:,:3]=(M[:3,:3]@G[:,:3].T).T;G[:,:3]/=np.maximum(np.linalg.norm(G[:,:3],axis=1,keepdims=True),1e-9);G[:,3]*=np.sign(np.linalg.det(M[:3,:3]))
+        s.p.setdefault(mat,[]).append((P,N,UV,I));s.vc.setdefault(mat,[]).append(None if C is None else np.asarray(C,float));s.tg.setdefault(mat,[]).append(G);s.w2.setdefault(mat,[]).append(W);return s
     def gltf(s,path,M=None,mats=None,only=None,skip=None):
         for (nn,mn,P,N,UV,I,c) in load(path):
             if only and mn not in only:continue
@@ -61,7 +75,7 @@ class Mesh:
         M=np.eye(4) if M is None else M
         for k,l in o.p.items():
             s.colors.setdefault(k,o.colors.get(k,[1,1,1,1]))
-            for a in l:s.raw(k,*a,M)
+            for a,c,g,w in zip(l,o.vc.get(k,[None]*len(l)),o.tg.get(k,[None]*len(l)),o.w2.get(k,[None]*len(l))):s.raw(k,*a,M,c,g,w)
         for P,I in o.col:s.colmesh(P,I,M)
         return s
     def quad(s,mat,a,b,c,d,uv=1.0,uvo=(0,0),two=False):
@@ -162,7 +176,13 @@ def write(path,meshes,skipcol=False):
             o=0;I=[]
             for a in l:I.append(a[3]+o);o+=len(a[0])
             P=np.concatenate([a[0] for a in l]).astype(np.float32);N=np.concatenate([a[1] for a in l]).astype(np.float32);U=np.concatenate([a[2] for a in l]).astype(np.float32);I=np.concatenate(I).astype(np.uint32)
-            pr.append({'attributes':{'POSITION':put(P,'VEC3',34962,True),'NORMAL':put(N,'VEC3',34962),'TEXCOORD_0':put(U,'VEC2',34962)},'indices':put(I,'SCALAR',34963),'material':mi[k]})
+            q={'POSITION':put(P,'VEC3',34962,True),'NORMAL':put(N,'VEC3',34962),'TEXCOORD_0':put(U,'VEC2',34962)};vc=m.vc.get(k,[])
+            if any(c is not None for c in vc):q['COLOR_0']=put(np.concatenate([np.ones((len(a[0]),4)) if c is None else (c if c.shape[1]==4 else np.c_[c,np.ones(len(c))]) for a,c in zip(l,vc)]).astype(np.float32),'VEC4',34962)
+            w2=m.w2.get(k,[])
+            if any(w is not None for w in w2):q['TEXCOORD_1']=put(np.concatenate([np.zeros((len(a[0]),2)) if w is None else (np.tile(np.asarray(w,float),(len(a[0]),1)) if np.ndim(w)==1 else w) for a,w in zip(l,w2)]).astype(np.float32),'VEC2',34962)
+            tg=m.tg.get(k,[])
+            if tg and all(g is not None for g in tg):q['TANGENT']=put(np.concatenate(tg).astype(np.float32),'VEC4',34962)
+            pr.append({'attributes':q,'indices':put(I,'SCALAR',34963),'material':mi[k]})
         n={'name':m.name}
         if pr:ms.append({'name':m.name,'primitives':pr});n['mesh']=len(ms)-1
         if M is not None:n['matrix']=[float(x) for x in M.T.ravel()]

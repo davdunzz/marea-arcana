@@ -12,7 +12,7 @@ func _ready():
 	var al=load("res://game/pg.gd").libreria(); var cols:int=mini(int(o.get("cols","6")),nomi.size()); var i:=0; var ps:=float(o.passo)
 	for n in nomi:
 		var s:Node3D
-		s=Persone.crea(n) if Persone.esiste(n) else Mats.scena("personaggi/"+n)
+		s=Persone.crea(n) if Persone.esiste(n) else Mats.scena(n if n.contains("/") else "personaggi/"+n)
 		add_child(s); s.position=Vector3((i%cols)*ps,0,-(i/cols)*4.0); s.rotation_degrees.y=float(o.giro); s.position.y=-(i/cols)*ps
 		if n.begins_with("testa:") or true:
 			var p:=AnimationPlayer.new(); s.add_child(p); p.add_animation_library("",al); var an:PackedStringArray=a[1].split(","); p.play(an[i%an.size()]); p.seek(float(a[2]),true); p.speed_scale=0
@@ -24,4 +24,5 @@ func _ready():
 	var rows:=(nomi.size()-1)/cols+1; var c:=Camera3D.new(); c.projection=Camera3D.PROJECTION_ORTHOGONAL; c.size=maxf(rows*ps,cols*ps*get_viewport().get_visible_rect().size.y/get_viewport().get_visible_rect().size.x)*float(o.dist); add_child(c); c.position=Vector3((cols-1)*ps*.5,float(o.alto)-(rows-1)*ps*.5,4); c.current=true
 	for k in 6: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_jpg(a[0],.92); get_tree().quit()
+	get_viewport().get_texture().get_image().save_jpg(a[0],.92); for k in int(o.get("attesa","1")): await get_tree().process_frame
+	OS.kill(OS.get_process_id())

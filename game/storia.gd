@@ -559,6 +559,8 @@ func _ricuci_ponte() -> void:
 func _segmento(s: Node3D) -> void:
 	G.suono.qui("s_pietra", s.global_position, 5, 0.9, 30); Fx.scoppio(G.luoghi, s.global_position, Color(1, 0.8, 0.3), 2.2)
 	for b in s.find_children("*", "StaticBody3D", true, false): b.collision_layer = 1
+	# chi stava proprio dove torna il ponte si ritrova sopra, non murato sotto
+	var l: Vector3 = s.to_local(G.pg.global_position); if absf(l.x) < 4.5 and absf(l.z) < 6.0 and l.y < 0.4 and l.y > -7.0: G.pg.teletrasporta(s.to_global(Vector3(clampf(l.x, -2.0, 2.0), 0.35, l.z)), G.pg.yaw)
 func t_eudora() -> void:
 	incontro("eudora", Testi.EUDORA_1, avanti)
 	if not _rip: Scene.castello()

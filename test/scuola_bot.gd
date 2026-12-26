@@ -120,7 +120,7 @@ func sala_a(l: Vector3) -> bool:
 	return await passo(C(l), 0.7, 20.0)
 func dentro_cortile() -> bool:
 	if G.in_scuola(): return true
-	for p in [Vector3(20, 0, 30.0), Vector3(30.0, 0, 29.6), Vector3(32.4, 0, 25.4)]: if not await passo(C(p), 0.8, 24.0): return false
+	for p in [Vector3(20, 0, 28.15), Vector3(30.0, 0, 28.15), Vector3(32.4, 0, 25.4)]: if not await passo(C(p), 0.8, 24.0): return false
 	var t: float = b.t_sim + 8.0
 	while not G.in_scuola() and b.t_sim < t: var v: Vector3 = C(Vector3(36.0, 0, 25.6)) - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.auto_mov = Vector2(0, -1); await b.passo_()
 	G.pg.auto_mov = Vector2.ZERO; await calmo(); if not G.in_scuola(): b.male("la porta del cortile non fa entrare, sono a %s" % CL()); return false

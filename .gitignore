@@ -4,3 +4,4 @@ dist/
 *.tmp
 tools/__pycache__/
 boot/base.json
+assets/arr/

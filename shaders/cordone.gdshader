@@ -12,5 +12,5 @@ void vertex(){
 void fragment(){
 	float s=(UV.x+UV.y)*6.2831853*1.5;float a=abs(sin(s));float d=cos(s)*sign(sin(s));vec3 T=normalize(TANGENT);
 	NORMAL=normalize(NORMAL*(.35+a)+T*-d*.75);float fi=.5+.5*sin((UV.x*14.-UV.y*5.)*6.2831853);
-	ALBEDO=filo*mix(.18,1.05,smoothstep(.0,.65,a))*(.8+.25*fi);METALLIC=.8;ROUGHNESS=.40;AO=COLOR.r;AO_LIGHT_AFFECT=.3;EMISSION=magia*.12*a+filo*a*brilla*.35;ALPHA=1.;
+	ALBEDO=filo*mix(.10,.86,smoothstep(.0,.65,a))*(.72+.25*fi);METALLIC=.8;ROUGHNESS=.46;AO=COLOR.r;AO_LIGHT_AFFECT=.3;EMISSION=magia*.12*a+filo*a*brilla*.35;ALPHA=1.;
 }

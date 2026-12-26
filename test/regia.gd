@@ -29,6 +29,10 @@ func _ready() -> void:
 		fine[0] = true
 	via.call(); var k := 0; var t := 0.0; var pros := 0.3
 	while not fine[0] and k < 60:
+		if opz.has("svelta"):     # con --fixed-fps: si disegna solo poco prima di ogni foto, con le nuvole ridipinte tutte insieme
+			var si: bool = t > pros - 0.22 or not G.regia.attiva and t < 1.0
+			if si and not RenderingServer.render_loop_enabled: G.cielo._n_tutto = true; G.cielo._nk = 0
+			RenderingServer.render_loop_enabled = si
 		await get_tree().process_frame; t += get_process_delta_time()
 		if t >= pros and G.regia.attiva: pros = t + float(opz.ogni); await RenderingServer.frame_post_draw; k += 1; _nan(k); get_viewport().get_texture().get_image().save_jpg("%s/%02d.jpg" % [opz.dir, k], 0.9)
 	print("scena finita: ", k, " foto, ", snappedf(t, 0.1), " s"); OS.kill(OS.get_process_id())

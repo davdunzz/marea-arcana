@@ -45,11 +45,17 @@ def maschera(ns):
     return m
 ES='expression/units/caucasian/'
 FORME={'bocca':{ES+'mouth-open':.62},'o':{ES+'mouth-pursing':.75,ES+'mouth-open':.30},'sorriso':{ES+'mouth-corner-puller':.85,ES+'mouth-elevation':.10},'triste':{ES+'mouth-depression':.75,ES+'eyebrows-left-inner-up':.8,ES+'eyebrows-right-inner-up':.8},'palpebre':{ES+'eye-left-closure':1.0,ES+'eye-right-closure':1.0},'sopra':{ES+'eyebrows-left-up':1.0,ES+'eyebrows-right-up':1.0},'cipiglio':{ES+'eyebrows-left-down':1.0,ES+'eyebrows-right-down':1.0}}
+ACC={'treccine':'elvs_double_mh_braid','francese':'elvs_french_braid_variation','crocchia':'elvs_reverse_french_braid_bun','nodo':'rehmanpolanski_hair_bun_brown','caschetto':'toigo_curled_under_bob'}
 @functools.lru_cache(None)
 def proxy(p):
+    k=p.split('/')[1] if p.startswith('hair/') else ''
+    if k in ACC:
+        sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/umani');from mh import pacco
+        m,A=pacco(f'proxies/hair_{ACC[k]}.pack');fs=A['faceSizes'].astype(np.int64);st=np.concatenate([[0],np.cumsum(fs)[:-1]]).astype(np.int64);g=lambda a:np.stack([A[a][st+np.minimum(i,fs-1)] for i in range(4)],1).astype(int);return A['refs'].reshape(-1,3).astype(int),A['weights'].reshape(-1,3).astype(float),(A['offsets'].reshape(-1,3).astype(float),m['scale']),A['uvs'].reshape(-1,2).astype(float),np.concatenate([g('faceVerts'),g('faceUVs')],1),None
     j=json.load(open(D+'proxies/'+p));m=j['metadata'];return np.array(m['ref_vIdxs']),np.array(m['weights'],float),np.array(m['offsets'],float),np.array(j['uvs'][0]).reshape(-1,2),np.array(j['faces']).reshape(-1,10)[:,[1,2,3,4,6,7,8,9]],np.array(j['vertices']).reshape(-1,3)
 def adatta(p,V):
     r,w,o,uv,f,v0=proxy(p)
+    if isinstance(o,tuple):o=o[0]*np.array([abs(V[a][i]-V[b][i])/d for i,(a,b,d) in enumerate(o[1])])
     if r.ndim==1:r=r.reshape(-1,3) if len(r)==3*len(w) else np.stack([r]*3,1)
     if w.ndim==1:w=np.stack([w]*3,1)/3
     return (V[r]*w[...,None]).sum(1)+o,uv,f
@@ -73,7 +79,8 @@ def smo(a,b,x):t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 _ax=np.abs(V0[:,0]);_y=V0[:,1];_zz=V0[:,2]
 _su=np.where(_ax<.16,6.47,np.where(_ax<.34,6.47+(_ax-.16)/.18*.25,6.72+(_ax-.34)*.75))
 _lab=1-smo(.05,.25,LABBRA)
-BARBA=(1-smo(-.05,.05,_y-_su))*smo(5.88,6.06,_y)*smo(.30,.55,_zz)*_lab
+_sotto=6.13+(np.minimum(_ax,.80)/.65)**1.7*.50      # sotto la mascella la barba finisce: il collo e' nudo
+BARBA=(1-smo(-.05,.05,_y-_su))*smo(-.07,.09,_y-_sotto)*smo(.30,.55,_zz)*_lab
 BAFFI=smo(-.03,.03,_y-(6.695-smo(.13,.30,_ax)*.22))*(1-smo(-.03,.03,_y-(6.875-_ax*.28)))*(1-smo(.30,.37,_ax))*smo(1.2,1.35,_zz)*_lab
 _no=np.ones(len(V0),bool);_no[np.unique(TESTA)]=False;BARBA[_no]=0;BAFFI[_no]=0
 MENTO=np.exp(-((_ax/.30)**2))*(1-smo(6.40,6.62,_y))*smo(.9,1.25,_zz)
@@ -170,8 +177,8 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
     dl=lambda A,B:np.where((np.linalg.norm((A-B)*S,axis=1)<2.5e-4)[:,None],0,q3((A-B)*S,32768))
     tx=pelle_tex(pelle or {'m':'g' if eta<1.3 else('m' if eta<1.7 else 'v'),'f':'g' if eta<1.3 else('m' if eta<1.7 else 'v')}[sesso]+sesso);CV=campiona(tx,UV0);rif=np.median(CV[np.unique(TUV[(V0[TESTA][...,2]>1.0).all(1)])],0);mos=(MOSSE[TESTA]).any(1)
     for mn,sel in(('viso',mos),('nuca',~mos)):
-        v,u,q=unici(TESTA[sel],TUV[sel]);P=gioco(V[v],c);r=np.clip(CV[u]/rif,0,2.2);g=(r@np.array([.4,.45,.15]))[:,None];r=g+(r-g)*.75;r=1+(r-1)*np.where(V0[v][:,2:3]>.35,.62,.9)
-        lb=np.clip(LABBRA[v]*1.5-.35,0,1)[:,None]*(V0[v][:,2:3]>1.0);r=r*(1-lb*.62)+lb*.62*(np.array([.95,.46,.46]) if sesso=='f' else np.array([.90,.58,.53]));gu=(np.clip(GUANCE[v]*1.2,0,1)*.13*rosa)[:,None];r=r*(1+gu*np.array([.35,-.55,-.45]));na=(np.clip(NASO[v]-.3,0,1)*.10*rosa)[:,None];r=r*(1+na*np.array([.3,-.6,-.5]))
+        v,u,q=unici(TESTA[sel],TUV[sel]);P=gioco(V[v],c);r=np.ones((len(v),3))       # il disegno della pelle sta nella texture: nei vertici restano labbra, guance e ombra della barba
+        lb=np.clip(LABBRA[v]*1.5-.35,0,1)[:,None]*(V0[v][:,2:3]>1.0);kl=.42 if sesso=='f' else .16;r=r*(1-lb*kl)+lb*kl*(np.array([.95,.46,.46]) if sesso=='f' else np.array([.90,.58,.53]));gu=(np.clip(GUANCE[v]*1.2,0,1)*.13*rosa)[:,None];r=r*(1+gu*np.array([.35,-.55,-.45]));na=(np.clip(NASO[v]-.3,0,1)*.10*rosa)[:,None];r=r*(1+na*np.array([.3,-.6,-.5]))
         if barba_:b=(np.clip(BARBA+BAFFI if barba_ not in('baffi','baffoni') else BAFFI,0,1)[v]*.50*(1-min(lum*1.25,1)))[:,None];r=r*(1-b)
         ib=((UV0[u][:,0]<.16)&(UV0[u][:,1]>.5)|(UV0[u][:,0]>.75)&(UV0[u][:,1]<.16))[:,None];r=np.where(ib,r*np.array([.30,.16,.15]),r);R[mn+'_p']=q3(P);R[mn+'_n']=qn(N[v]);R[mn+'_c']=np.c_[np.round(np.clip(r/1.6,0,1)*64)/64,np.ones(len(r))].astype(np.float32)
         if mn not in COM:
@@ -201,8 +208,8 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
         elif barba_ in('piena','lunga'):gus(M,.022+.024*MENTO,7)
         else:gus(BAFFI,zz+.010,5,.6)
         TT['pelo']=f'pelo_{barba_}';cc=[]
-        if barba_=='lunga':k=np.where((BARBA>.45)&(_y<6.62)&(_zz>.75))[0];k=r.choice(k,90,p=(lambda p:p/p.sum())((.25+MENTO[k])));cc.append(ciocche(V,VM,N,c,k,[(.10+.17*math.exp(-(abs(V0[a][0])/.32)**2))*r.uniform(.8,1.1) for a in k],3,.026))
-        if barba_ in('baffi','lunga','piena','baffoni'):k=np.where((BAFFI>.35)&(_y>6.68)&(_ax>.015))[0];k=r.choice(k,46 if barba_!='piena' else 30);g=1.35 if barba_=='baffoni' else 1.;cc.append(ciocche(V,VM,N,c,k,[r.uniform(.026,.042)*g for _ in k],5,.0085,lambda p,l,r:np.array([math.copysign(l*.80,p[0]),-l*(.42 if barba_!='baffoni' else .22)+r.normal(0,.002),-.010]),seg=4))
+        if barba_=='lunga':k=np.where((BARBA>.45)&(_y<6.62)&(_zz>.75))[0];k=r.choice(k,min(280,8*len(k)),p=(lambda p:p/p.sum())((.25+MENTO[k])));cc.append(ciocche(V,VM,N,c,k,[(.10+.17*math.exp(-(abs(V0[a][0])/.32)**2))*r.uniform(.8,1.1) for a in k],3,.0115))
+        if barba_ in('baffi','lunga','piena','baffoni'):k=np.where((BAFFI>.35)&(_y>6.68)&(_ax>.015))[0];k=r.choice(k,170 if barba_!='piena' else 120);g=1.35 if barba_=='baffoni' else 1.;cc.append(ciocche(V,VM,N,c,k,[r.uniform(.026,.042)*g for _ in k],5,.0038,lambda p,l,r:np.array([math.copysign(l*.80,p[0]),-l*(.42 if barba_!='baffoni' else .22)+r.normal(0,.002),-.010]),seg=4))
         if cc:
             R['ciocche_p']=q3(np.concatenate([x[2] for x in cc]));R['ciocche_n']=qn(np.concatenate([x[3] for x in cc]));TT['ciocche']='ciocche_'+barba_;o=0;I=[]
             for x in cc:I.append(np.asarray(x[6]).ravel()+o);o+=len(x[2])

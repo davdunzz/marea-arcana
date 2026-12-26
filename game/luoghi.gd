@@ -31,7 +31,7 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	var n := _modello(p, mappa); n.position = Vector3(x, (G.alt(x, z) if y == INF else y) + dy, z); n.rotation_degrees.y = ry
 	if s != 1.0: n.scale = Vector3.ONE * s
 	if vis <= 0.0: vis = 95.0 if p.begins_with("oggetti/") else 2200.0
-	for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = vis; m.visibility_range_end_margin = 6.0
+	Mats.portata(n, vis)
 	if p.begins_with("alberi/") and p != "alberi/madre": _due_modelli(n, vis)
 	add_child(n)
 	if nome != "": nodi[nome] = n
@@ -57,12 +57,15 @@ func _due_modelli(n: Node3D, vis: float) -> void:
 func casa(p: String, x: float, z: float, ry: float, nome := "") -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9
 	for o in [Vector2(0, 0), Vector2(3, 4), Vector2(-3, 4), Vector2(3, -4), Vector2(-3, -4)]: y = maxf(y, G.alt(x + o.x * cos(a) + o.y * sin(a), z - o.x * sin(a) + o.y * cos(a)))
-	var n := metti("edifici/" + p, x, z, ry, 0.04, 1.0, 1500.0, nome, y); n.set_meta("casa", true); return n
+	var n := metti("edifici/" + p, x, z, ry, 0.04, 1.0, 1500.0, nome, y); n.set_meta("casa", true); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0)); return n
+
+## Borgosalice, il paese dei maghi: tetti d'ardesia azzurra e legni scuri
+func maga(n: Node3D) -> void: Mats.tinteggia(n, int(absf(n.position.x) * 3.0 + absf(n.position.z) * 5.0) + 2, 40)
 
 func luce(n: Node3D, sc: Vector3, c: Color, e: float, r: float, sempre := false, fiamma := false) -> void: luci.append([n, sc, c, e, r, sempre, fiamma])
 
-func lampione(x: float, z: float, ry := 0.0) -> void:
-	var n := metti("oggetti/lampione", x, z, ry, 0, 1, 160); luce(n, n.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.68, 0.36), 2.4, 12.0)
+func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
+	var n := metti("oggetti/lampione", x, z, ry, 0, 1, 160, "", y); luce(n, n.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.68, 0.36), 2.4, 12.0)
 
 func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node3D:
 	var n := metti("oggetti/braciere", x, z, 0, dy, 1, 160, nome)
@@ -88,6 +91,13 @@ func costruisci(nome: String) -> void:
 	if nome == "isola": _isola()
 	elif nome == "arcipelago": var i := Isole.new(); i.name = "isole"; add_child(i); G.isole = i; i.costruisci(self)
 	else: _brumaria()
+	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
+	if not l.is_empty(): G.mondo.calpesta(l)
+
+func _ingombro(n: Node3D) -> AABB:
+	var b := AABB(); var primo := true; var inv := n.global_transform.affine_inverse()
+	for m in n.find_children("*", "MeshInstance3D", true, false): var q: AABB = (inv * m.global_transform) * m.get_aabb(); b = q if primo else b.merge(q); primo = false
+	return b
 
 func _isola() -> void:
 	var r: Vector3 = P.relitto
@@ -108,6 +118,9 @@ func _isola() -> void:
 	# capanna di Tobia
 	var t: Vector3 = P.tobia; metti("edifici/capanna", t.x, t.z - 6, 0, 0.35, 1, 700, "capanna"); campo_fuoco(P.falo.x, P.falo.z)
 	for q in [["barile", -3.6, -2], ["barile", -3.9, -3.2], ["cassa", 3.8, -3], ["canna", 2.9, -2.4], ["panca2", -8, 14.4], ["secchio", 2, 0], ["sacco", 4, -5], ["pesce", 3.8, -3]]: metti("oggetti/" + q[0], t.x + q[1], t.z + q[2], rng.randf() * 90, 0.9 if q[0] == "pesce" else 0.0)
+	var ca: Node3D = nodi.capanna      # dentro: il letto, la tavola, gli attrezzi
+	for q in [["letto", -1.22, -1.72, 0, 0], ["tavolo", 1.22, -1.62, 0, 0], ["sgabello", 0.32, -1.25, 20, 0], ["candela", 1.02, -1.05, 0, 0.8], ["pesce", 1.28, -1.95, 70, 0.8], ["barile", 1.36, 2.28, 0, 0], ["lanterna", 1.36, 2.28, 0, 1.03], ["nassa", 1.18, 1.25, 40, 0], ["cima", -0.95, 0.35, 100, 0], ["secchio", 0.5, 2.5, 0, 0]]:
+		var l := metti("oggetti/" + q[0], ca.position.x + q[1], ca.position.z + q[2], q[3], q[4], 1.0, 60, "", ca.position.y + 0.3); if q[0] == "lanterna": luce(l, Vector3(0, 0.45, 0), Color(1.0, 0.62, 0.30), 0.9, 5.5)
 	var c: Vector3 = P.caletta; metti("edifici/molo", c.x - 1, c.z + 1, 118, 0, 1, 700, "molo", 0.95)
 	# tempio
 	var m: Vector3 = P.tempio
@@ -172,10 +185,7 @@ func _brumaria() -> void:
 	for q in [["banco2", 0, 15, 180], ["banco1", -5, 14.5, 170], ["banco1", 5, -15, 10], ["banco2", -4, -15.5, 350], ["carretto", -14, 14, 220], ["gazebo", 0, -24, 0]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
 	_verde(x, z, 30, 84, ["quercia1", "quercia2", "frassino2", "betulla2"], 34)
 	var o: Vector3 = P.molo
-	for i in 3: metti("edifici/molo", o.x - 24 + i * 24, o.z + 32, 0, 0, 1, 900, "molo%d" % i, 1.55)
-	a_galla(metti("oggetti/veliero", o.x + 14, o.z + 46, 8, 0, 0.9, 2000, "nave_porto", -2.0), -2.0, 0.45); a_galla(metti("oggetti/barchetta", o.x - 14, o.z + 34, 20, 0, 1, 400, "", -0.16), -0.16); a_galla(metti("oggetti/barchetta", o.x - 33, o.z + 36, -30, 0, 1, 400, "", -0.16), -0.16)
-	spargi(["barile", "cassa", "sacchi", "pacco2", "barile", "cassa"], o.x - 12, o.z + 4, 9, 14); spargi(["barile", "cassa", "sacchi", "pacco"], o.x + 14, o.z + 4, 8, 10)
-	for i in 4: lampione(o.x - 26 + i * 17, o.z + 14, 90)
+	_porto(o); _porto_fitto(o)
 	_interno_taverna(); _interno_bottega()
 	metti("edifici/faro", P.faro.x, P.faro.z, 160, -0.2, 1.25, 4000, "faro")
 	for q in G.mondo.dati.ponti:
@@ -233,10 +243,9 @@ func _brumaria() -> void:
 	spargi(["ossa", "cranio", "ossa", "spada"], p.x, p.z, 30, 26)
 	# ---------- Borgosalice, il paese dei maghi
 	p = P.borgosalice; x = p.x; z = p.z
-	var blu := {"MI_RoundTiles": "TegoleBlu"}
 	for q in [["casa2", -19, 40, 90], ["casa5", -19, 24, 88], ["casa3", -18, -22, 92], ["casa4", -19, -38, 90], ["casa5", 19, 42, -92], ["casa3", 18, 26, -88], ["casa2", 19, -24, -90], ["casa1", 19, -40, -86], ["casa4", 48, 12, -80], ["casa6", -46, -20, 100], ["casa2", 46, -26, -100], ["casa5", -30, 62, 130], ["casa3", 34, 64, -120]]:
-		var y := G.alt(x + q[1], z + q[2]); metti("edifici/" + q[0], x + q[1], z + q[2], q[3], 0.05, 1, 1500, "", y, blu)
-	metti("edifici/casa1b", x - 48, z + 18, 70, 0.05, 1, 1500, "casa_studenti", INF, blu); metti("edifici/bottega", x - 23, z, 90, 0.05, 1, 1500, "emporio", INF, blu); metti("edifici/taverna", x + 26, z, -90, 0.05, 1, 1500, "", INF, blu); metti("edifici/torrione", x + 1, z - 62, 0, 0, 1, 2500, "", INF, blu)
+		maga(casa(q[0], x + q[1], z + q[2], q[3]))
+	maga(casa("casa1b", x - 48, z + 18, 70, "casa_studenti")); maga(casa("bottega", x - 23, z, 90, "emporio")); maga(casa("taverna", x + 26, z, -90)); maga(metti("edifici/torrione", x + 1, z - 62, 0, 0, 1, 2500))
 	metti("oggetti/statua", x, z, 0, 0.0, 1.5, 700); metti("edifici/fontana", x, z + 1, 0, -0.25, 1, 500)
 	for i in 8: lampione(x + (8.5 if i % 2 else -8.5), z - 48 + i * 14.0, 180 if i % 2 else 0)
 	for q in [["banco2", -9, 12, 140], ["banco1", 10, -11, 320], ["panca", 13, 8, 90], ["panca", -13, -8, -90], ["carretto", -10, -14, 30]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
@@ -252,6 +261,7 @@ func _brumaria() -> void:
 	var cast := metti("castello/castello", p.x, p.z, ry, 0.05, 1, 6000, "castello", 92.0)
 	for m in cast.find_children("interno*", "GeometryInstance3D", true, false): m.visibility_range_end = 190
 	var sp := metti("castello/specchio", 0, 0, ry, 0, 1, 260, "specchio", 0); sp.position = cast.transform * Vector3(0, 0.35, -52.2)
+	var bl := metti("castello/balcone", 0, 0, ry + 180.0, 0, 1, 900, "balcone", 0); bl.position = cast.transform * Vector3(0, 58, -83.2); luce(bl, Vector3(0, 1.9, -0.2), Color(1.0, 0.62, 0.28), 1.1, 5.0)
 	nodi["ponte"] = Node3D.new(); add_child(nodi.ponte)
 	for i in 10: var s := _modello("castello/ponte_seg"); var c := g + Vector3(0, 0, 0) - dir * (41 + i * 11.0); s.position = Vector3(c.x, lerpf(g.y, 92.0, (i + 0.5) / 10.0) + 0.02, c.z); s.rotation_degrees.y = ry; nodi.ponte.add_child(s)
 	var ga := g - dir * 32.0; metti("castello/cancello", ga.x, ga.z, ry, 0, 1, 2500, "cancello"); metti("castello/grata", ga.x, ga.z, ry, 0, 1, 1500, "grata")
@@ -265,8 +275,48 @@ func _brumaria() -> void:
 	for k in ["isola1", "isola2", "isola3", "isolotto"]: metti("oggetti/menhir2", P[k].x, P[k].z, 0, -0.3, 1.2, 900); metti("oggetti/rovinaB", P[k].x + 12, P[k].z - 8, 60, -1.5, 0.6, 900)
 	metti("oggetti/portale", P.ambra.x, P.ambra.z, 80, -0.1, 1.1, 900)
 
+func _porto_fitto(o: Vector3) -> void:
+	## il piazzale del porto si chiude: fila di case a nord con la porta verso il paese, mercato, alberi, monumento; e il vicolo dietro la via grande
+	var r := RandomNumberGenerator.new(); r.seed = 1186
+	for q in [["casa3", -19.6, -36.6, 1], ["casa5", -13.0, -37.4, -1], ["casa1", -5.2, -36.9, 1], ["porta", 10.0, -37.0, 0], ["casa4", 21.0, -36.6, -1], ["casa2", 28.5, -37.2, 1], ["casa6", 35.3, -36.4, -1], ["casa3", 27.8, -90.0, -90], ["casa6", 25.2, -64.0, -90]]: casa(q[0], o.x + q[1], o.z + q[2], q[3])
+	metti("oggetti/piedistallo2", o.x - 4.0, o.z - 14.0, 12, 0, 2.6, 400); var an := metti("oggetti/ancora", o.x - 4.0, o.z - 14.0, 40, 2.95, 1.7, 400); an.rotation_degrees.x = 62
+	for q in [[-13.5, -24.5, "quercia1", 0.80], [-23.5, -9.5, "frassino2", 0.85], [25.5, -9.0, "frassino2", 0.82]]:
+		metti("alberi/" + q[2], o.x + q[0], o.z + q[1], r.randf() * 360, -0.12, q[3], 900)
+		for k in 4: var b := k * TAU / 4 + 0.4; metti("oggetti/panca2", o.x + q[0] + cos(b) * 1.35, o.z + q[1] + sin(b) * 1.35, -rad_to_deg(b) + 90, 0, 0.8, 120)
+	for q in [["banco1", -15.6, -29.6, -92], ["banco4", -8.4, -29.4, -88], ["banco2", 20.6, -29.4, -86], ["banco1", 28.0, -29.6, -95], ["banco4", -10.6, -18.6, 20], ["banco2", 4.4, -19.4, 170], ["tenda", -19.5, -19.0, 70], ["braciere", -16.8, -16.4, 0], ["carretto", 17.6, -22.0, 130], ["panca", -4.0, -10.6, 180], ["panca", -7.6, -14.0, 90], ["balla", -23.0, -20.6, 20], ["balla", -23.9, -19.7, 80], ["fieno", -22.2, -22.4, 0], ["stendardo", 1.8, -31.0, 0], ["stendardo_m", 18.0, -31.0, 0]]: metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], 0, 1, 260)
+	# vasi fioriti lungo i muri e ceste davanti ai banchi
+	for q in [[-20.6, -31.4], [-14.6, -30.6], [-0.6, -31.3], [24.6, -31.6], [32.0, -31.4], [37.6, -31.0], [22.4, -87.4], [22.5, -92.6], [19.9, -61.6], [19.8, -66.6], [6.2, -52.0], [6.0, -66.5], [6.4, -86.0], [6.3, -78.0]]:
+		metti("oggetti/vaso" + ("2" if int(absf(q[1]) * 10.0) % 2 else ""), o.x + q[0], o.z + q[1], r.randf() * 360, 0, 1.1, 90); metti("alberi/cespuglio%d" % r.randi_range(1, 3), o.x + q[0], o.z + q[1], r.randf() * 360, 0.42, 0.24, 90)
+	for q in [[-15.0, -27.4], [-8.6, -27.2], [21.0, -27.2], [28.4, -27.3], [-12.6, -17.4], [2.2, -18.6], [-27.5, -14.0], [40.0, -12.5], [-24.5, -27.0]]:
+		for k in 3: var a := r.randf() * TAU; var d := 0.35 + k * 0.42; metti("oggetti/" + ["cesta", "sacchi", "barile3", "cavolo", "cassa2", "zucca", "sacco", "cesta2"][r.randi_range(0, 7)], o.x + q[0] + cos(a) * d, o.z + q[1] + sin(a) * d * 0.5, r.randf() * 360, 0, 1, 130)
+
+const BANCHINA := [[-316.0, 1192.5, -72.9, 1.1335], [-312.0, 1205.5, -72.9, 1.1335], [-307.0, 1217.65, -62.03, 1.0662], [-301.0, 1228.95, -62.03, 1.0662], [-292.0, 1234.6, 0.0, 1.0], [-280.0, 1234.6, 0.0, 1.0], [-268.0, 1234.6, 0.0, 1.0], [-256.0, 1234.6, 0.0, 1.0], [-244.0, 1234.6, 0.0, 1.0], [-234.0, 1230.83, 43.28, 0.9157], [-226.0, 1223.3, 43.28, 0.9157], [-218.0, 1215.77, 43.28, 0.9157], [-211.25, 1207.5, 58.57, 0.879], [-205.75, 1198.5, 58.57, 0.879]]
+func _porto(o: Vector3) -> void:
+	## il porto di Portolume: banchina di pietra, pontili, navi, gru, loggia del pesce, magazzini, reti e merci
+	for i in BANCHINA.size(): var q: Array = BANCHINA[i]; var n := metti("edifici/banchina", q[0], q[1], q[2], 0.004 * (i % 2), 1.0, 900, "banchina%d" % i, 1.55); n.scale.x = q[3]
+	for q in [[-310, 1212], [-298, 1234.6], [-238, 1234.6], [-214, 1212]]: metti("oggetti/bastione", q[0], q[1], 0, 0, 1.0, 700, "", 1.55); lampione(q[0], q[1], rad_to_deg(atan2(-(o.x - 6.0 - q[0]), -(o.z - 20.0 - q[1]))) - 90, 2.5)
+	for i in 3: metti("edifici/molo", o.x - 24 + i * 24, o.z + 31.6, 0, 0, 1, 900, "molo%d" % i, 1.55)
+	a_galla(metti("oggetti/veliero", o.x + 12, o.z + 43, 4, 0, 0.9, 2000, "nave_porto", -2.0), -2.0, 0.45); a_galla(metti("oggetti/veliero2", o.x + 74, o.z + 52, -58, 0, 0.92, 2400, "nave_rada", -2.0), -2.0, 0.45)
+	for q in [[-14, 34, 20], [-33, 36, -30], [31, 31, 8], [-20.6, 41, 4], [45, 20, 48], [57, 4, 66]]: a_galla(metti("oggetti/barchetta", o.x + q[0], o.z + q[1], q[2], 0, 1, 420, "", -0.16), -0.16)
+	# edifici attorno al piazzale
+	casa("magazzino", o.x - 32, o.z - 26, 90); casa("magazzino", o.x - 29, o.z - 40, 84); casa("casa7", o.x + 49, o.z - 34, -88); casa("casa3", o.x + 50, o.z - 21, -80); metti("oggetti/loggia", o.x + 33, o.z - 19, 90, 0.02, 1, 900, "loggia")
+	for q in [["banco3", 35.4, -19.6, 180], ["banco3", 30.6, -18.4, 0]]: metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], 0.07, 1, 200)
+	metti("oggetti/gru", o.x + 25.5, o.z + 14.6, 6, 0, 1, 700, "", 1.55); metti("oggetti/gru", o.x - 40.4, o.z + 1.5, -70, 0, 0.92, 700, "", 1.55)
+	# mestieri del mare
+	for q in [["rete", -22, 9.5, 8], ["rete", -17.4, 8.6, -6], ["rete_mucchio", -11.5, 13.2, 30], ["stenditoio", 41, -4, 40], ["stenditoio", 38.2, -0.6, 44], ["ancora", 6.6, 15.4, 40], ["ancora", -28.4, 14.2, 130], ["cima", -3.0, 16.0, 10], ["cima", 10.0, 16.6, 200], ["cima", -26.8, 16.4, 80], ["nassa", 15.4, 15.8, 0], ["nassa", 16.1, 15.2, 60], ["nassa", 15.8, 15.5, 120, 0.5], ["nassa", 14.7, 15.1, 200], ["cannone", -44.6, -8, -72], ["cannone", -41.0, 6.4, -66], ["carretto", 18, 2, 200], ["carretto", -16, -10, 70], ["pozzo", 14, -14, 20], ["panca", -6, 8, 180], ["panca", 5, 8, 180]]:
+		metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], q[4] if q.size() > 4 else 0.0, 1, 240 if q[0] != "rete" else 320, "", 1.55 if q[2] > 11.0 else INF)
+	# cataste di merci: file ordinate, una sull'altra
+	for c in [[19.5, 9.4, 8], [22.8, 6.2, 40], [-24.5, 3.0, -20], [-34.0, 9.0, 60], [27.5, -8.0, 12], [1.6, 13.4, 0]]:
+		var a := deg_to_rad(c[2])
+		for i in 7:
+			var k: String = ["cassa", "cassa", "barile", "barile2", "cassa3", "cassa", "barile"][(i + int(c[0] * 7.0) % 5 + 7) % 7]; var u := (i % 3 - 1) * 1.02; var w := (i / 3) * 1.0; var su := 0.0
+			if i == 6: u = 0.45; w = 0.05; su = 0.88; k = "cassa2"
+			metti("oggetti/" + k, o.x + c[0] + u * cos(a) + w * sin(a), o.z + c[1] - u * sin(a) + w * cos(a), c[2] + rng.randf_range(-7, 7), su, 1, 200, "", 1.55 if c[1] > 11.0 else INF)
+	spargi(["sacchi", "sacco", "cesta", "cesta2", "barile3", "sacco_grano", "secchio", "cassa2"], o.x - 12, o.z + 1, 9, 13); spargi(["cesta", "sacchi", "barile2", "cassa3", "secchio", "vaso2"], o.x + 16, o.z - 4, 9, 11)
+	for i in 4: lampione(o.x - 26 + i * 17, o.z + 9.4, 90)
+
 func _dentro(base: Node3D, lista: Array) -> void:
-	for q in lista: var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4] if q.size() > 4 else 0.06, q[2]); n.rotation_degrees.y = q[3]; base.add_child(n); for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 45
+	for q in lista: var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4] if q.size() > 4 else 0.06, q[2]); n.rotation_degrees.y = q[3]; base.add_child(n); Mats.portata(n, 45.0, 0.0)
 
 ## case dove si puo' entrare: [mezza larghezza, mezza profondita', mobili]
 const CASE := {
@@ -299,7 +349,7 @@ func _interno_sala(c: Node3D) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = Mats.maglia("oggetti/candela_vol"); mm.instance_count = 260
 	for i in 260: mm.set_instance_transform(i, Transform3D(Basis(), Vector3(rng.randf_range(-7.4, 7.4), rng.randf_range(5.6, 10.5), rng.randf_range(-53, -11))))
 	var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.visibility_range_end = 170; c.add_child(i); nodi["candele"] = i
-	for z in [-14.0, -23.0, -32.0, -41.0]: luce(c, c.basis * Vector3(0, 8.0, z), Color(1.0, 0.66, 0.36), 2.6, 17.0, true, true)
+	for z in [-14.0, -23.0, -32.0, -41.0]: luce(c, c.basis * Vector3(0, 8.0, z), Color(1.0, 0.77, 0.54), 1.9, 17.0, true, true)
 	luce(c, c.basis * Vector3(0, 5.0, -49), Color(0.55, 0.85, 1.0), 1.8, 11.0, true)
 	for q in [["stendardo", -7.4, -50.5, 0, 0.35], ["stendardo", 7.4, -50.5, 0, 0.35], ["candelabro", -4.2, -46.3, 0, 0.36], ["candelabro", 4.2, -46.3, 0, 0.36], ["leggio", 0, -47.5, 0, 0.36], ["libreria_alta", -7.7, -12.5, 90, 0.05], ["sedia", -3, -52.3, 0, 0.36], ["sedia", 3, -52.3, 0, 0.36]]:
 		var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4], q[2]); n.rotation_degrees.y = q[3]; c.add_child(n)

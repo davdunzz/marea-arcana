@@ -1,15 +1,18 @@
 # Crediti e licenze
 
-Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, castello di Astralba, interni della scuola, abiti dei personaggi, granchi, spaventapasseri, guardiani di pietra, palme, coralli, faraglioni, polene, la tartaruga Dondola, la Muta, shader e codice sono originali.
+Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, case, porto, castello di Astralba, interni della scuola, abiti dei personaggi, pelo, squame e piume degli animali, granchi, spaventapasseri, guardiani di pietra, palme, coralli, faraglioni, polene, la tartaruga Dondola, la Muta, shader e codice sono originali.
 
 | Materiale | Autore | Licenza |
 |---|---|---|
 | Godot Engine 4.7 | Juan Linietsky, Ariel Manzur e collaboratori | MIT |
-| Medieval Village MegaKit, Modular Character Outfits – Fantasy, Universal Animation Library, animali, pesci, nemici e oggetti | [Quaternius](https://quaternius.com) | CC0 |
-| Volti, capelli, barbe, occhi e pelle dei personaggi, mani, rimodellati e semplificati | [MakeHuman](http://www.makehumancommunity.org) | CC0 |
+| Universal Animation Library, sagome e movimenti di animali, pesci e nemici (levigati e rivestiti di nuovo), oggetti | [Quaternius](https://quaternius.com) | CC0 |
+| Volti e mani dei personaggi, rimodellati e semplificati | [MakeHuman](http://www.makehumancommunity.org) | CC0 |
 | Dragonessa, serpente, squalo, gabbiani e parte dei gesti dei personaggi | [Mesh2Motion](https://mesh2motion.org) | CC0 |
 | Alberi generati con EZ-Tree | [Daniel Greenheck](https://github.com/dgreenheck/ez-tree) | MIT |
-| Rocce, terreni, rovine e texture | [Poly Haven](https://polyhaven.com), [ambientCG](https://ambientcg.com) | CC0 |
+| Terreni, pietre, mattoni, legni, stoffe, cortecce, rocce, piante, navi, mobili, armi e oggetti scansionati dal vero | [Poly Haven](https://polyhaven.com), [ambientCG](https://ambientcg.com), dalle copie pubbliche di [zuujis-cc0](https://github.com/zuujis-cc0) | CC0 |
+| Corteccia di betulla | [webgpu-biome](https://github.com/jakobholmelund/webgpu-biome), Jakob Holmelund | MIT |
+| La Luna | «4K Moon with 30 Lighting Angles», [OpenGameArt](https://opengameart.org/content/4k-moon-with-30-lighting-angles) | CC0 |
+| Corpi, pelle fotografica, occhi, sopracciglia e capelli delle persone (acconciature di Elvaerwyn, RehmanPolanski, Margaret Toigo) | [MakeHuman](http://www.makehumancommunity.org) | CC0 |
 | Statua «Nemetona_NatureBeauty», ridotta e ricolorata | JOJObrush | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Arco «Portal Frame», ridotto e ricolorato | soidev | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Sequenza animata del fuoco | [Babylon.js Assets](https://github.com/BabylonJS/Assets) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

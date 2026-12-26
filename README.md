@@ -9,6 +9,8 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 
 **Fra un capitolo e l'altro.** Diciotto incarichi nei villaggi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
 
+**Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Settanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare.
+
 **Il tuo mago.** Trentuno medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
 
 ## In English
@@ -18,11 +20,11 @@ Download [MareaArcana.exe](https://github.com/davdunzz/marea-arcana/releases/lat
 
 ## Scarica e gioca
 
-**[Scarica MareaArcana.exe](https://github.com/davdunzz/marea-arcana/releases/latest/download/MareaArcana.exe)** e aprilo. È un file solo, niente da installare.
+**[Scarica MareaArcana.exe](https://github.com/davdunzz/marea-arcana/releases/latest/download/MareaArcana.exe)** e aprilo. È un file solo (circa 1,4 GB), niente da installare.
 
 Alla prima apertura Windows può mostrare «PC protetto da Windows», perché il file non ha una firma a pagamento: clic su **Ulteriori informazioni**, poi **Esegui comunque**.
 
-Serve Windows 10 o 11 a 64 bit con una scheda video che supporti Vulkan 1.2 o DirectX 12. La qualità si adatta da sola e si cambia in *Opzioni*.
+Serve Windows 10 o 11 a 64 bit con una scheda video che supporti Vulkan 1.2 o DirectX 12. Consigliata una scheda con almeno 4 GB di memoria video; con meno, o con la grafica integrata, il gioco alleggerisce da solo. La qualità si cambia in *Opzioni*.
 
 ## Aggiornamenti
 
@@ -57,6 +59,7 @@ Progetto [Godot 4.7.2](https://godotengine.org), GDScript, senza plugin né DLL.
 - `boot/` avvio e aggiornamento automatico (parte prima di ogni patch)
 - `game/` il gioco: `gioco.gd` regia e salvataggi, `storia.gd`, `storia2.gd` e `storia3.gd` missioni, `isole.gd` l'arcipelago del Libro Terzo, `tartaruga.gd`, `muta.gd`, `tentacolo.gd` e `squalo.gd` chi ci abita, `testi*.gd` dialoghi, `lingua.gd` e `testi/en.json` l'inglese (`tools/lingua.py` elenca le frasi da tradurre), `igiene.gd` il filtro che toglie i pixel infiniti prima del bagliore, `incarichi.gd` e `testi_inc.gd` incarichi dei villaggi, `scene.gd` e `regia.gd` scene filmate, `arte.gd` livelli, congiunzioni e bestiario, `nemico.gd` e `bestie.gd` creature, `pesca.gd` la pesca, `mano.gd` la mano in prima persona e i suoi gesti, `mago.gd` vesti, bacchette e colori, `traguardi.gd` le medaglie, `ricordi.gd` rivincite e nuovo giro, `rapporto.gd` il testo per segnalare un problema, `agio.gd` leggibilità, `scuola.gd` gli interni di Astralba, `lezioni.gd` le lezioni, `magia.gd` incantesimi, `mondo.gd` terreno, `mare.gd` onde, `cielo.gd` tempo e luce
 - `shaders/`, `assets/`
+- `tools/hd/` materiali scansionati, case, porto, castello, scogliere, vegetazione, pelo e pelle degli animali; `tools/umani/` corpi, volti e vestiti delle persone
 - `tools/` generatori di mappe, modelli, musica e suoni (leggono i pacchetti originali da cartelle locali, indicate in cima a ogni file); `pubblica.py` crea le versioni
 - `tools/scuola.py` modella le stanze della scuola e ne precalcola la luce con Blender Cycles (`pip install bpy`): `python3 tools/scuola.py biblioteca spp=96`
 - `tools/mano/` la mano, la manica (stoffa simulata con Blender) e le otto bacchette; `tools/trailer.py` musica, cartelli e montaggio del filmato girato da `test/trailer.tscn`

@@ -2226,9 +2226,6 @@
 "Premi un tasto…": "Press a key…",
 "Button": null,
 "Un gioco di Davide La Bianca, costruito con Godot Engine (MIT)": "A game by Davide La Bianca, built with Godot Engine (MIT)",
-"Modelli medievali, personaggi, animali e animazioni: Quaternius (CC0)": "Medieval models, characters, animals and animations: Quaternius (CC0)",
-"Alberi: EZ-Tree di Daniel Greenheck (MIT)": "Trees: EZ-Tree by Daniel Greenheck (MIT)",
-"Rocce, terreni e rovine: Poly Haven e ambientCG (CC0)": "Rocks, terrain and ruins: Poly Haven and ambientCG (CC0)",
 "«Nemetona_NatureBeauty» di JOJObrush e «Portal Frame» di soidev (CC BY 4.0, modificati)": "“Nemetona_NatureBeauty” by JOJObrush and “Portal Frame” by soidev (CC BY 4.0, modified)",
 "Effetti di fuoco: Babylon.js Assets (CC BY 4.0) · Fumo e rune: PlayCanvas (MIT)": "Fire effects: Babylon.js Assets (CC BY 4.0) · Smoke and runes: PlayCanvas (MIT)",
 "Suoni strumentali: FluidR3 GM (MIT) · Passi: Fantozzi's Footsteps (CC0)": "Instrument sounds: FluidR3 GM (MIT) · Footsteps: Fantozzi’s Footsteps (CC0)",
@@ -2298,6 +2295,7 @@
 "Campo visivo": "Field of view",
 "Tremolio della camera": "Camera shake",
 "Mostra i fotogrammi al secondo": "Show frames per second",
+"Oltre il 100% il gioco disegna più punti dello schermo: immagine più nitida, per schede molto potenti.": "Above 100% the game draws more points than your screen has: a sharper image, for very powerful cards.",
 "La fluidità automatica abbassa un poco la risoluzione quando la scheda fatica, e la rialza quando può.": "Automatic smoothness lowers the resolution a little when your card is struggling, and raises it again when it can.",
 "Difficoltà": "Difficulty",
 "Racconto": "Story",
@@ -2735,6 +2733,9 @@
 "Questa partita": "This game",
 "Storia, incarichi, raccolte, incantesimi e scuola, tutto insieme.": "Story, errands, collections, spells and school, all together.",
 "Medaglie: %d su %d. Restano tue anche cominciando da capo.": "Medals: %d of %d. They stay yours even if you start over.",
-"Volti, capelli e mani: MakeHuman (CC0) · Dragonessa, serpenti, gabbiani e gesti: Mesh2Motion (CC0)": "Faces, hair and hands: MakeHuman (CC0) · Dragon, snakes, seagulls and gestures: Mesh2Motion (CC0)",
-"Vetrate: The Metropolitan Museum of Art, Open Access · Icone delle medaglie: game-icons.net (CC BY 3.0)": "Stained glass: The Metropolitan Museum of Art, Open Access · Medal icons: game-icons.net (CC BY 3.0)"
+"Vetrate: The Metropolitan Museum of Art, Open Access · Icone delle medaglie: game-icons.net (CC BY 3.0)": "Stained glass: The Metropolitan Museum of Art, Open Access · Medal icons: game-icons.net (CC BY 3.0)",
+"Animazioni e sagome degli animali: Quaternius (CC0)": "Animations and animal shapes: Quaternius (CC0)",
+"Alberi: EZ-Tree di Daniel Greenheck (MIT) · Corteccia di betulla: Jakob Holmelund (MIT)": "Trees: EZ-Tree by Daniel Greenheck (MIT) · Birch bark: Jakob Holmelund (MIT)",
+"Terreni, pietre, legni, stoffe, piante, navi e oggetti scansionati dal vero: Poly Haven e ambientCG (CC0)": "Terrain, stone, wood, cloth, plants, ships and objects scanned from life: Poly Haven and ambientCG (CC0)",
+"Volti, corpi, capelli e mani: MakeHuman (CC0) · Dragonessa, serpenti, gabbiani e gesti: Mesh2Motion (CC0)": "Faces, bodies, hair and hands: MakeHuman (CC0) · Dragon, snakes, seagulls and gestures: Mesh2Motion (CC0)"
 }

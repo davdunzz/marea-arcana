@@ -55,7 +55,7 @@ var ombre := 0
 
 func _ready() -> void:
 	vita_max = 2100.0 * [0.75, 1.0, 1.25][int(G.opz.get("difficolta", 1))] * lerpf(1.0, G.rinforzo().x, 0.7); vita = vita_max; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	mod = Mats.scena("personaggi/silente"); mat_ombra = Mats.prendi("ombra").duplicate()
+	mod = Mats.scena("corpi/silente"); mat_ombra = Mats.prendi("ombra").duplicate()
 	for m in mod.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count(): if m.get_surface_override_material(i) is ShaderMaterial: m.set_surface_override_material(i, mat_ombra)
 	add_child(mod); mod.scale = Vector3.ONE * 2.0; anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a("fermo")
 	Fx.emetti(self, {"n": 34, "vita": 2.2, "m": Fx.mat_fumo(), "dim": 2.4, "vel": 0.3, "vel2": 1.0, "forma": 0.8, "pos": Vector3(0, 0.7, 0), "col": [Color(0.03, 0.02, 0.06, 0), Color(0.05, 0.03, 0.10, 0.55), Color(0.05, 0.03, 0.10, 0)], "scala": [0.6, 1.0, 1.6], "anim": true}); Fx.magia_aria(self, VIOLA_, 1.6, 26)

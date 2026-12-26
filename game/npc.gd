@@ -5,7 +5,7 @@ const Mats = preload("res://game/mats.gd")
 const Pg = preload("res://game/pg.gd")
 const Persone = preload("res://game/persone.gd")
 const Volto = preload("res://game/volto.gd")
-const RIPOSO := ["fermo", "fermo2", "fermo3", "conserte", "fermo"]      # chi non ha un mestiere cambia posa ogni tanto
+const RIPOSO := ["fermo3", "fermo2", "fermo3", "conserte", "fermo2"]      # chi non ha un mestiere cambia posa ogni tanto
 # attrezzi in mano, per mestiere: modello, osso, dove, gradi, scala, suono a ogni giro
 const ARNESI := {
 	"martella": ["oggetti/martello", "hand_r", Vector3(-0.076, 0.08, 0.03), Vector3(0, 0, 90), 0.127, "s_campana"],
@@ -102,7 +102,9 @@ func _orario() -> void:
 	if not G.gioco.ha_interagibile("npc_" + id) and not frasi.is_empty(): G.gioco.interagibile("npc_" + id, self, 2.8, "Parla con " + nome, func(): G.storia._chiacchiera(self), 1.3)
 
 func piazza(p: Vector3, gradi: float, y := INF) -> void: _y_fisso = y; global_position = Vector3(p.x, G.alt(p.x, p.z) if y == INF else y, p.z); _yaw = deg_to_rad(gradi); _yaw0 = _yaw; mod.rotation.y = _yaw
-func _a(n: String, v := 1.0) -> void: if _an != n: _an = n; anim.play(n, 0.3, v)
+func _a(n: String, v := 1.0) -> void:
+	if n == "fermo": n = "fermo3"      # la posa in cui i vestiti sono stati drappeggiati
+	if _an != n: _an = n; anim.play(n, 0.3, v)
 
 func _process(dt: float) -> void:
 	if G.pg == null: return

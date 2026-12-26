@@ -16,7 +16,7 @@ jobs:
   costruisci:
     name: Prova e costruisci
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
       - name: Godot in cache
@@ -45,6 +45,8 @@ jobs:
         run: |
           echo '{"base":""}' > boot/base.json
           godot --headless --path . --import 2>&1 | tail -5
+          godot --headless --path . --script res://tools/arr.gd 2>&1 | grep arr
+          df -h / | tail -1
           python3 tools/prova.py script
       - name: Il bot gioca la storia
         run: python3 tools/prova.py storia
@@ -62,7 +64,7 @@ jobs:
     name: Prova su Windows
     needs: costruisci
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -125,7 +127,7 @@ jobs:
     name: Prova dell'aggiornamento automatico
     needs: pubblica
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - name: Scarica il gioco come farebbe un amico e aprilo
         shell: pwsh

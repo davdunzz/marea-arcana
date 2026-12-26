@@ -25,4 +25,4 @@ func _ready() -> void:
 		G.magia.auto_tieni = s == "vis"; G.magia.premi(); await fr({"ignis": 9, "ignis2": 22, "vis": 50, "gelum": 9, "fulgur": 6, "scutum": 30, "volatus": 90, "nexus": 12, "lux": 12}.get(s, 10)); await foto(s); G.magia.auto_tieni = false
 		if s == "volatus": G.pg.scendi_scopa(); await fr(60)
 		await fr(20)
-	get_tree().quit()
+	OS.kill(OS.get_process_id())

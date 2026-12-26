@@ -5,7 +5,6 @@ const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Testi3 = preload("res://game/testi3.gd")
 const Tartaruga = preload("res://game/tartaruga.gd")
-const BLU := {"MI_RoundTiles": "TegoleBlu"}
 const VIA_LUMI := Vector3(0.17, 0, -0.985)      # da che parte se ne vanno le lanterne
 const TITOLI := {"capo": ["Un'isola", "Nessuno si ricorda più come si chiama"], "tartaruga": ["Un'altra isola", "Tonda. Molto tonda"], "cimitero": ["Il cimitero delle navi", "Più relitti che scogli"], "vetro": ["L'isola che fuma", "Sabbia nera e un vulcano a metà sbadiglio"], "sirene": ["Le guglie", "Nella nebbia, qualcuno canta"], "sommersa": ["Una torre in mezzo al mare", "Sotto, una città"], "ultima": ["L'ultima isola", "Hai già camminato su questa sabbia"]}
 const DI := {"capo": "ancora", "tartaruga": "dondola", "cimitero": "promessa", "vetro": "vetriola", "sommersa": "altomare", "ultima": "ultima"}
@@ -42,7 +41,7 @@ func costruisci(l: Node3D) -> void:
 func _casa(p: String, x: float, z: float, ry: float, nome := "", dy := 0.05) -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9
 	for o in [Vector2(0, 0), Vector2(3, 4), Vector2(-3, 4), Vector2(3, -4), Vector2(-3, -4)]: y = maxf(y, G.alt(x + o.x * cos(a) + o.y * sin(a), z - o.x * sin(a) + o.y * cos(a)))
-	return L.metti("edifici/" + p, x, z, ry, dy, 1.0, 1800.0, nome, y, BLU)
+	var n: Node3D = L.metti("edifici/" + p, x, z, ry, dy, 1.0, 1800.0, nome, y); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0), 8); return n
 
 func _asse(a: Vector3, b: Vector3, larga := 1.3) -> Node3D:
 	## una passerella: tavola inclinata fra due punti, ci si cammina
@@ -65,7 +64,7 @@ func _capo() -> void:
 	var k := 0
 	for q in [[-492.0, -1094.0, 176.0], [-518.0, -1092.0, 188.0], [-404.0, -1100.0, 192.0]]:
 		var n: Node3D = L.metti("arcipelago/palafitta", q[0], q[1], q[2], 0, 1, 1200, "palafitta%d" % k, 2.0); var c: Node3D = L._modello("edifici/capanna"); n.add_child(c); c.position = Vector3(0, 0.02, -1.4); c.scale = Vector3(0.86, 0.86, 0.80); c.rotation_degrees.y = 0
-		for m in c.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 1200.0
+		Mats.portata(c, 1200.0)
 		L.luce(n, n.basis * Vector3(0, 2.1, 3.2), Color(1.0, 0.66, 0.34), 1.6, 8.0); L.a_galla(L.metti("oggetti/barchetta", q[0] + 7.5, q[1] + 2.0, 20 + k * 40, 0, 1, 500, "", -0.16), -0.16); k += 1
 	for q in [["pesce", -1.3, 5.0], ["canna", 1.2, 6.0], ["cassa", 1.1, -4.0], ["barile", 1.2, -5.2]]: L.metti("oggetti/" + q[0], P.molo.x + q[1], P.molo.z + 9 + q[2], k * 50, 0, 1, 140, "", 1.33)
 	# il faro
@@ -88,9 +87,10 @@ func _cimitero() -> void:
 	var r: Vector3 = P.relitto; var c: Vector3 = P.cimitero
 	var po: Node3D = L.metti("arcipelago/relitto_poppa", r.x, r.z, 24, 0, 1, 2600, "poppa", r.y - 2.7); po.rotation_degrees = Vector3(3.5, 24, -4.0)
 	var pr: Node3D = L.metti("arcipelago/relitto_prua", r.x + 26, r.z + 21, 62, 0, 1, 2600, "prua", -4.6); pr.rotation_degrees = Vector3(-11, 62, 17)
-	var ponte := po.transform * Vector3(-3.2, 4.85, -5.0); var via := po.transform * Vector3(-11.5, 0, -5.4); _asse(Vector3(via.x, G.alt(via.x, via.z) + 0.02, via.z), ponte, 1.7)
-	_nodo("giornale", po.transform * Vector3(0.6, 4.95, -9.4)); L.metti("oggetti/leggio", 0, 0, 24, 0, 0.9, 120, "leggio3", 0).position = po.transform * Vector3(0.6, 4.85, -9.4); _nodo("plancia", po.transform * Vector3(-1.7, 4.85, -9.2)); var cass := StaticBody3D.new(); cass.collision_layer = 1; po.add_child(cass); var cst := CollisionShape3D.new(); var cbx := BoxShape3D.new(); cbx.size = Vector3(6.8, 2.4, 5.8); cst.shape = cbx; cst.position = Vector3(0, 5.6, -14.6); cass.add_child(cst)      # il cassero e' pieno
-	for q in [["barile", 2.6, -3.0], ["cassa", 2.4, -6.4], ["barile", -2.7, -11.0], ["ossa", -1.0, -4.0]]: var n: Node3D = L._modello("oggetti/" + q[0]); po.add_child(n); n.position = Vector3(q[1], 4.85, q[2]); n.rotation_degrees.y = q[2] * 40; for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 110.0
+	var q_ponte := func(z: float) -> float: return 4.88 + (-5.0 - z) * 0.111
+	var ponte := po.transform * Vector3(-3.2, 4.92, -5.0); var via := po.transform * Vector3(-11.5, 0, -5.4); _asse(Vector3(via.x, G.alt(via.x, via.z) + 0.02, via.z), ponte, 1.7)
+	_nodo("giornale", po.transform * Vector3(1.3, q_ponte.call(-9.6) + 0.10, -9.6)); L.metti("oggetti/leggio", 0, 0, 24, 0, 0.9, 120, "leggio3", 0).position = po.transform * Vector3(1.3, q_ponte.call(-9.6), -9.6); _nodo("plancia", po.transform * Vector3(-1.7, q_ponte.call(-9.2), -9.2)); var cass := StaticBody3D.new(); cass.collision_layer = 1; po.add_child(cass); var cst := CollisionShape3D.new(); var cbx := BoxShape3D.new(); cbx.size = Vector3(8.4, 5.0, 6.0); cst.shape = cbx; cst.position = Vector3(0, 6.2, -15.1); cass.add_child(cst)      # il cassero e' pieno
+	for q in [["barile", 2.9, -4.1], ["cassa", 2.6, -7.0], ["barile", -2.6, -11.0], ["ossa", -1.0, -4.4]]: var n: Node3D = L._modello("oggetti/" + q[0]); po.add_child(n); n.position = Vector3(q[1], q_ponte.call(q[2]), q[2]); n.rotation_degrees.y = q[2] * 40; for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 110.0
 	# gli altri: velieri inclinati, alberi che spuntano dall'acqua
 	for q in [[c.x - 62, c.z + 34, 150, -7.0, Vector3(8, 0, 31)], [c.x - 40, c.z - 92, 40, -8.2, Vector3(-14, 0, -20)], [c.x + 96, c.z - 58, 290, -6.2, Vector3(5, 0, -38)], [c.x + 18, c.z + 118, 210, -8.6, Vector3(20, 0, 12)], [c.x + 160, c.z - 150, 120, -9.5, Vector3(-9, 0, 24)]]:
 		var n: Node3D = L.metti("oggetti/veliero", q[0], q[1], q[2], 0, 0.95, 2600, "", q[3]); n.rotation_degrees = Vector3(q[4].x, q[2], q[4].z)
@@ -166,9 +166,14 @@ func _sommersa() -> void:
 func _alghe(c: Vector3) -> void:
 	## praterie di alghe che ondeggiano e coralli
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for r in 2:
-		var d := Vector3(cos(r * PI / 2), 0, sin(r * PI / 2)) * 0.09
-		for k in 6: var y0 := k / 6.0; var y1 := (k + 1) / 6.0; var w0 := 1.0 - y0 * 0.8; var w1 := 1.0 - y1 * 0.8; for v in [[-d * w0, y0], [-d * w1, y1], [d * w0, y0], [d * w0, y0], [-d * w1, y1], [d * w1, y1]]: st.set_normal(Vector3(d.z, 0.4, -d.x).normalized()); st.set_uv(Vector2(0, v[1])); st.add_vertex(v[0] + Vector3(0, v[1], 0))
+	# un ciuffo: otto nastri sottili, ondulati, alti ognuno a modo suo. UV: di traverso, altezza; colore: caso
+	var r0 := RandomNumberGenerator.new(); r0.seed = 5
+	for r in 8:
+		var an := r * 2.39996 + r0.randf_range(-0.3, 0.3); var fuori := Vector3(cos(an), 0, sin(an)); var lato := Vector3(-sin(an + 0.6), 0, cos(an + 0.6)); var h := r0.randf_range(0.42, 1.0); var larga := r0.randf_range(0.014, 0.030); var pie := fuori * r0.randf_range(0.02, 0.13); var pende := r0.randf_range(0.05, 0.30); var f := r0.randf() * TAU; var q := r0.randf()
+		var punto := func(k: float, s: float) -> Vector3: return pie + fuori * pende * k * k * h + Vector3(0, k * h, 0) + (lato + fuori * sin(k * 15.0 + f + s) * 0.35) * s * larga * (0.35 + 1.1 * sin(PI * minf(k * 0.93 + 0.07, 1.0))) + lato * sin(k * 6.0 + f) * 0.018
+		for k in 6:
+			var a := k / 6.0; var b := (k + 1) / 6.0
+			for v in [[a, -1.0], [b, -1.0], [a, 1.0], [a, 1.0], [b, -1.0], [b, 1.0]]: st.set_normal((fuori * 0.6 + Vector3(0, 0.5, 0) + lato * v[1] * 0.35).normalized()); st.set_uv(Vector2(v[1] * 0.5 + 0.5, v[0])); st.set_color(Color(q, h, 0)); st.add_vertex(punto.call(v[0], v[1]))
 	var me := st.commit(); var ma := ShaderMaterial.new(); ma.shader = Mats.sh("alga"); me.surface_set_material(0, ma); var rg := RandomNumberGenerator.new(); rg.seed = 8; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = me; var tr := []
 	for i in 2600:
 		var a := rg.randf() * TAU; var r := sqrt(rg.randf()) * 135.0; var x := c.x + cos(a) * r; var z := c.z + sin(a) * r; if sin(x * 0.11) + cos(z * 0.13 + x * 0.05) < 0.25: continue

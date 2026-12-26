@@ -4,7 +4,7 @@ from kit import *
 import random,sys,time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';OUT=R+'assets/models/scuola/';OGG=R+'assets/models/oggetti/'
 A=np.array;rg=random.Random(5);PC='pietraCastello'
-COL={'oroP':[.80,.55,.16,1],'libroR':[.36,.07,.05,1],'libroB':[.06,.12,.26,1],'libroV':[.07,.20,.09,1],'libroG':[.42,.28,.09,1],'libroP':[.22,.08,.28,1],'cuoio':[.20,.10,.05,1],'cera':[.94,.89,.76,1],'carta':[.86,.78,.60,1],'casaS':[.5,.5,.5,1],'casaC':[.8,.8,.8,1],'nero':[.02,.02,.025,1],'velluto':[.16,.03,.05,1],'verdeL':[.05,.30,.14,1],'osso':[.75,.70,.58,1]}
+COL={'oroP':[.80,.55,.16,1],'libroR':[.16,.045,.035,1],'libroB':[.05,.065,.11,1],'libroV':[.055,.085,.045,1],'libroG':[.23,.145,.07,1],'libroP':[.11,.065,.05,1],'cuoio':[.20,.10,.05,1],'cera':[.94,.89,.76,1],'carta':[.86,.78,.60,1],'casaS':[.5,.5,.5,1],'casaC':[.8,.8,.8,1],'nero':[.02,.02,.025,1],'velluto':[.16,.03,.05,1],'verdeL':[.05,.30,.14,1],'osso':[.75,.70,.58,1]}
 CALDO=(1.0,.72,.46);FUOCO=(1.0,.56,.28);VERDE=(.50,1.0,.60);LUNA=(.56,.72,1.0);ORO=(1.0,.82,.54)
 class St:
     def __init__(s,nome,c,passo=.85):s.n=nome;s.m=Mesh(nome);s.m.colors.update(COL);s.c=A(c,float);s.lum=[];s.rt=[];s.passo=passo;s.fuochi=[];s.posti={}
@@ -170,14 +170,14 @@ def botte(st,l0,l1,c0,c1,y,h,asse='x',mat='calce',nerv='legnoS',passo=6.25,lun=(
 _ob={}
 def ogg(st,nome,x,y,z,ry=0,s=1.,col=False,mats=None,rx=0,rz=0):
     M=T(x,y,z,ry,s,rx,rz);mp={}
-    for q in load(OGG+nome+'.glb'):
+    for q in load4(OGG+nome+'.glb'):
         k=(mats or {}).get(q[1],q[1]);c=list(q[6]) if q[1]!='none' else [.28,.16,.09,1];b=k;i=0
         if 'wood' in k.lower() and max(c[:3])>.30:f=.27/max(c[:3]);c=[c[0]*f,c[1]*f*.86,c[2]*f*.74,1]
         while k in st.m.colors and np.abs(A(st.m.colors[k][:3])-A(c[:3])).max()>.02 and b not in COL and k!=(mats or {}).get(q[1]):i+=1;k=f'{b}~{i}'
         mp[q[1]]=k;st.m.colors.setdefault(k,c)
         st.m.raw(k,q[2],q[3],q[4],q[5],M)
     if col:
-        if nome not in _ob:a=np.concatenate([q[2] for q in load(OGG+nome+'.glb')]);_ob[nome]=(a.min(0),a.max(0))
+        if nome not in _ob:a=np.concatenate([q[2] for q in load4(OGG+nome+'.glb')]);_ob[nome]=(a.min(0),a.max(0))
         a,b=_ob[nome];st.m.colbox((b[0]-a[0])*.94,b[1]-a[1],(b[2]-a[2])*.94,M@T((a[0]+b[0])/2,a[1],(a[2]+b[2])/2))
 def candela(st,x,y,z,h=.22,r=.028,m=None):(m or st.m).cyl('cera',r,h,7,T(x,y,z),cap=True);(m or st.m).lathe('fiamma',[(0,-.01),(.020,.035),(.013,.075),(0,.13)],6,T(x,y+h+.02,z))
 def applique(st,x,y,z,nx,nz,e=2.6,col=CALDO,rt=0,doppia=True):
@@ -520,9 +520,10 @@ def duelli():
     return s
 def _arma():
     t=Mesh()
-    for a in(-38,38):t.gltf(OGG+'spada.glb',T(0,-.9,.02,0,1.7)@T(0,0,0,0,1,0,a)@T(0,-.1,0))
+    for a in(-38,38):
+        for q in load4(OGG+'spada.glb'):t.raw(q[1],*q[2:6],T(0,-.9,.02,0,1.7)@T(0,0,0,0,1,0,a)@T(0,-.1,0))
     t.lathe('oroP',[(0,.05),(.28,.03),(.34,0)],16,T(0,-.1,.10,rx=90));t.colors.update(COL)
-    for q in load(OGG+'spada.glb'):t.colors[q[1]]=q[6]
+    for q in load4(OGG+'spada.glb'):t.colors[q[1]]=q[6]
     return t
 @stanza
 def comune():
@@ -566,8 +567,7 @@ def comune():
     for sg in(-1,1):faccia(s,PC,[[x,Y+3.13,zc+sg*1.5],[x+.75,Y+3.13,zc+sg*1.5],[x+.15,H,zc+sg*.9],[x,H,zc+sg*.9]],(0,.1,sg))
     cassa(s,'pietraC',x,x+1.7,Y,Y+.10,zc-2.1,zc+2.1,'XYzZ',.5,col=True);[s.m.cyl('legnoS',.09,1.3,7,T(x+.32+q*.22,Y+.16+(q%2)*.12,zc-.65+q*.04,rx=90)) for q in range(3)];s.fuochi.append([x+.5,Y+.25,zc,1.25]);s.luce(x+.75,Y+.7,zc,26,FUOCO,.35,2.6);quadro(s,x+.55,Y+4.4,zc,90,1.4,1.8,6,'ritratto_comune');[candela(s,x+.5,Y+3.13,zc+q,.2) for q in(-1.9,-1.6,1.7,2.0)];ogg(s,'teschio',x+.5,Y+3.13,zc-1.2,90,1.2);s.luce(x+.7,Y+3.6,zc+1.8,1.0);s.luce(x+.7,Y+3.6,zc-1.7,1.0)
     # poltrone attorno al fuoco
-    def poltrona(px,pz,ry,w=.95):
-        t=Mesh();t.colors.update(COL);c='casaS';t.box(c,w,.34,.80,T(0,.14,0),.8);t.box(c,w,.78,.24,T(0,.40,-.36,rx=-8),.8);[t.box(c,.20,.56,.82,T(a*(w/2+.02),.10,0),.8) for a in(-1,1)];[t.cyl(c,.115,.84,8,T(a*(w/2+.02),.66,-.42,rx=90),.8) for a in(-1,1)];[t.cyl('legnoS',.04,.14,6,T(a*(w/2-.05),0,b*.32)) for a in(-1,1) for b in(-1,1)];t.box('casaC',w-.16,.12,.62,T(0,.46,.06),.8);s.m.add(t,T(px,Y,pz,ry));s.m.colbox(w+.3,.95,.95,T(px,Y,pz,ry))
+    def poltrona(px,pz,ry,w=.95):ogg(s,'divano_v' if w>1.5 else 'poltrona_v',px,Y,pz,ry,1);s.m.colbox(w+.1,.95,.85,T(px,Y,pz,ry))
     tappeto(s,-5.6,Y,zc,0,4.4,5.6,'tappetoC');s.m.colors['tappetoC']=[.5,.5,.5,1];poltrona(-3.7,zc,-90,1.9);poltrona(-6.2,zc-2.5,25);poltrona(-6.2,zc+2.5,155);tavolo(s,-5.5,Y,zc,0,.8,1.3,.44);pila(s,-5.6,Y+.44,zc+.3,3);candela(s,-5.4,Y+.44,zc-.3,.14,.035);s.luce(-5.4,Y+.85,zc-.3,.8);s.posto('poltrona0',-3.95,Y,zc-.45,-90);s.posto('poltrona1',-6.05,Y,zc-2.3,25);s.posto('poltrona2',-6.05,Y,zc+2.3,155);s.posto('focolare',-7.0,Y,zc,-90)
     # studio sotto il soppalco
     for px in(-6.6,-1.2):
@@ -683,7 +683,7 @@ def cripta():
 VETRI={'vetrata','piombo','rosone'}
 SPECIALI=VETRI|{'soffitto','fiamma','muto','nebula','buio','vetroC'}
 def albedo(k,c):
-    k=k.split('~')[0];d={'pietraCastello':(.34,.32,.30),'pietraC':(.42,.40,.38),'lastrico':(.26,.25,.23),'MI_UnevenBrick':(.27,.25,.22),'MI_Brick':(.33,.30,.27),'legnoC':(.24,.15,.09),'legnoS':(.13,.075,.045),'parquet':(.24,.13,.07),'maiolica':(.30,.27,.21),'calce':(.6,.56,.5),'libri':(.13,.08,.06),'nomi':(.18,.18,.2),'gonfaloni':(.22,.18,.2),'quadri':(.15,.12,.09),'lavagna':(.03,.05,.04),'ferro':(.05,.05,.055)}
+    k=k.split('~')[0];d={'strati':(.20,.15,.11),'arrediA':(.17,.12,.08),'arrediB':(.17,.13,.09),'pietraCastello':(.34,.32,.30),'pietraC':(.42,.40,.38),'lastrico':(.26,.25,.23),'MI_UnevenBrick':(.27,.25,.22),'MI_Brick':(.33,.30,.27),'legnoC':(.24,.15,.09),'legnoS':(.13,.075,.045),'parquet':(.24,.13,.07),'maiolica':(.30,.27,.21),'calce':(.6,.56,.5),'libri':(.13,.08,.06),'nomi':(.18,.18,.2),'gonfaloni':(.22,.18,.2),'quadri':(.15,.12,.09),'lavagna':(.03,.05,.04),'ferro':(.05,.05,.055)}
     if k in d:return d[k]
     if k.startswith('tappeto'):return tuple(min(.8,v*.75) for v in c[:3])
     return tuple(min(.8,max(.02,v)) for v in c[:3])
@@ -770,7 +770,8 @@ def scrivi(st,bl,luce):
         if norm:d['normalized']=True
         acc.append(d);return len(acc)-1
     for k,(P,N,U,I) in bl.items():
-        c=st.m.colors.get(k,[1,1,1,1]);mats.append({'name':k,'pbrMetallicRoughness':{'baseColorFactor':[float(x) for x in c],'roughnessFactor':.8,'metallicFactor':0}});at={'POSITION':put(P.astype(np.float32),'VEC3',5126,True),'NORMAL':put(N.astype(np.float32),'VEC3',5126),'TEXCOORD_0':put(U.astype(np.float32),'VEC2',5126)}
+        c=st.m.colors.get(k,[1,1,1,1]);mats.append({'name':k,'pbrMetallicRoughness':{'baseColorFactor':[float(x) for x in c],'roughnessFactor':.8,'metallicFactor':0}});at={'POSITION':put(P.astype(np.float32),'VEC3',5126,True),'NORMAL':put(N.astype(np.float32),'VEC3',5126),'TEXCOORD_0':put(U[:,:2].astype(np.float32),'VEC2',5126)}
+        if U.shape[1]>2:at['TEXCOORD_1']=put(U[:,2:].astype(np.float32),'VEC2',5126)
         if k in luce:at['COLOR_0']=put((np.sqrt(np.clip(luce[k]/4,0,1))*65535).round().astype(np.uint16),'VEC4',5123,norm=True)
         pr.append({'attributes':at,'indices':put(I.astype(np.uint32).ravel(),'SCALAR',5125,target=34963),'material':len(mats)-1})
     nodes=[{'name':st.n,'mesh':0}];ms=[{'name':st.n,'primitives':pr}]

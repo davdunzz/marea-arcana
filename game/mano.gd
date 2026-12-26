@@ -84,7 +84,7 @@ static func grezza(n: int) -> Node3D:
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	m_pelle = _m("mano", {"tinta": Mats._tx("mano_d"), "rilievo": Mats._tx("mano_n")}); m_veste = _m("veste_mano", {"trama": Mats._tx("tessuto_d"), "rilievo": Mats._tx("tessuto_n"), "ricamo": Mats._tx("mano_ricamo")}); m_cord = _m("cordone"); m_lino = _m("lino")
+	m_pelle = _m("mano", {"tinta": Mats._tx("mano_d"), "rilievo": Mats._tx("mano_n")}); m_veste = _m("veste_mano", {"strati_d": Mats.arr(Mats.HD + "strati_d.webp"), "strati_n": Mats.arr(Mats.HD + "strati_n.webp"), "rumore": load(Mats.T + "rumore.png"), "ricamo": Mats._tx("mano_ricamo")}); m_cord = _m("cordone"); m_lino = _m("lino")
 	var gr := {"grana": Mats._tx("mano_grana_n")}; m_legno = _m("bacchetta_v", gr); m_anello = _m("bacchetta_v", gr); m_oro = _m("bacchetta_v", gr)
 	for m in [m_pelle, m_veste, m_cord, m_lino, m_legno, m_anello, m_oro]: (m as ShaderMaterial).render_priority = 100
 	gomito = Node3D.new(); add_child(gomito); gomito.position = GOMITO; polso = Node3D.new(); gomito.add_child(polso); polso.position = POLSO - GOMITO
@@ -97,7 +97,7 @@ func _ready() -> void:
 
 func vesti() -> void:
 	## colori scelti dal giocatore, anello della Casa
-	var v: Dictionary = Mago.veste(); m_veste.set_shader_parameter("colore", v.stoffa); m_veste.set_shader_parameter("fodera", v.fodera); m_veste.set_shader_parameter("aurora", v.aurora); m_pelle.set_shader_parameter("tono", Mago.pelle())
+	var v: Dictionary = Mago.veste(); m_veste.set_shader_parameter("colore", (v.stoffa as Color) if v.luce > 0.0 else load("res://game/persone.gd").tintura(v.stoffa, "vell")); m_veste.set_shader_parameter("fodera", v.fodera); m_veste.set_shader_parameter("aurora", v.aurora); m_pelle.set_shader_parameter("tono", Mago.pelle())
 	for m in [m_veste, m_cord, m_lino]: m.set_shader_parameter("filo", v.filo); m.set_shader_parameter("brilla", v.luce)
 	var c: bool = G.dati.has("casa"); for a in anelli: (a as Node3D).visible = c
 	if c: m_anello.set_shader_parameter("lume", [Color(1.0, 0.66, 0.16), Color(0.10, 0.80, 0.80), Color(0.60, 0.28, 1.0)][int(G.dati.casa) % 3])

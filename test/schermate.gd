@@ -6,7 +6,7 @@ var opz := {"out": "/tmp/s", "mappa": "brumaria", "cosa": "menu,opzioni,crediti,
 var g: Node
 func foto(n: String) -> void:
 	get_viewport().disable_3d = false
-	for z in 3: await get_tree().process_frame
+	for z in 10: await get_tree().process_frame      # la luce del cielo si aggiorna in qualche fotogramma
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [opz.out, n], 0.9); get_viewport().disable_3d = true; print("foto ", n)
 func fr(n: int) -> void:
 	for i in n: await get_tree().process_frame

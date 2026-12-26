@@ -1,4 +1,4 @@
 shader_type spatial;
-render_mode cull_disabled,diffuse_burley;
+render_mode cull_disabled,diffuse_burley,ambient_light_disabled;
 #define NOMI
 #include "interno.gdshaderinc"

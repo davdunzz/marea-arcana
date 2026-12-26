@@ -108,7 +108,7 @@ func gira(piani: Array, opz := {}) -> void:
 func attore(id: String, p: Vector3, gradi: float, an := "fermo", scala := 1.0) -> Node3D:
 	## una persona in scena: cammina, parla, muove il volto
 	var Per = load("res://game/persone.gd"); var Pg = load("res://game/pg.gd"); var n := Node3D.new(); palco().add_child(n); n.global_position = p; n.rotation.y = deg_to_rad(gradi); n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var m: Node3D = Per.crea(id); n.add_child(m); m.scale = Vector3.ONE * scala; var a := AnimationPlayer.new(); a.name = "anim"; m.add_child(a); a.add_animation_library("", Pg.libreria()); a.play(an); a.seek(randf()); n.set_meta("anim", a); n.set_meta("mod", m); return n
-func anima(n: Node3D, an: String, v := 1.0, mix := 0.35) -> void: if is_instance_valid(n): (n.get_meta("anim") as AnimationPlayer).play(an, mix, v)
+func anima(n: Node3D, an: String, v := 1.0, mix := 0.35) -> void: if is_instance_valid(n): (n.get_meta("anim") as AnimationPlayer).play("fermo3" if an == "fermo" else an, mix, v)
 func va(n: Node3D, p: Vector3, t: float, an := "cammina") -> void:
 	if not is_instance_valid(n): return
 	var v := p - n.global_position; n.rotation.y = atan2(v.x, v.z); anima(n, an); var tw := n.create_tween(); tw.tween_property(n, "global_position", p, t); tw.tween_callback(func(): if an != "corri": anima(n, "fermo"))

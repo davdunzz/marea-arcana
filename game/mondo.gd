@@ -51,7 +51,7 @@ func carica(nome_: String) -> void:
 				b[(j * q + i) * 2] = mi; b[(j * q + i) * 2 + 1] = ma
 		piramide.append(b); a = b; k = q
 	mat = ShaderMaterial.new(); mat.shader = Mats.sh("terreno")
-	for x in [["altezze", tex_h], ["controllo", tex_ctrl], ["bioma", tex_bio], ["campi", tex_campi], ["strati_d", load("res://assets/tex/terreno_d.png")], ["strati_n", load("res://assets/tex/terreno_n.png")], ["meta", meta], ["cella", cella], ["foglia", foglia], ["lod_base", foglia * fattore]]: mat.set_shader_parameter(x[0], x[1])
+	for x in [["altezze", tex_h], ["controllo", tex_ctrl], ["bioma", tex_bio], ["campi", tex_campi], ["strati_d", Mats.arr("res://assets/tex/terreno_d.webp")], ["strati_n", Mats.arr("res://assets/tex/terreno_n.webp")], ["meta", meta], ["cella", cella], ["foglia", foglia], ["lod_base", foglia * fattore], ["rilievo", [0, 0, 10, 16][clampi(int(G.opz.get("qualita", 2)), 0, 3)]], ["chiara", 1.0 if nome == "arcipelago" else 0.0]]: mat.set_shader_parameter(x[0], x[1])
 	if dati.has("vulcano"): var v: Array = dati.vulcano; mat.set_shader_parameter("vulcano", Vector4(v[0], v[1], v[2], v[3]))
 	_griglia()
 
@@ -86,6 +86,18 @@ func normale(x: float, z: float, e := 1.0) -> Vector3:
 
 func _px(im: Image, x: float, z: float) -> Color:
 	var w := im.get_width(); return im.get_pixel(clampi(int((x + meta) / (2 * meta) * w), 0, w - 1), clampi(int((z + meta) / (2 * meta) * w), 0, w - 1))
+func calpesta(l: Array) -> void:
+	## terra battuta attorno alle case: [x, z, mezza larghezza, mezza profondita', giro]. L'erba si ferma prima dei muri
+	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()
+	for q in l:
+		var r: float = Vector2(q[2], q[3]).length() + 4.5; var c := cos(q[4]); var s := sin(q[4])
+		for j in range(maxi(0, int((q[1] - r + meta) / px)), mini(n - 1, int((q[1] + r + meta) / px)) + 1):
+			for i in range(maxi(0, int((q[0] - r + meta) / px)), mini(n - 1, int((q[0] + r + meta) / px)) + 1):
+				var x: float = (i + 0.5) * px - meta - q[0]; var z: float = (j + 0.5) * px - meta - q[1]; var u := maxf(absf(x * c - z * s) - q[2], 0.0); var v := maxf(absf(x * s + z * c) - q[3], 0.0)
+				var w := 1.0 - smoothstep(0.4, 4.2, sqrt(u * u + v * v) + sin(i * 1.7 + j * 0.9) * 0.45); if w <= 0.01: continue
+				var p := img_ctrl.get_pixel(i, j); w *= 1.0 - p.g * 0.9; p.r = maxf(p.r, w * 0.92); p.a *= 1.0 - w; p.b *= 1.0 - w; img_ctrl.set_pixel(i, j, p)
+	var im: Image = img_ctrl.duplicate(); im.generate_mipmaps(); tex_ctrl = ImageTexture.create_from_image(im); mat.set_shader_parameter("controllo", tex_ctrl)
+
 func controllo(x: float, z: float) -> Color: return _px(img_ctrl, x, z)
 func bioma(x: float, z: float) -> Color: return _px(img_bio, x, z)
 func aperto(x: float, z: float) -> float:

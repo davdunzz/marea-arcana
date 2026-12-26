@@ -25,4 +25,4 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 			var h := get_viewport().get_texture().get_image(); h.convert(Image.FORMAT_RGB8); f.blit_rect(h, Rect2i(0, 0, W, H), Vector2i((k - 1) * W, r * H))
 		st.corsa = 0.0; st.vel = Vector3.ZERO; st.tiene = false
-	f.save_jpg(a[0], 0.9); get_tree().quit()
+	f.save_jpg(a[0], 0.9); OS.kill(OS.get_process_id())

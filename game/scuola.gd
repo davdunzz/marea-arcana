@@ -11,7 +11,7 @@ const STRATO := 1 << 10            # le superfici con la luce cotta: le luci "di
 const ALTO := 700.0
 const LUCE := 0.76                 # quanto pesa la luce cotta
 const STANZE := {
-	"scale": {"t": "Salone delle Scale", "s": "Centoquarantadue, e una che non conta", "a": Vector3(-13.3, -1.5, -14.6), "b": Vector3(13.2, 29, 14.6), "y": 0.0, "v": ["biblioteca", "pozioni", "duelli", "comune", "studio"], "amb": Color(0.95, 0.80, 0.66), "e": 0.48},
+	"scale": {"t": "Salone delle Scale", "s": "Centoquarantadue, e una che non conta", "a": Vector3(-13.3, -1.5, -14.6), "b": Vector3(13.2, 29, 14.6), "y": 0.0, "v": ["biblioteca", "pozioni", "duelli", "comune", "studio"], "amb": Color(0.95, 0.80, 0.66), "e": 0.52, "k": 1.30},
 	"biblioteca": {"t": "Biblioteca", "s": "Si prega di non svegliare i libri", "a": Vector3(-52.6, 6.0, -9.8), "b": Vector3(-13.3, 21.5, 9.8), "y": 7.0, "v": ["scale"], "amb": Color(0.95, 0.79, 0.62), "e": 0.46},
 	"pozioni": {"t": "Aula di Pozioni", "s": "Lavarsi le mani. Contarle", "a": Vector3(-38.8, -5.0, -10.2), "b": Vector3(-12.6, 4.4, 10.2), "y": -4.0, "v": ["scale"], "amb": Color(0.72, 0.86, 0.66), "e": 0.34, "k": 0.70, "luce": Color(0.92, 1.0, 0.80), "le": 0.7},
 	"duelli": {"t": "Sala dei Duelli", "s": "Prima l'inchino, poi il resto", "a": Vector3(13.2, -1.0, -8.8), "b": Vector3(50.8, 12.6, 8.8), "y": 0.0, "v": ["scale"], "amb": Color(0.95, 0.82, 0.68), "e": 0.48},

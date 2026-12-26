@@ -32,6 +32,7 @@ def godot(*a):
     r = esegui(GODOT, '--headless', '--path', R, *a, check=False, capture_output=True, text=True); t = r.stdout + r.stderr
     gravi = [l for l in t.split('\n') if 'SCRIPT ERROR' in l or 'Parse Error' in l or 'Failed to export' in l or 'export template' in l.lower() and 'error' in l.lower()]
     if r.returncode or gravi: print(t[-6000:]); sys.exit('Godot ha fallito: ' + ' '.join(map(str, a)))
+def fogli(): godot('--script', 'res://tools/arr.gd')      # i fogli grandi dei materiali, gia' pronti per la scheda video (salta quelli che ci sono)
 def voce(p): return {'file': p.name, 'sha256': sha(p), 'byte': p.stat().st_size}
 
 def prepara():
@@ -47,6 +48,7 @@ def prepara():
 def costruisci():
     shutil.rmtree(DIST, ignore_errors=True); DIST.mkdir(parents=True); v = (R / 'VERSIONE').read_text().strip(); versione = f'{v}.{BUILD}'
     m = json.loads((PREV / 'manifest.json').read_text()) if (PREV / 'manifest.json').exists() else {}
+    fogli()
     base = m.get('base', ''); stessa = base.startswith(impronta()) and (PREV / 'base.pck').exists() and (PREV / 'MareaArcana.exe').exists()
     (R / 'versione.json').write_text(json.dumps({'versione': versione, 'build': BUILD}))
     if stessa:
@@ -56,7 +58,7 @@ def costruisci():
         else: shutil.copy(PREV / 'MareaArcana.exe', DIST / 'MareaArcana.exe')
     if not stessa:
         base = f'{impronta()}-{BUILD}'; (R / 'boot/base.json').write_text(json.dumps({'base': base})); godot('--import'); godot('--export-release', 'Windows', DIST / 'MareaArcana.exe'); godot('--export-pack', 'Windows', DIST / 'base.pck')
-        with tarfile.open(DIST / 'importati.tar', 'w') as t: t.add(R / '.godot/imported', '.godot/imported')
+        with tarfile.open(DIST / 'importati.tar', 'w') as t: t.add(R / '.godot/imported', '.godot/imported'); t.add(R / 'assets/arr', 'assets/arr')
     altri = [p.name for p in DIST.iterdir() if p.suffix.lower() == '.dll']
     if altri: sys.exit(f'Il gioco deve essere un solo file, ma ci sono {altri}')
     out = {'versione': versione, 'build': BUILD, 'base': base, 'patch': voce(DIST / 'patch.pck') if stessa else {'byte': 0}, 'exe': voce(DIST / 'MareaArcana.exe')}

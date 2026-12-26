@@ -1,5 +1,4 @@
 // interni con luce precalcolata nei vertici: rgb = candele e fuochi, a = finestre (cambia con l'ora)
-global uniform float notte;
 global uniform vec3 giocatore;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D nor : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -19,8 +18,7 @@ uniform sampler2D masch : filter_linear_mipmap, repeat_enable;
 uniform float lume=0.;
 varying vec3 wp;
 #endif
-instance uniform vec4 luci=vec4(1.);
-vec3 luce_cotta(vec4 c){vec3 a=c.rgb*c.rgb*4.*luci.rgb;float f=c.a*c.a*4.*luci.a;return a+f*mix(vec3(1.18,1.05,.88),vec3(.10,.16,.34),smoothstep(.1,.8,notte));}
+#include "res://shaders/luce_cotta.gdshaderinc"
 void vertex(){
 #ifdef PIATTO
 	op=VERTEX*scala.x;on=NORMAL;TANGENT=normalize(cross(vec3(0.,1.,.01),NORMAL)+vec3(1e-4));BINORMAL=cross(NORMAL,TANGENT);
@@ -41,7 +39,7 @@ void fragment(){
 #endif
 	vec2 n2=(r.xy*2.-1.)*fz;float ril=clamp(1.+n2.y*.85+n2.x*.45,.35,1.75);
 	NORMAL_MAP=r;NORMAL_MAP_DEPTH=fz;ALBEDO=c;METALLIC=metallo;SPECULAR=speculare;
-	EMISSION=c*luce_cotta(COLOR)*ril+c*luminoso;
+	EMISSION=illumina(c,COLOR,n2,ROUGHNESS,NORMAL,VIEW)+c*luminoso;
 #ifdef NOMI
 	vec3 mk=texture(masch,u).rgb;float d=length(wp-giocatore-vec3(0.,1.2,0.));float v=lume*smoothstep(11.,2.,d+sin(wp.x*1.7+wp.z*2.3+TIME*1.3)*1.2);EMISSION+=(vec3(1.,.74,.34)*mk.r*2.6+vec3(1.,.55,.18)*mk.g*.8)*v+vec3(.30,.16,.75)*mk.b*(.25+.2*sin(TIME*1.6+wp.z*.8))*.6;
 #endif

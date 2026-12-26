@@ -42,33 +42,47 @@ func _ready() -> void:
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
 
+static var _guardia: Thread
+static func chiudi() -> void:
+	## esce; se la scheda video sta ancora preparando gli effetti e il gioco resta appeso, dopo qualche secondo si chiude lo stesso
+	if _guardia: return
+	_guardia = Thread.new(); _guardia.start(func(): OS.delay_msec(6000); OS.kill(OS.get_process_id()))
+	(Engine.get_main_loop() as SceneTree).quit()
+
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST:
 		if in_gioco and not G.pg.fermo: salva()
-		get_tree().quit()
+		chiudi()
 	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and in_gioco and not G.prova and G.ui.schermo == null and G.ui.dial.is_empty() and not G.pg.fermo: G.ui.menu_pausa.call_deferred(); get_tree().paused = true
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
 	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "dondolio": 1.0, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
 	if FileAccess.file_exists(OPZ): var j = JSON.parse_string(FileAccess.get_file_as_string(OPZ)); if j is Dictionary: def.merge(j, true)
+	# la grafica della 4.0 chiede di piu': la prima volta la qualita' scelta prima si riporta a quella adatta alla scheda. Poi si cambia come si vuole
+	if int(def.get("grafica", 0)) < 4: def.qualita = mini(int(def.qualita), _indovina()); def["grafica"] = 4
 	for k in ["_versione", "_build", "_server"]: def[k] = G.opz.get(k, "")
 	if G.prova: def.lingua = "en" if "lingua=en" in OS.get_cmdline_user_args() else "it"; G.Lingua.prova = true
-	G.opz = def; G.opz["_versione"] = v; G.Lingua.scegli(G.opz.lingua == "en")
+	G.opz = def; load("res://game/mats.gd").meta_tex = _poca_memoria(int(def.qualita)); G.opz["_versione"] = v; G.Lingua.scegli(G.opz.lingua == "en")
 func _indovina() -> int:
 	var n := RenderingServer.get_video_adapter_name().to_lower(); var t := RenderingServer.get_video_adapter_type()
 	if t == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU or n.contains("intel") and not n.contains("arc") or n.contains("llvmpipe"): return 0
-	for k in ["rtx 30", "rtx 40", "rtx 50", "rx 68", "rx 69", "rx 7", "rx 9"]: if n.contains(k): return 2
+	for k in ["rtx", "gtx 108", "gtx 107", "gtx 166", "rx 57", "rx 66", "rx 67", "rx 68", "rx 69", "rx 7", "rx 9", "arc"]: if n.contains(k): return 2
 	return 1
+static func _poca_memoria(q: int) -> bool:
+	## schede integrate o con due giga: le tavole dei materiali si caricano a meta' lato
+	var n := RenderingServer.get_video_adapter_name().to_lower(); if q == 0: return true
+	for k in ["gtx 1050", "gt 10", "gtx 9", "gtx 7", "gtx 6", " mx", "radeon r7", "radeon r9", "quadro"]: if n.contains(k): return true
+	return false
 func salva_opzioni() -> void: var f := FileAccess.open(OPZ, FileAccess.WRITE); if f: f.store_string(JSON.stringify(G.opz)); f.close()
 func applica_opzioni(k: String) -> void:
 	var q := int(G.opz.qualita); var vp := get_viewport()
 	if k in ["*", "qualita", "scala"]:
-		G.cielo.qualita(q); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
+		G.cielo.qualita(q); load("res://game/mats.gd").qualita(q, get_tree()); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
 		if G.flora:
-			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.35][q]
+			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.ricche = [26.0, 48.0, 80.0, 110.0][q]; G.flora.medie = [110.0, 170.0, 260.0, 380.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.35][q]; G.flora.fili = [5.0, 7.0, 10.0, 14.0][q]
 			if k == "qualita" and in_gioco: G.flora.rifai()
-		if G.mondo: G.mondo.fattore = [2.6, 3.0, 3.0, 3.6][q]; G.mondo.mat.set_shader_parameter("lod_base", G.mondo.foglia * G.mondo.fattore); G.mondo.ultimo = Vector3(1e9, 0, 0)
+		if G.mondo: G.mondo.fattore = [2.6, 3.0, 3.0, 3.6][q]; G.mondo.mat.set_shader_parameter("lod_base", G.mondo.foglia * G.mondo.fattore); G.mondo.mat.set_shader_parameter("ombra_bosco", 1.0 if q == 0 else 0.0); G.mondo.ultimo = Vector3(1e9, 0, 0)
 	if k in ["*", "schermo"] and not G.prova: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if int(G.opz.schermo) == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
 	if k in ["*", "fps"]: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if int(G.opz.fps) == 0 else DisplayServer.VSYNC_DISABLED); Engine.max_fps = [0, 60, 120, 0][int(G.opz.fps)]
 	if k in ["*", "testi"]: G.ui.grandezza()
@@ -105,7 +119,7 @@ func _prova_avvio() -> void:
 	for q in [["scale", Vector3(0, 0, 9)], ["biblioteca", Vector3(-20, 7, 0.6)], ["pozioni", Vector3(-22, -4, 0)], ["duelli", Vector3(17, 0, 0)], ["comune", Vector3(0, 7, 18)], ["studio", Vector3(16, 14, 0)], ["cripta", Vector3(0, -60, -24)], ["muto", Vector3(0, -200, 12)]]:
 		G.scuola.metti_dentro(q[0], q[1], PI / 2); await get_tree().create_timer(0.7).timeout; var va: bool = G.scuola.dentro == q[0] and G.scuola.stanze.has(q[0]) and G.scuola.to_local(G.pg.global_position).distance_to(q[1]) < 1.2; if not va: r["scuola"] = false; print("PROVA scuola: qualcosa non va in ", q[0], " ", G.scuola.dentro, " ", G.scuola.to_local(G.pg.global_position))
 		if DisplayServer.get_name() != "headless" and q[0] in ["scale", "biblioteca"]: await _foto_prova(q[0])
-	var ok: bool = r.isola and r.cammina and r.brumaria and r.naviga and r.scuola; r["ok"] = ok; var f := FileAccess.open("user://prova.json", FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); print("PROVA ", JSON.stringify(r)); get_tree().quit(0 if ok else 3)
+	r["fogli"] = Mats.fogli_a_posto(); var ok: bool = r.isola and r.cammina and r.brumaria and r.naviga and r.scuola and r.fogli; r["ok"] = ok; var f := FileAccess.open("user://prova.json", FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); print("PROVA ", JSON.stringify(r)); get_tree().quit(0 if ok else 3)
 
 func _foto_prova(n: String) -> void:
 	for i in 3: await get_tree().process_frame
@@ -161,7 +175,7 @@ func _scalda() -> void:
 	var n := Node3D.new(); add_child(n); G.pg.cam.make_current(); n.global_position = G.pg.cam.global_position + G.pg.guarda() * 6.0
 	if not G.prova:
 		Fx.scoppio(n, Vector3.ZERO, Color(1, 0.5, 0.2), 0.5); Fx.fuoco(n, Vector3.ZERO, 0.5, false); Fx.cerchio(n, Color.WHITE, 0.5); Fx.vortice(n, Color.WHITE, 0.5); Fx.colonna(n, Color.WHITE, 2.0); G.magia.onda(n.global_position, Color.WHITE, 1.0)
-		for m in ["personaggi/silente", "oggetti/pagina", "oggetti/cristallo1"]: var s := Mats.scena(m); n.add_child(s); s.scale = Vector3.ONE * 0.1
+		for m in ["corpi/silente", "oggetti/pagina", "oggetti/cristallo1"]: var s := Mats.scena(m); n.add_child(s); s.scale = Vector3.ONE * 0.1
 	for i in (12 if not G.prova else 3): await get_tree().process_frame
 	n.queue_free()
 

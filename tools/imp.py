@@ -5,12 +5,13 @@ def w(f,imp,typ,par,extra=''):
     p=f+'.import'
     if os.path.exists(p) and '--tutto' not in sys.argv:return
     open(p,'w').write(f'[remap]\n\nimporter="{imp}"\ntype="{typ}"\n\n[deps]\n\nsource_file="res://{f[len(R):]}"\n\n[params]\n\n'+'\n'.join(f'{k}={v}' for k,v in par.items())+'\n')
-for f in glob.glob(R+'assets/tex/*'):
+for f in glob.glob(R+'assets/tex/*')+glob.glob(R+'assets/hd/*'):
     n=os.path.basename(f).split('.')[0]
-    if f.endswith('.import'):continue
-    if n in('terreno_d','terreno_n'):w(f,'2d_array_texture','CompressedTexture2DArray',{'compress/mode':2,'compress/high_quality':'true','mipmaps/generate':'true','slices/horizontal':1,'slices/vertical':9});continue
-    lossless=n in('rumore',)
-    w(f,'texture','CompressedTexture2D',{'compress/mode':0 if lossless else 2,'compress/high_quality':'false','compress/normal_map':1 if n.endswith('_n') or n=='increspa' else 2,'mipmaps/generate':'true','process/fix_alpha_border':'false' if n.startswith('f_') else 'true','detect_3d/compress_to':0})
+    if f.endswith('.import') or n in('nuvole3d','pelo3d'):continue
+    if n in('terreno_d','terreno_n','strati_d','strati_n') or n[:7] in('arrediA','arrediB'):      # li prepara tools/arr.gd
+        open(f+'.import','w').write('[remap]\n\nimporter="skip"\n');continue
+    lossless=n in('rumore','cumuli')
+    w(f,'texture','CompressedTexture2D',{'compress/mode':0 if lossless else 2,'compress/high_quality':'false','compress/normal_map':1 if n.endswith('_n') or n=='increspa' else 2,'mipmaps/generate':'true','process/fix_alpha_border':'false' if n.startswith(('f_','fr_','sagome','piantine')) else 'true','detect_3d/compress_to':0})
 for f in glob.glob(R+'assets/world/*/*.png'):
     w(f,'texture','CompressedTexture2D',{'compress/mode':0,'compress/normal_map':2,'mipmaps/generate':'true','process/fix_alpha_border':'false','detect_3d/compress_to':0})
 for f in glob.glob(R+'assets/models/**/*.glb',recursive=True):
