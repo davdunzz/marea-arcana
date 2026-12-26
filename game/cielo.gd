@@ -117,9 +117,9 @@ func meteo(o: Vector3, freddo: float) -> void:
 
 func fulmine() -> void:
 	lampo = randf_range(0.7, 1.3); var rit := randf_range(0.3, 2.2)
-	if interno < 0.5 and not sotto and G.mondo and randf() < 0.55:
+	if interno < 0.5 and not sotto and G.mondo and G.pg and randf() < 0.55:
 		# una volta su due si vede anche la saetta, lontana: il tuono arriva dopo, quanto la distanza vuole
-		var g := randf() * TAU; var d := randf_range(420.0, 800.0); var b := Vector3(G.vista.x + cos(g) * d, 0, G.vista.z + sin(g) * d); b.y = maxf(G.alt(b.x, b.z), 0.0); rit = d / 340.0
+		var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; var g := randf() * TAU; var d := randf_range(420.0, 800.0); var b := Vector3(o.x + cos(g) * d, 0, o.z + sin(g) * d); b.y = maxf(G.alt(b.x, b.z), 0.0); rit = d / 340.0
 		Saetta.colpo(self, b + Vector3(randf_range(-70, 70), randf_range(250, 340), randf_range(-70, 70)), b, Color(0.56, 0.66, 1.0), {"larga": 1.5, "rami": 12, "amp": 0.085, "nasce": 0.2, "dura": 0.5, "energia": 4.6, "minimo": 0.0062})
 	if G.suono: G.suono.tuono(rit)
 

@@ -36,6 +36,7 @@ static func _rete(a: Vector3, b: Vector3, larga: float, rami: int, livelli: int,
 
 static func colpo(dove: Node, a: Vector3, b: Vector3, col: Color, opz := {}) -> Node3D:
 	## opz: larga, rami, livelli, amp, terra, nasce, dura, energia, minimo
+	if not a.is_finite() or not b.is_finite() or a.distance_to(b) < 0.05: return null
 	_r.seed = hash(b) ^ Time.get_ticks_usec() if not G.prova else hash(b); var larga: float = opz.get("larga", 0.34); var rami: int = opz.get("rami", 14); var li: int = opz.get("livelli", 7); var am: float = opz.get("amp", 0.085); var dura: float = opz.get("dura", 0.42)
 	var n := Node3D.new(); n.top_level = true; dove.add_child(n); n.global_transform = Transform3D.IDENTITY; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/saetta.gdshader"); mat.set_shader_parameter("tinta", col); mat.set_shader_parameter("energia", opz.get("energia", 3.6)); mat.set_shader_parameter("minimo", opz.get("minimo", 0.0022)); var due := []
 	for k in 2:
