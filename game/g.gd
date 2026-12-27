@@ -22,6 +22,9 @@ static var regia: Node            # scene filmate
 static var incarichi: Node3D      # piccole storie dei villaggi
 static var isole: Node3D          # la terza mappa, quando c'e'
 static var pesca: Node3D
+static var vivo: Node3D           # il mondo da toccare
+static var folla: Node3D          # i passanti
+static var lavori: Node3D         # le bacheche dei paesi
 static var rapporto: Node         # il testo da mandare quando qualcosa non va
 static var vista := Vector3.INF     # durante le scene: dove sta la camera
 static var prova := false         # vero durante i test automatici

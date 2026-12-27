@@ -43,6 +43,7 @@ func carica() -> void:
 	var m = G.mondo
 	buf = FileAccess.get_file_as_bytes("res://assets/world/" + m.nome + "/flora.bin").to_float32_array()
 	tab = m.dati.flora
+	if m.nome == "brumaria": tab = tab.duplicate(true); buf = load("res://game/paesi.gd").sgombera(buf, tab, m.meta)
 	for s in tab:
 		if not SPECIE.has(s): continue
 		for v in tab[s].v:
@@ -161,26 +162,51 @@ func aggiorna(o: Vector3, subito := false) -> void:
 			for b in range(-t.r, t.r + 1):      # ogni tessera del mondo ha il suo posto fisso: camminando cambiano solo quelle nuove
 				var w := Vector2i(p.x + a, p.y + b); var i := posmod(w.x, n) * n + posmod(w.y, n)
 				if t.chi[i] == w and not subito: continue
-				t.chi[i] = w; var q: MultiMeshInstance3D = t.nodi[i]; q.position = Vector3(w.x * s, 0, w.y * s)
-				var y: float = m.altezza(q.position.x + s * 0.5, q.position.z + s * 0.5); q.visible = y > -8 and (t.lido or _cresce(q.position.x, q.position.z, s, t.fiori))
-				if t.lido:      # solo dove c'e' una riva
-					q.visible = y > -5.5 and y < 3.8
-					for e in [Vector2(0, 0), Vector2(s, 0), Vector2(0, s), Vector2(s, s)]: var z: float = m.altezza(q.position.x + e.x, q.position.z + e.y); if z > -5.5 and z < 3.8: q.visible = true
-				if q.visible: q.multimesh = t.mm[posmod(w.x * 3 + w.y * 5 + w.x * w.y, t.mm.size())]; q.custom_aabb = AABB(Vector3(-1, y - 14, -1), Vector3(s + 2, 28, s + 2))
+				t.chi[i] = w
+				if subito: _riempi(t, i, w)
+				else: coda_t.append([t, i, w])
+	if subito: coda_t.clear()
+	# le tessere nuove nascono in fondo, dove l'erba non si vede ancora: c'e' tempo per riempirle poche alla volta
+	var t0 := Time.get_ticks_usec(); var fatte := 0
+	while not coda_t.is_empty() and (fatte < 2 or Time.get_ticks_usec() - t0 < 450):
+		var q: Array = coda_t.pop_front(); if q[0].chi[q[1]] == q[2]: _riempi(q[0], q[1], q[2]); fatte += 1
 
-var _verde: PackedByteArray; var _verde_n := 0
+var coda_t: Array = []             # tessere d'erba da riempire: [tappeto, indice, quale]
+func _riempi(t: Dictionary, i: int, w: Vector2i) -> void:
+	var m = G.mondo; var s: float = t.lato; var q: MultiMeshInstance3D = t.nodi[i]; var x := w.x * s; var z := w.y * s; q.position = Vector3(x, 0, z)
+	var mi := 1e9; var ma := -1e9; var pas := 3 if s < 10.0 else 6
+	for a in pas + 1: for b in pas + 1: var y: float = m.altezza(x + s * a / pas, z + s * b / pas); mi = minf(mi, y); ma = maxf(ma, y)
+	q.custom_aabb = AABB(Vector3(-1, mi - 0.4 - (ma - mi) * 0.1, -1), Vector3(s + 2, (ma - mi) * 1.2 + 1.9, s + 2))      # stretta: cosi' una casa davanti la nasconde
+	if t.lido: q.visible = mi < 3.8 and ma > -5.5; if q.visible: q.multimesh = t.mm[posmod(w.x * 3 + w.y * 5 + w.x * w.y, t.mm.size())]
+	if t.lido: return
+	q.visible = false; if ma < 0.2: return
+	# solo i ciuffi che qui possono crescere: strade, piazze e sottobosco non danno lavoro alla scheda video
+	var V: Array = t.mm[posmod(w.x * 3 + w.y * 5 + w.x * w.y, t.mm.size())]; var nc: int = t.nc; var c: float = s / nc; var b := PackedFloat32Array(); var tot := 0
+	for a in nc:
+		for e in nc:
+			var d := _quanta(x + a * c, z + e * c, c, t.fiori); if d < 0.004: continue
+			var k := a * nc + e; var l: PackedFloat32Array = V[2][k]; var n := l.size() if d >= 1.0 else l.bsearch(d); if n == 0: continue
+			b.append_array((V[0] as PackedFloat32Array).slice(V[1][k] * 16, (V[1][k] + n) * 16)); tot += n
+	if tot == 0: return
+	b.resize(t.cn * 16); q.multimesh.buffer = b; q.multimesh.visible_instance_count = tot; q.visible = true
+
+var _ct: PackedByteArray; var _ct_n := 0
 func _semina() -> void:
-	## quanta erba c'e' in ogni quadro di terreno (dalla mappa dei suoli rimpicciolita): dove non ce n'e' la scheda video non lavora
-	_verde_n = 0; var im: Image = G.mondo.img_ctrl.duplicate(); if im.is_compressed() or im.get_format() != Image.FORMAT_RGBA8: return
-	im.clear_mipmaps(); var n := im.get_width() / 2; im.crop(n * 2, n * 2); im.shrink_x2()
-	_verde = im.get_data(); _verde_n = n
-func _cresce(x: float, z: float, s: float, fiori: bool) -> bool:
-	if _verde_n == 0: return true
-	var k: float = _verde_n / (2.0 * G.mondo.meta); var x0: float = x + G.mondo.meta; var z0: float = z + G.mondo.meta
-	for j in range(maxi(int((z0 - 1.5) * k), 0), mini(int((z0 + s + 1.5) * k) + 1, _verde_n)):
-		for i in range(maxi(int((x0 - 1.5) * k), 0), mini(int((x0 + s + 1.5) * k) + 1, _verde_n)):
-			var p := (j * _verde_n + i) * 4; if _verde[p + 3] > 3 or fiori and _verde[p + 2] > 40: return true
-	return false
+	## la mappa dei suoli, letta dalla CPU: dice quanta erba puo' crescere in ogni punto
+	_ct_n = 0; var im: Image = G.mondo.img_ctrl; if im.is_compressed(): return
+	if im.has_mipmaps() or im.get_format() != Image.FORMAT_RGBA8: im = im.duplicate(); im.clear_mipmaps(); im.convert(Image.FORMAT_RGBA8)
+	_ct = im.get_data(); _ct_n = im.get_width()
+func _quanta(x: float, z: float, l: float, fiori: bool) -> float:
+	## la densita' piu' alta che lo shader puo' trovare in questo quadretto: sopra questa soglia nessun ciuffo nasce
+	if _ct_n == 0: return 1.0
+	var k: float = _ct_n / (2.0 * G.mondo.meta); var x0: float = (x + G.mondo.meta) * k - 0.5; var z0: float = (z + G.mondo.meta) * k - 0.5; var i0 := maxi(int(x0), 0); var i1 := mini(int(x0 + l * k) + 1, _ct_n - 1); var a := 0; var b := 0
+	for j in range(maxi(int(z0), 0), mini(int(z0 + l * k) + 1, _ct_n - 1) + 1):
+		var r := (j * _ct_n + i0) * 4 + 3
+		for i in range(i0, i1 + 1):
+			if _ct[r] > a: a = _ct[r]
+			if fiori and _ct[r - 1] > b: b = _ct[r - 1]
+			r += 4
+	return maxf(a / 255.0 * 0.98, 0.56 if b > 70 else 0.0) if fiori else a / 255.0 * 1.36
 
 var mat_erba: Array = []
 func pavimenti() -> void:
@@ -192,7 +218,7 @@ func _erba() -> void:
 	var m = G.mondo
 	for t in tappeti:
 		for x in t.nodi: x.queue_free()
-	tappeti.clear(); mat_erba.clear(); _semina()
+	tappeti.clear(); coda_t.clear(); mat_erba.clear(); _semina()
 	if qualita_erba <= 0.0: return
 	var q := qualita_erba
 	# [maglia, lato, raggio in tessere, densita' al m2, distanza da, a, scala, shader]
@@ -206,19 +232,26 @@ func _erba() -> void:
 		else: mat.set_shader_parameter("tex", Mats._tx("piantine_d")); mat.set_shader_parameter("nor", Mats._tx("piantine_n"))
 		if d[7] == "erba" and G.mondo.nome == "brumaria": mat.set_shader_parameter("prato", Vector4(-800, -1330, 74, 0.42))      # il prato di Astralba e' rasato
 		var out: ArrayMesh = Mats.nuda("natura/lido" if d[7] == "lido" else "natura/erba", d[0]).duplicate(); for i in out.get_surface_count(): out.surface_set_material(i, mat)
-		var s: float = d[1]; var nx := maxi(2, int(round(s * sqrt(float(d[3]))))); var cn := nx * nx; var rg := RandomNumberGenerator.new(); rg.seed = 7; var mms := []
+		var s: float = d[1]; var nx := maxi(2, int(round(s * sqrt(float(d[3]))))); var cn := nx * nx; var rg := RandomNumberGenerator.new(); rg.seed = 7; var mms := []; var li: bool = d[7] == "lido"; var nc: int = 5 if s > 15.0 else (3 if s > 10.0 else int(s / 2.0))
 		for v in 6:
-			var b := PackedFloat32Array(); b.resize(cn * 16)
+			var l := []
+			for i in cn: var an := rg.randf() * TAU; var px := (i % nx + rg.randf()) / nx * s; var pz := (i / nx + rg.randf()) / nx * s; var r := rg.randf(); l.append([mini(int(px / s * nc), nc - 1) * nc + mini(int(pz / s * nc), nc - 1), r, an, px, pz, rg.randf()])
+			if not li: l.sort_custom(func(a, b): return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))      # in fila per quadretto, e dentro il quadretto dal piu' tenace al piu' raro
+			var b := PackedFloat32Array(); b.resize(cn * 16); var da := PackedInt32Array(); da.resize(nc * nc); da.fill(-1); var ri := []; for i in nc * nc: ri.append(PackedFloat32Array())
 			for i in cn:
-				var an := rg.randf() * TAU; var ca := cos(an); var sa := sin(an); var p := i * 16
-				b[p] = ca; b[p + 2] = sa; b[p + 3] = (i % nx + rg.randf()) / nx * s; b[p + 5] = 1; b[p + 8] = -sa; b[p + 10] = ca; b[p + 11] = (i / nx + rg.randf()) / nx * s; b[p + 12] = rg.randf(); b[p + 13] = rg.randf()
-			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = out; mm.instance_count = cn; mm.buffer = b; mms.append(mm)
-		var tp := {"lato": s, "r": d[2], "nodi": [], "chi": [], "mm": mms, "ultimo": Vector2i(1 << 30, 0), "lido": d[7] == "lido", "fiori": d[7] == "piantine"}; var mezza := s * 0.9
+				var e: Array = l[i]; var ca := cos(e[2]); var sa := sin(e[2]); var p := i * 16; b[p] = ca; b[p + 2] = sa; b[p + 3] = e[3]; b[p + 5] = 1; b[p + 8] = -sa; b[p + 10] = ca; b[p + 11] = e[4]; b[p + 12] = e[1]; b[p + 13] = e[5]
+				if da[e[0]] < 0: da[e[0]] = i
+				ri[e[0]].append(e[1])
+			mms.append(_molte(out, cn, b) if li else [b, da, ri])
+		var tp := {"lato": s, "r": d[2], "nodi": [], "chi": [], "mm": mms, "ultimo": Vector2i(1 << 30, 0), "lido": li, "fiori": d[7] == "piantine", "nc": nc, "cn": cn}; var mezza := s * 0.9
 		for i in (2 * d[2] + 1) * (2 * d[2] + 1):
-			var g := MultiMeshInstance3D.new(); g.multimesh = mms[0]; g.visible = false; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			var g := MultiMeshInstance3D.new(); g.multimesh = mms[0] if li else _molte(out, cn); g.visible = false; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			g.visibility_range_end = float(d[5]) + mezza + 1.0; g.visibility_range_begin = maxf(float(d[4]) - 6.0 - mezza, 0.0) if d[4] > 0.0 else 0.0; add_child(g); tp.nodi.append(g); tp.chi.append(Vector2i(1 << 30, 0))
 		tappeti.append(tp)
 	pavimenti()
+static func _molte(me: Mesh, n: int, b := PackedFloat32Array()) -> MultiMesh:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = me; mm.custom_aabb = AABB(Vector3(0, -50, 0), Vector3(20, 100, 20)); mm.instance_count = n; if not b.is_empty(): mm.buffer = b
+	return mm
 
 var basi := {}                    # specie -> punti della sua forma, in scala 1
 func _forma(s: String, sc: float) -> Array:
@@ -272,4 +305,4 @@ func rifai() -> void:
 
 func svuota() -> void:
 	for c in get_children(): c.queue_free()
-	vicini.clear(); celle.clear(); ricchi.clear(); coda_r.clear(); corpi.clear(); coda_c.clear(); indice.clear(); tappeti.clear(); coda.clear(); centro = Vector2i(9999, 9999); centro_r = centro
+	vicini.clear(); celle.clear(); ricchi.clear(); coda_r.clear(); corpi.clear(); coda_c.clear(); indice.clear(); tappeti.clear(); coda_t.clear(); coda.clear(); centro = Vector2i(9999, 9999); centro_r = centro

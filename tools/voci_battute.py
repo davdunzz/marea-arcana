@@ -66,6 +66,22 @@ def raccogli():
     for v, r in _godot('''	var T = load("res://game/testi.gd"); var T2 = load("res://game/testi2.gd"); var o := []
 	for c in T.CASE: o.append(["eudora", T.eudora_2("@", c[0])]); o.append(["eudora", T2.festa_2(c[0], "@")])
 	o.append(["porta", T2.porta_2("@")]); o.append(["tu", load("res://game/gioco.gd").BOTTIGLIE]); print("@@", JSON.stringify(o), "@@")'''): piu(v, r)
+    # il mondo da toccare: chi sta dietro le porte, chi passa per strada, il diario di chi fruga
+    for v, r in _godot('''	var T = load("res://game/testi_vivo.gd"); var o := []
+	for k in T.PORTE: o.append([k, T.PORTE[k]])
+	for k in T.STRADA: o.append([k, T.STRADA[k]])
+	for k in T.ORTO: o.append([k, [T.ORTO[k], ""]])
+	o.append(["diario", T.CAREZZE.values() + T.FONTANA + T.FRUGA + [T.PANCA, T.CAMPANA, T.ROTTO]]); print("@@", JSON.stringify(o), "@@")'''):
+        for t in r:
+            if t: B.add((v, t))
+    # i lavori delle bacheche
+    for v, r in _godot('''	var T = load("res://game/testi_lavori.gd"); var V = load("res://game/testi_vivo.gd").VOCI; var o := []
+	for k in T.GRAZIE: o.append([k, [T.GRAZIE[k]]])
+	for k in V: o.append([k, T.SALUTI + T.ASSALTO_GENTE])
+	for i in 4: o.append([["teo", "bimba"][i % 2], [T.BIMBI_RIDE[i], T.BIMBI_PRESO[i]]])
+	o.append(["diario", T.TARDI.values() + T.ASSALTO + T.FAMA.map(func(q): return q[2])]); var a := []; for k in T.AVVISI: a.append_array(T.AVVISI[k])
+	o.append(["tu", a.filter(func(t): return not t.contains("%s")) + ["Hai già un lavoro in corso.", "Lavori del giorno.", "Per oggi è tutto fatto. Avvisi nuovi a mezzanotte, o dopo un buon riposo su una panca.", "Due file di fogli. A sinistra le cacce, a destra i lavori."]]); print("@@", JSON.stringify(o), "@@")'''):
+        for t in r: B.add((v, t))
     for s in ['Senti?', '…Appunto.', 'Una luce. Una sola.', 'Perché si muove il pavimento?']: B.add(('diario', s))
     for v, s in [('ostro', '…Presenti. Tutti.'), ('marea', 'EHI! TU! HO VISTO LA NEBBIA CHE SI—'), ('marea', '…Perché guardi dietro di me?'), ('marea', 'Tappati le orecchie.'), ('muta', '…Marea.'), ('marea', 'Guarda. Si comincia.'), ('marea', 'Marea!'), ('narratore', "In fondo al Silenzio c'è qualcuno."), ('narratore', 'A sud, oltre le carte, qualcuno sta spegnendo le luci.')]: B.add((v, s))
     # battute scritte in mezzo al codice: [file, voce, quante parole hanno in comune con la riga]

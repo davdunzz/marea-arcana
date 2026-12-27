@@ -81,7 +81,8 @@ func _calma() -> void:
 	if t >= 1500: male("bloccato|fermo=%s dial=%s schermo=%s" % [G.pg.fermo, G.ui.dial.size(), G.ui.nome_schermo]); G.pg.fermo = false
 
 func prova(k: int) -> void:
-	await _calma(); var tipo: String = ["piedi", "piedi", "piedi", "luogo", "luogo", "barca", "scopa", "cavallo", "acqua", "menu"][randi() % 10]; if opz.mappa == "arcipelago" and tipo in ["scopa", "cavallo"]: tipo = ["barca", "sotto"][randi() % 2] if tipo == "cavallo" or not G.isole.ha("ultima") else tipo
+	await _calma(); var tipo: String = ["piedi", "piedi", "piedi", "luogo", "luogo", "barca", "scopa", "cavallo", "acqua", "menu", "paese", "paese"][randi() % 12]; if opz.mappa != "brumaria" and tipo == "paese": tipo = "luogo"
+	if opz.mappa == "arcipelago" and tipo in ["scopa", "cavallo"]: tipo = ["barca", "sotto"][randi() % 2] if tipo == "cavallo" or not G.isole.ha("ultima") else tipo
 	if opz.mappa == "isola" and tipo in ["cavallo"]: tipo = "piedi"
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.smonta(); G.pg.modo = "piedi"; G.pg.vita = G.pg.vita_max; var che := "prova %d %s" % [k, tipo]
@@ -89,6 +90,17 @@ func prova(k: int) -> void:
 	match tipo:
 		"piedi", "scopa", "cavallo": g._posa(_terra() + Vector3(0, 0.3, 0), randf() * TAU)
 		"luogo": var P: Array = G.luoghi.P.values(); var p: Vector3 = P[randi() % P.size()] + Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)); p.y = maxf(G.alt(p.x, p.z), 0.0) + 0.5; g._posa(p, randf() * TAU)
+		"paese":      # il mondo da toccare e i lavori delle bacheche
+			var e: Dictionary = G.vivo.cose[randi() % G.vivo.cose.size()]; var p: Vector3 = e.p + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2)); p.y = maxf(G.alt(p.x, p.z), 0.0) + 0.4; g._posa(p, randf() * TAU); G.dati.dispensa = {"zucca": randi() % 5, "mais": randi() % 3}; G.dati.monete = randi() % 9; await fr(8)
+			if not G.lavori.bacheche.is_empty() and randf() < 0.5:
+				var b: String = G.lavori.bacheche.keys()[randi() % G.lavori.bacheche.size()]; var l: Array = G.lavori.offerte(b)
+				if randf() < 0.3: G.lavori._molla()
+				elif G.lavori.cor.is_empty(): G.lavori.comincia(l[randi() % l.size()])
+			for z in 5:
+				await fr(6); if G.vivo.qui.is_empty() and not e.has("rb") and e.fare not in ["", "via"] and G.pg.modo == "piedi" and not G.pg.fermo: G.vivo.qui = e; G.vivo._usa()
+				if randf() < 0.3: G.vivo.colpito(["ignis", "fulgur", "gelum", "vis"][randi() % 4], e.p)
+				if randf() < 0.3: G.vivo.raffica(G.pg.global_position + Vector3.UP, G.pg.guarda(), 11.0, 9.0)
+				if randf() < 0.1 and G.lavori._assalto.is_empty() and G.folla.paese != "": G.cielo.ora = 23.0; G.lavori.allarme(G.folla.paese)
 		"acqua": g._posa(_mare(), randf() * TAU)
 		"sotto":
 			G.dati.bolla = randf() < 0.7; var c: Vector3 = [G.luoghi.P.sommersa, G.luoghi.P.campanile, G.luoghi.P.relitto, G.luoghi.P.sirene, G.luoghi.P.tartaruga][randi() % 5]; var p := c + Vector3(randf_range(-110, 110), 0, randf_range(-110, 110)); 

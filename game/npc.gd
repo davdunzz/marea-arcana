@@ -57,13 +57,19 @@ var _posa := ""
 var _detto := ""                   # frase al volo: le labbra la seguono
 var _dk := 0.0
 var _salutato := false
+var aperto := false                # cammina all'aperto: i piedi seguono il terreno
+var passo := 1.3
+var corre := false
+var _om := true                    # da lontano una persona non fa ombra: non la vedrebbe nessuno
+var _ombrosi: Array = []
 
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var chi := Persone.trova(id, modello); mod = Persone.crea(chi) if chi != "" else Mats.scena("personaggi/" + modello); add_child(mod); mod.scale = Vector3.ONE * scala
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var chi := id if id.begins_with("passante") else Persone.trova(id, modello); mod = Persone.crea(chi) if chi != "" else Mats.scena("personaggi/" + modello); add_child(mod); mod.scale = Vector3.ONE * scala
 	if mod.has_meta("mosse"): volto = Volto.new(mod); volto.umore = umore
 	_donna = chi != "" and String(Persone.dati()[chi].testa.sesso) == "f"; _posa = gesto; if pose.is_empty() and gesto == "fermo": pose = RIPOSO
 	anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a(gesto); anim.seek(randf() * 2.0)
 	for m in mod.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 120 if m.name != "barba" and not String(m.get_parent().name).begins_with("occhi") else (70 if m.name == "barba" else 32)
+	_ombrosi = mod.find_children("*", "GeometryInstance3D", true, false).filter(func(m): return m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); c.shape = CapsuleShape3D.new(); c.shape.radius = 0.34; c.shape.height = 1.8 * scala; c.position.y = 0.9 * scala; b.add_child(c); add_child(b)
 	if ombra: var o := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(1.25, 1.25) * scala; q.orientation = PlaneMesh.FACE_Y; q.material = _macchia(); o.mesh = q; o.position.y = 0.025; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
 	if ARNESI.has(gesto): _arn = arma(mod, gesto)
@@ -111,7 +117,7 @@ func _a(n: String, v := 1.0) -> void:
 func _process(dt: float) -> void:
 	if G.pg == null: return
 	if not turni.is_empty(): _tt -= dt; if _tt <= 0.0: _tt = randf_range(1.5, 3.0); _orario()
-	var v: Vector3 = (G.pg.global_position if G.vista == Vector3.INF else G.vista) - global_position; var d := v.length(); anim.active = d < 90.0
+	var v: Vector3 = (G.pg.global_position if G.vista == Vector3.INF else G.vista) - global_position; var d := v.length(); anim.active = d < 90.0; if (d < 46.0) != _om: _om = d < 46.0; for m in _ombrosi: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _om else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if d > 90.0 or not is_visible_in_tree():
 		if not rotta.is_empty(): _marcia(dt, 9e9)
 		anim.active = false; return
@@ -134,7 +140,7 @@ func _process(dt: float) -> void:
 			else: cammina = true; mira = atan2(w.x, w.z); global_position += w.normalized() * 1.35 * dt; if _y_fisso == INF: global_position.y = G.alt(global_position.x, global_position.z)
 	_yaw = lerp_angle(_yaw, mira, 1.0 - exp(-dt * 5.0)); if not seduto: mod.rotation.y = _yaw
 	_tg -= dt
-	if cammina: _g1 = ""; _a("cammina_f" if _donna else "cammina", 0.9)
+	if cammina: _g1 = ""; _a("corri" if corre else ("cammina_f" if _donna else "cammina"), 0.75 if corre else 0.9 * passo / 1.3)
 	elif _g1 != "" and _tg > 0.0 and not seduto: _a(_g1)
 	elif parla_t > 0.0: _a("seduto_parla" if seduto else "parla")
 	else:
@@ -155,9 +161,11 @@ func _process(dt: float) -> void:
 func _marcia(dt: float, d: float) -> Vector3:
 	## un passo lungo la rotta; si ferma se il giocatore e' davanti
 	if d < 1.7 or parla_t > 0.0: return Vector3.ZERO
-	var w: Vector3 = rotta[0] - global_position; var l := w.length(); var p := 1.3 * dt
+	var w: Vector3 = rotta[0] - global_position; if aperto: w.y = 0.0
+	var l := w.length(); var p := passo * dt
 	if l <= p + 0.02: global_position = rotta.pop_front(); return w if l > 0.001 else Vector3(sin(_yaw), 0, cos(_yaw))
-	global_position += w / l * p; return w
+	global_position += w / l * p; if aperto: global_position.y = G.alt(global_position.x, global_position.z)
+	return w
 
 func _cedi(dt: float, v: Vector3) -> void:
 	## chi passeggia cede il passo: si scosta di lato rispetto a dove guarda il giocatore
@@ -166,6 +174,7 @@ func _cedi(dt: float, v: Vector3) -> void:
 	var l := Vector3(-g.z, 0, g.x); var s := r.dot(l)
 	if absf(s) < 0.8: global_position += l * (1.0 if s >= 0.0 else -1.0) * 1.6 * dt
 
+func guarda_qui(t: float) -> void: parla_t = maxf(parla_t, t)
 func borbotta() -> void:
 	var fr: Array = frasi.filter(func(f): return G.voci.quanto(nome, f, self) > 0.0); if fr.is_empty(): fr = frasi      # meglio quelle che sa dire a voce
 	var i := randi() % fr.size(); if i == _ult: i = (i + 1) % fr.size()

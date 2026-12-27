@@ -15,6 +15,11 @@ static var _pz := {}               # pezzi comuni gia' letti
 static func dati() -> Dictionary:
 	if _dati.is_empty(): _dati = JSON.parse_string(FileAccess.get_file_as_string("res://assets/persone.json"))
 	return _dati
+static func variante(id: String, base: String, stoffa: String, veste: String, chioma := "") -> void:
+	## la stessa faccia con altri vestiti e altri capelli: serve a riempire le strade
+	if dati().has(id): return
+	var d: Dictionary = dati()[base].duplicate(true); d["come"] = d.get("come", base); d.t = stoffa; d.v[0] = veste; if chioma != "": d.peli = chioma
+	_dati[id] = d
 static func esiste(id: String) -> bool: return dati().has(id)
 static func trova(id: String, modello: String) -> String:
 	## chi e' davvero questa persona: per nome, per ruolo, o per il vecchio modello
@@ -134,7 +139,7 @@ static func _pelo(me: ArrayMesh, k: String, v: PackedVector3Array, n: PackedVect
 
 static func _testa(id: String) -> Dictionary:
 	if _mc.has(id): return _mc[id]
-	var d: Dictionary = dati()[id]; var t := leggi(id); var tp: Dictionary = t.h.tipo; var vp: PackedVector3Array = pezzo(t, "viso_p"); var vn: PackedVector3Array = pezzo(t, "viso_n"); var np: PackedVector3Array = pezzo(t, "nuca_p"); var nn: PackedVector3Array = pezzo(t, "nuca_n")
+	var d: Dictionary = dati()[id]; var t := leggi(d.get("come", id)); var tp: Dictionary = t.h.tipo; var vp: PackedVector3Array = pezzo(t, "viso_p"); var vn: PackedVector3Array = pezzo(t, "viso_n"); var np: PackedVector3Array = pezzo(t, "nuca_p"); var nn: PackedVector3Array = pezzo(t, "nuca_n")
 	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp, vn), _tinta("cute", d), _lods("viso"))
 	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]: var p: PackedVector3Array = pezzo(t, q[0] + "_p"); var pn: PackedVector3Array = pezzo(t, q[0] + "_n"); _sup(viso, p, pn, comune(q[1] + "/uv"), null, comune(q[1] + "/i"), null, null, _forme(q[1], FORME, p, pn), _tinta(q[1], d))
 	var capo := ArrayMesh.new(); _sup(capo, np, nn, comune("nuca/uv"), pezzo(t, "nuca_c"), comune("nuca/i"), comune("nuca/j"), comune("nuca/w"), [], _tinta("cute", d), _lods("nuca"))

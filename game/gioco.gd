@@ -57,7 +57,7 @@ func _notification(w: int) -> void:
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
-	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "v_voc": 1.0, "tu": 0, "scorri": true, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "dondolio": 1.0, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
+	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fsr2": false, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "v_voc": 1.0, "tu": 0, "scorri": true, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "dondolio": 1.0, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
 	if FileAccess.file_exists(OPZ): var j = JSON.parse_string(FileAccess.get_file_as_string(OPZ)); if j is Dictionary: def.merge(j, true)
 	# la grafica della 4.0 chiede di piu': la prima volta la qualita' scelta prima si riporta a quella adatta alla scheda. Poi si cambia come si vuole
 	if int(def.get("grafica", 0)) < 4: def.qualita = mini(int(def.qualita), _indovina()); def["grafica"] = 4
@@ -77,8 +77,8 @@ static func _poca_memoria(q: int) -> bool:
 func salva_opzioni() -> void: var f := FileAccess.open(OPZ, FileAccess.WRITE); if f: f.store_string(JSON.stringify(G.opz)); f.close()
 func applica_opzioni(k: String) -> void:
 	var q := int(G.opz.qualita); var vp := get_viewport()
-	if k in ["*", "qualita", "scala"]:
-		G.cielo.qualita(q); load("res://game/mats.gd").qualita(q, get_tree()); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
+	if k in ["*", "qualita", "scala", "fsr2"]:
+		G.cielo.qualita(q); load("res://game/mats.gd").qualita(q, get_tree()); punti(vp, [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala)); vp.fsr_sharpness = 0.3; vp.use_occlusion_culling = true; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
 		if G.flora:
 			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.ricche = [26.0, 48.0, 80.0, 110.0][q]; G.flora.medie = [110.0, 160.0, 210.0, 250.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.2][q]; G.flora.fili = [5.0, 7.0, 10.0, 14.0][q]
 			if k == "qualita" and in_gioco: G.flora.rifai()
@@ -88,7 +88,7 @@ func applica_opzioni(k: String) -> void:
 	if k in ["*", "testi"]: G.ui.grandezza()
 	Agio.applica(k)
 	if k == "lingua": G.Lingua.scegli(G.opz.lingua == "en"); G.ui.rinfresca()
-	if k in ["*", "fluido", "qualita", "scala"]: _flu = 1.0; RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), bool(G.opz.fluido) or bool(G.opz.conta))
+	if k in ["*", "fluido", "qualita", "scala", "fsr2"]: _flu = 1.0; RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), bool(G.opz.fluido) or bool(G.opz.conta))
 	for v in [["v_mus", "Musica"], ["v_eff", "Effetti"], ["v_amb", "Ambiente"], ["v_voc", "Voci"]]: if k in ["*", v[0]]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(v[1]), linear_to_db(maxf(float(G.opz[v[0]]), 0.0001)))
 
 # ---------- salvataggi
@@ -148,7 +148,7 @@ func _entra() -> void:
 	if _in: return
 	_in = true; G.ui.chiudi(false); await G.ui.dissolvi(1.0, 0.8); G.suono.forzato = ""; G.suono.suona(""); G.cielo.scorre = true; var nu: bool = not G.dati.has("pos"); var mp: String = G.dati.get("mappa", "isola")
 	if G.mondo == null or G.mondo.nome != mp: G.ui.caricamento("Le pagine si riordinano…"); G.ui.velo.color.a = 0.0; await _carica_mappa(mp); G.ui.velo.color.a = 1.0; G.ui.fine_caricamento()
-	else: _ripulisci_mappa(); G.luoghi.svuota(); await get_tree().process_frame; G.luoghi.costruisci(mp); $fauna.carica(); if mp == "brumaria": G.scuola.costruisci()
+	else: _ripulisci_mappa(); G.luoghi.svuota(); await get_tree().process_frame; G.luoghi.costruisci(mp); $fauna.carica(); G.vivo.carica(); if mp == "brumaria": G.scuola.costruisci()
 	G.pg.mana_max = float(G.dati.get("mana_max", 100.0)); G.pg.vita_max = float(G.dati.get("vita_max", 100.0)); G.pg.vita = G.pg.vita_max; G.pg.mana = G.pg.mana_max; G.pg.bacchetta(int(G.dati.get("bacchetta", 0))); G.magia.scelto = G.dati.get("scelto", "lux"); G.magia.Arte.vecchi(); G.cielo.ora = float(G.dati.get("ora", 6.6)); G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0; G.pg.modo = "piedi"
 	var pos: Vector3; var y := 0.0
 	if nu: pos = G.luoghi.P.inizio; pos.y = G.alt(pos.x, pos.z) + 0.1; y = 0.9; G.cielo.tempesta = 0.8; G.cielo.ora = 6.3
@@ -207,15 +207,21 @@ func _ripulisci_mappa() -> void:
 	in_gioco = false; G.pg.smonta(); if G.scuola and is_instance_valid(G.scuola): G.scuola.svuota()
 	G.ui.rivale = {}; G.ui.quadrante = {}; G.ui.togli_pannello()
 	inter.clear(); vicino = {}; guide.clear(); G.incarichi.svuota(); G.pesca.svuota(); segnalino = Vector3.INF; gara = {}; tesori.clear(); G.magia.svuota(); G.nemici.svuota(); G.suono.forzato = ""; if get_node_or_null("fauna"): $fauna.svuota()
+	if G.lavori: G.lavori.svuota()
+	if G.vivo: G.vivo.svuota()
+	if G.folla: G.folla.svuota()
 
 func _carica_mappa(nome: String) -> void:
 	_ripulisci_mappa(); load("res://game/persone.gd").scorda(); Mats._pacchi.clear(); G.mondo = null; G.luoghi = null; G.isole = null; G.flora = null; G.scuola = null; G.storia.npc.clear()
-	for q in ["mondo", "flora", "luoghi", "fauna", "scuola"]: var v := get_node_or_null(q); if v: remove_child(v); v.queue_free()
+	G.vivo = null; G.folla = null; G.lavori = null
+	for q in ["mondo", "flora", "luoghi", "fauna", "scuola", "vivo", "folla", "lavori"]: var v := get_node_or_null(q); if v: remove_child(v); v.queue_free()
 	await get_tree().process_frame
 	var mk := func(p: String) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); return n
 	G.mondo = mk.call("mondo"); G.mondo.carica(nome); G.ui.progresso(0.35); await get_tree().process_frame; G.mare.collega(); G.luoghi = mk.call("luoghi"); G.luoghi.costruisci(nome)
 	if nome == "brumaria": mk.call("scuola").costruisci(); load("res://game/mats.gd").prepara_scuola()
-	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.ui.progresso(1.0); var p: Vector3 = G.luoghi.P[("inizio" if nome == "isola" else "molo")]; _posa(p + Vector3.UP, 0.0)
+	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.vivo = mk.call("vivo"); G.vivo.carica(); G.folla = mk.call("folla"); if nome == "brumaria": G.folla.carica()
+	G.lavori = mk.call("lavori")
+	G.ui.progresso(1.0); var p: Vector3 = G.luoghi.P[("inizio" if nome == "isola" else "molo")]; _posa(p + Vector3.UP, 0.0)
 
 func _narra(r: String, t: float) -> void:
 	## una riga sul nero, letta ad alta voce: resta quanto serve
@@ -421,13 +427,13 @@ func _zone(dt: float) -> void:
 	var o: Vector3 = G.pg.global_position; var z := ""; var b: Color = G.mondo.bioma(o.x, o.z); var P: Dictionary = G.luoghi.P; var dd := func(n: String) -> float: return Vector2(o.x - P[n].x, o.z - P[n].z).length()
 	if G.mondo.nome == "isola": z = "isola"
 	elif dd.call("astralba") < 105.0 and o.y > 85.0: z = "astralba"
-	elif dd.call("portolume") < 130.0 or dd.call("colledoro") < 95.0: z = "paese"
+	elif dd.call("portolume") < 225.0 or dd.call("colledoro") < 160.0: z = "paese"
 	elif dd.call("borgosalice") < 115.0: z = "borgo"
 	elif b.g > 0.4: z = "palude"
 	elif b.b > 0.35 or o.y > 125.0: z = "monte"
 	elif dd.call("selva") < 480.0 or b.r > 0.45: z = "selva"
 	if z != _zona:
-		_zona = z; var vi: Array = G.dati.get("visti", []); var nn: String = {"paese": "Portolume" if dd.call("portolume") < 130.0 else "Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Valle d'Ambra" if b.r > 0.45 else "Selva Sussurrante", "astralba": "Astralba"}.get(z, "") if G.mondo.nome == "brumaria" else ""
+		_zona = z; var vi: Array = G.dati.get("visti", []); var nn: String = {"paese": "Portolume" if dd.call("portolume") < 225.0 else "Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Valle d'Ambra" if b.r > 0.45 else "Selva Sussurrante", "astralba": "Astralba"}.get(z, "") if G.mondo.nome == "brumaria" else ""
 		if nn != "" and not vi.has(nn): vi.append(nn); G.dati.visti = vi; G.ui.titolo(nn, {"Portolume": "Il porto delle lanterne", "Colledoro": "I campi che cantano", "Borgosalice": "Il paese dei maghi", "Fangombra": "La palude che ricorda", "Brinalba": "Il tetto del mondo", "Valle d'Ambra": "L'autunno che non finisce", "Selva Sussurrante": "Non lasciare il sentiero", "Astralba": "Scuola di Magia, dall'Anno della Prima Marea"}[nn], 2.6)
 	# dentro alla Sala Grande o nelle botteghe
 	var dentro := 0.0
@@ -523,9 +529,11 @@ func monete(n: int) -> void: G.dati.monete = int(G.dati.get("monete", 0)) + n; G
 
 func negozio(id: String) -> void:
 	var m := int(G.dati.get("monete", 0)); var v := []; var po := int(G.dati.get("potere", 0)); var vi := int((float(G.dati.get("vita_max", 100.0)) - 100.0) / 10.0)
-	var compra := func(costo: int, f: Callable): G.dati.monete = m - costo; f.call(); G.suono.fai("s_forziere", -4); G.ui.chiudi(); salva()
+	var amico: bool = G.lavori != null and G.lavori.amico(G.pg.global_position) >= 2      # chi e' di casa paga meno
+	var compra := func(costo: int, f: Callable): G.dati.monete = m - (int(ceil(costo * 0.85)) if amico else costo); f.call(); G.suono.fai("s_forziere", -4); G.ui.chiudi(); salva()
 	if id == "merc": v = [["Stivali del viandante", -1 if G.dati.get("stivali", false) else 18, func(): compra.call(18, func(): G.dati.stivali = true; G.ui.notifica("Stivali del viandante: corri il 12% più veloce")), "Camminano volentieri. Corrono anche di più."], ["Cuore di corallo", 14 + vi * 6 if vi < 6 else -1, func(): compra.call(14 + vi * 6, func(): G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+10 vita")), "Dieci punti vita in più, per sempre."]]
 	else: v = [["Cera per bacchette", 20 + po * 12 if po < 4 else -1, func(): compra.call(20 + po * 12, func(): G.dati.potere = po + 1; G.ui.notifica("Incantesimi più potenti: +10%")), "Lucida il legno e il carattere."], ["Cristallo di marea", 16, func(): compra.call(16, func(): G.pg.mana_max += 5; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("+5 mana")), "Cinque punti mana in più, per sempre."]]
+	if amico: for q in v: if int(q[1]) > 0: q[1] = int(ceil(int(q[1]) * 0.85))
 	G.pg.fermo = true; G.ui.negozio("La bancarella di Zeno" if id == "merc" else "Zolfanella & Figlie, articoli magici", v)
 
 func segna(p: Vector3) -> void: segnalino = p
@@ -561,6 +569,10 @@ func _gara(dt: float) -> void:
 		gara = {}; segnalino = Vector3.INF; G.ui.suggerisci("Corsa interrotta. Lo stendardo ti aspetta al cancello", 4.0)
 
 # ---------- fluidita': la risoluzione interna segue la fatica della scheda video
+static func punti(vp: Viewport, sc: float) -> void:
+	## quanti punti si disegnano davvero. Con la nitidezza intelligente se ne disegnano meno e FSR 2 ricostruisce gli altri dai fotogrammi di prima
+	var q := int(G.opz.qualita); var f2: bool = bool(G.opz.get("fsr2", false)); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q if not f2 else 0]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if f2 else (Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA)
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if f2 else (Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR); vp.scaling_3d_scale = clampf(sc * (0.75 if q > 1 else 0.85), 0.4, 1.0) if f2 else sc
 var _flu := 1.0
 var _flu_t := 0.0
 var _flu_n := 0
@@ -575,7 +587,7 @@ func _fluido(dt: float) -> void:
 	if nuovo < _flu - 0.03: _flu = lerpf(_flu, nuovo, 0.6)
 	elif nuovo > _flu + 0.05: _flu = minf(_flu + 0.03, 1.0)
 	else: return
-	var sc := base * _flu; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc
+	punti(vp, base * _flu)
 	# al minimo e ancora in affanno: si scende di qualita', una volta ogni tanto
 	_flu_giu = _flu_giu + 1 if _flu < 0.66 and fps < 42.0 else 0
 	if _flu_giu > 8 and q > 0: _flu_giu = 0; G.opz.qualita = q - 1; applica_opzioni("qualita"); salva_opzioni(); G.ui.notifica("Ho alleggerito un po' la grafica, per tenere il gioco fluido. Si cambia nelle Opzioni")

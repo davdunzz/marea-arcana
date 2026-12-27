@@ -325,6 +325,10 @@
 ],
 [
 "bimba",
+"Come hai fatto?"
+],
+[
+"bimba",
 "Due nomi? Si può?"
 ],
 [
@@ -349,6 +353,14 @@
 ],
 [
 "bimba",
+"Non ci sono!"
+],
+[
+"bimba",
+"Non vale! Hai la magia!"
+],
+[
+"bimba",
 "Però è un prestito, eh? Poi te lo ridò."
 ],
 [
@@ -358,6 +370,10 @@
 [
 "bimba",
 "Se trovi il mio nome è corto e luminoso. Mi pare. O era un gatto."
+],
+[
+"bimba",
+"Ssh! Arriva!"
 ],
 [
 "bimba",
@@ -537,6 +553,34 @@
 ],
 [
 "contadina",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"contadina",
+"Avanti, avanti! Dal retro. Davanti è tutto un disastro."
+],
+[
+"contadina",
+"Benedetto chi corre. Tieni, e comprati qualcosa di caldo."
+],
+[
+"contadina",
+"Chi bussa mangia, si dice qui. Ma oggi c'è zuppa di rape: ti conviene non bussare."
+],
+[
+"contadina",
+"Ci serve magia! Da questa parte!"
+],
+[
+"contadina",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"contadina",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"contadina",
 "Fammi un favore: rovinagli il pranzo."
 ],
 [
@@ -545,7 +589,19 @@
 ],
 [
 "contadina",
+"Guarda che il legno si consuma. E pure la pazienza."
+],
+[
+"contadina",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"contadina",
 "Il grano quest'anno canta. Preferivo quando stava zitto."
+],
+[
+"contadina",
+"L'orto non è un negozio! E se lo fosse, saresti in coda!"
 ],
 [
 "contadina",
@@ -553,7 +609,15 @@
 ],
 [
 "contadina",
+"Le zucche, quest'anno, sono venute con un carattere terribile."
+],
+[
+"contadina",
 "Mio fratello ha fatto il giro dei campi in un minuto e mezzo. Lo racconta a Natale, a Pasqua e quando piove."
+],
+[
+"contadina",
+"Prendi una mela, se la trovi. Se non la trovi, l'ha presa mio marito."
 ],
 [
 "contadina",
@@ -561,11 +625,47 @@
 ],
 [
 "contadina",
+"Qui si cammina piano, che la strada è ancora fresca."
+],
+[
+"contadina",
 "Se cerchi Nonna Spiga, è al pozzo. È sempre al pozzo."
 ],
 [
 "contadina",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
+],
+[
+"contadina",
+"Se sei il vento, hai imparato le buone maniere."
+],
+[
+"contadina",
 "Ti ho visto dal fienile! Cioè, non ti ho visto. È quello il bello."
+],
+[
+"contadina",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"contadina",
+"Zitto, che svegli le galline! E le galline svegliano tutti."
+],
+[
+"contadino",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"contadino",
+"Ci serve magia! Da questa parte!"
+],
+[
+"contadino",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"contadino",
+"Con te in giro, i lampioni si accendono per educazione."
 ],
 [
 "contadino",
@@ -573,7 +673,15 @@
 ],
 [
 "contadino",
+"Ehi! Quella zucca aveva un nome!"
+],
+[
+"contadino",
 "Gualtiero. Era mio padre."
+],
+[
+"contadino",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
 ],
 [
 "contadino",
@@ -581,7 +689,23 @@
 ],
 [
 "contadino",
+"Il gallo canta alle cinque. Tu canti prima. Vattene."
+],
+[
+"contadino",
+"Il grano ascolta. Perciò gli parlo solo bene del mugnaio."
+],
+[
+"contadino",
 "Il grano quest'anno canta. Preferivo quando stava zitto."
+],
+[
+"contadino",
+"Insisti come la gramigna. E la gramigna, almeno, non bussa."
+],
+[
+"contadino",
+"Le mucche hanno un pascolo nuovo e nessuna gratitudine."
 ],
 [
 "contadino",
@@ -597,7 +721,27 @@
 ],
 [
 "contadino",
+"Oh, i semi! Li pianto stasera. Domani avrò un albero, o un problema."
+],
+[
+"contadino",
+"Pioverà. O no. Una delle due, l'azzecco sempre."
+],
+[
+"contadino",
+"Pulisciti i piedi! Anche se non entri."
+],
+[
+"contadino",
 "Se cerchi Nonna Spiga, è al pozzo. È sempre al pozzo."
+],
+[
+"contadino",
+"Se cerchi la mucca, è lei che ha trovato me."
+],
+[
+"contadino",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
 ],
 [
 "contadino",
@@ -605,7 +749,15 @@
 ],
 [
 "contadino",
+"Sono nei campi! …Be', la mia testa è nei campi."
+],
+[
+"contadino",
 "Stanotte ce n'era uno alla finestra. Fermo. Salutava."
+],
+[
+"contadino",
+"Tutti dentro! Tutti dentro!"
 ],
 [
 "contadino",
@@ -709,7 +861,15 @@
 ],
 [
 "diario",
+"C'è un topo. Vi siete guardati. Avete deciso di non parlarne."
+],
+[
+"diario",
 "C'è una pagina nuova, in fondo. Non l'ho scritta io, e nemmeno tu. Dice: «Le Isole Senza Nome un nome ce l'avevano. Venite a riprenderlo.» …È bagnata. Di mare."
+],
+[
+"diario",
+"C'è una sedia col tuo nome, in taverna. Anche quando è occupata."
 ],
 [
 "diario",
@@ -773,6 +933,10 @@
 ],
 [
 "diario",
+"Dong. Adesso tutti sanno che ore sono. Tranne noi."
+],
+[
+"diario",
 "Due Sigilli! Per l'ultimo serve ricordare la strada. A Fangombra, a est, c'è una che vende ricordi."
 ],
 [
@@ -813,6 +977,10 @@
 ],
 [
 "diario",
+"Era una cassa. Adesso è legna. Io non ho visto niente."
+],
+[
+"diario",
 "FERMO! È così che ha preso Nico! Che ti ha scritto, nel Registro, quello con la tua brutta calligrafia? Non col tuo nome!"
 ],
 [
@@ -837,6 +1005,10 @@
 ],
 [
 "diario",
+"Fuori tempo. Il pacco è tornato indietro da solo, offeso. Se vuoi, riproviamo."
+],
+[
+"diario",
 "Gelum. Finalmente qualcosa per quei monoliti che bruciano di viola, a ovest."
 ],
 [
@@ -850,6 +1022,10 @@
 [
 "diario",
 "Ha senso. No. Non ha senso. Perché si muove il pavimento?"
+],
+[
+"diario",
+"Hai desiderato una cosa e poi ne hai pensata un'altra. Adesso arriva la seconda."
 ],
 [
 "diario",
@@ -909,6 +1085,10 @@
 ],
 [
 "diario",
+"Il cavallo ti ha annusato la manica. Cercava biscotti. Ha trovato me."
+],
+[
+"diario",
 "Il cervo bianco. Nel mio margine c'è un tuo disegno: è lui. Non perderlo di vista."
 ],
 [
@@ -930,6 +1110,10 @@
 [
 "diario",
 "Il pedaggio era una moneta. L'ho trovata sotto di lui. Ce n'erano altre quaranta."
+],
+[
+"diario",
+"Il piccione resta campione. Lo si sente ridere fin quaggiù."
 ],
 [
 "diario",
@@ -958,6 +1142,10 @@
 [
 "diario",
 "Io ce l'ho scritto. «Nico, primo anno, chiede se un'incisione si può cancellare.» Pagina quarantuno. C'è anche una macchia di marmellata."
+],
+[
+"diario",
+"L'asino non ha cambiato idea su niente, ma adesso ti vuole bene."
 ],
 [
 "diario",
@@ -1001,6 +1189,10 @@
 ],
 [
 "diario",
+"La campana! Non sono le ore: è un allarme. Qualcosa sta arrivando dalla strada."
+],
+[
+"diario",
 "La capanna. Pende. Pende tantissimo."
 ],
 [
@@ -1010,6 +1202,10 @@
 [
 "diario",
 "La chiave, sul tavolo. Accanto, un biglietto: «la chiave è qui»."
+],
+[
+"diario",
+"La fontana restituisce il resto! Non succede mai."
 ],
 [
 "diario",
@@ -1026,6 +1222,10 @@
 [
 "diario",
 "La linea dorata indica la porta giusta. Le scale, purtroppo, hanno le loro idee."
+],
+[
+"diario",
+"La mucca approva. Credo. È difficile dirlo, con le mucche."
 ],
 [
 "diario",
@@ -1066,6 +1266,10 @@
 [
 "diario",
 "Le balene cantano a sud. Voglio sentirle."
+],
+[
+"diario",
+"Le botteghe ti fanno il prezzo buono."
 ],
 [
 "diario",
@@ -1181,6 +1385,10 @@
 ],
 [
 "diario",
+"Paglia. Altra paglia. Un calzino. Rimettilo dov'era."
+],
+[
+"diario",
 "Parla con la gente del villaggio. Io intanto scrivo tutto: qui mi sa che serve."
 ],
 [
@@ -1198,6 +1406,10 @@
 [
 "diario",
 "Perché stai cantando a un'isola?"
+],
+[
+"diario",
+"Plop. Il desiderio è partito. Tempi di consegna: ignoti."
 ],
 [
 "diario",
@@ -1230,6 +1442,10 @@
 [
 "diario",
 "Quando lo colpisci, gli cadono delle lettere. Sono sue. Raccoglile!"
+],
+[
+"diario",
+"Quando passi, qualcuno mette da parte il pane."
 ],
 [
 "diario",
@@ -1286,6 +1502,10 @@
 [
 "diario",
 "Qui dentro no. Ho già rotto un lampadario, credo."
+],
+[
+"diario",
+"Qui ti salutano per primi."
 ],
 [
 "diario",
@@ -1361,6 +1581,10 @@
 ],
 [
 "diario",
+"Si sono riaddormentati tutti. I lampioni, qui, sono fatti così: o tutti o nessuno."
+],
+[
+"diario",
 "Si è fermato tutto."
 ],
 [
@@ -1385,7 +1609,15 @@
 ],
 [
 "diario",
+"Siediti. Il mondo va avanti lo stesso, te lo assicuro: ho le pagine che lo provano."
+],
+[
+"diario",
 "Soffia nella vela con Ventus. E se dall'acqua esce qualcosa, non fermarti a fare conoscenza."
+],
+[
+"diario",
+"Sono finiti. Il paese riapre le finestre, una alla volta, come occhi."
 ],
 [
 "diario",
@@ -1429,6 +1661,10 @@
 ],
 [
 "diario",
+"Tempo scaduto. Le botti superstiti stanno brindando."
+],
+[
+"diario",
 "Tieni la prua sulla luce. Passa negli anelli d'oro, il vento ti aiuterà. Io chiudo gli occhi. Se li avessi."
 ],
 [
@@ -1454,6 +1690,10 @@
 [
 "diario",
 "Tutte e dieci. Diglielo, a Marea."
+],
+[
+"diario",
+"Un cane. Ti guarda come se sapessi dove sta la salsiccia."
 ],
 [
 "diario",
@@ -1505,6 +1745,14 @@
 ],
 [
 "diario",
+"Una moneta in meno, un'idea in più. Ti senti più leggero: è il portafoglio."
+],
+[
+"diario",
+"Una moneta! In fondo, sotto a tutto. Come sempre le monete."
+],
+[
+"diario",
 "Undici notti a guardare l'acqua. Alla fine l'acqua ha risposto."
 ],
 [
@@ -1522,6 +1770,10 @@
 [
 "diario",
 "Volo, in cortile. Io vado nella tasca interna. Quella con il bottone."
+],
+[
+"diario",
+"Vuoto. Ma vuoto con cura, si vede che ci tengono."
 ],
 [
 "diario",
@@ -1574,6 +1826,10 @@
 [
 "diario",
 "È intera. L'ho fatta io. L'abbiamo fatta noi. Va bene, l'hai fatta tu."
+],
+[
+"diario",
+"È ora di cena: sono usciti da soli. Hanno vinto loro, e non smetteranno di dirlo."
 ],
 [
 "diario",
@@ -3521,7 +3777,59 @@
 ],
 [
 "paesana1",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesana1",
+"Arrivo! …No, non arrivo. Ho le mani nella farina."
+],
+[
+"paesana1",
+"Caro, alla terza bussata di solito ci si sposa."
+],
+[
+"paesana1",
+"Che bella bussata. Decisa ma educata."
+],
+[
+"paesana1",
+"Che gambe! Se avessi vent'anni di meno ti farei portare anche il divano."
+],
+[
+"paesana1",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesana1",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesana1",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesana1",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"paesana1",
+"I bambini hanno ricominciato a giocare a nascondino. E si ritrovano, adesso."
+],
+[
+"paesana1",
+"Mettila giù! …Vabbè, tienila. Ma salutala."
+],
+[
+"paesana1",
 "Quest'anno il raccolto è più alto di te. Senza offesa."
+],
+[
+"paesana1",
+"Se cerchi l'oste, segui la musica. Se cerchi me, hai già trovato."
+],
+[
+"paesana1",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
 ],
 [
 "paesana1",
@@ -3529,7 +3837,191 @@
 ],
 [
 "paesana1",
+"Se è la vicina: sì, te la ridò, quella pentola."
+],
+[
+"paesana1",
+"Sono in camicia da notte e armata di mestolo!"
+],
+[
+"paesana1",
+"Su con la schiena, che sembri una tegola."
+],
+[
+"paesana1",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"paesana1",
 "Un seme, un nome. Mia nonna li chiamava uno per uno."
+],
+[
+"paesana2",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesana2",
+"Che bell'aria, da quando la gente si ricorda le cose."
+],
+[
+"paesana2",
+"Chi è? Ah, quello che accende le cose. Qui è già tutto acceso, grazie."
+],
+[
+"paesana2",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesana2",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesana2",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesana2",
+"Grazie! È il regalo per mio marito. Tu non hai visto niente."
+],
+[
+"paesana2",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"paesana2",
+"Ho capito, ho capito! Tieni una moneta e va' a comprarti un amico."
+],
+[
+"paesana2",
+"Ho steso i panni e s'è alzato il vento. Sei stato tu?"
+],
+[
+"paesana2",
+"Il Silenzio, almeno, non bussava!"
+],
+[
+"paesana2",
+"Il municipio ha un orologio. Finalmente siamo in ritardo tutti insieme."
+],
+[
+"paesana2",
+"La porta è viva, sai? È di quercia. Le fai il solletico."
+],
+[
+"paesana2",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
+],
+[
+"paesana2",
+"Ssh! Il piccolo dorme. …Ecco, adesso non dorme più."
+],
+[
+"paesana2",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"paesana3",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesana3",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesana3",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesana3",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesana3",
+"Di notte apro solo a chi porta biscotti."
+],
+[
+"paesana3",
+"Entra pure dalla finestra, che la porta s'è gonfiata."
+],
+[
+"paesana3",
+"Finalmente! Se si muove, è normale. Se smette, dimmelo."
+],
+[
+"paesana3",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"paesana3",
+"Le rape sono salite di prezzo. Le rape! Fanno le preziose."
+],
+[
+"paesana3",
+"Non correre in discesa, che poi ti tocca salire."
+],
+[
+"paesana3",
+"Questa porta l'ha fatta mio nonno. Vuoi farla anche a pezzi?"
+],
+[
+"paesana3",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
+],
+[
+"paesana3",
+"Se vendi lucerne, ne ho. Se le compri, anche."
+],
+[
+"paesana3",
+"Ti ho visto volare, l'altro giorno. Avevi una scarpa slacciata."
+],
+[
+"paesana3",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"paesana3",
+"Un attimo che metto giù il gatto. …Un attimo che riprendo il gatto."
+],
+[
+"paesano1",
+"A quest'ora? O sei un gufo, o sei un guaio."
+],
+[
+"paesano1",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesano1",
+"Buongiorno! O quel che ne resta."
+],
+[
+"paesano1",
+"Chi è? No, aspetta, non me lo dire: non ho comprato niente e non compro niente."
+],
+[
+"paesano1",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesano1",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesano1",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesano1",
+"Da quando il ponte è aperto, qui non si trova più una sedia libera."
+],
+[
+"paesano1",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"paesano1",
+"Hai visto le mura nuove? Ci hanno messo tutti un sasso. Il mio è quello storto."
 ],
 [
 "paesano1",
@@ -3537,15 +4029,87 @@
 ],
 [
 "paesano1",
+"Il mio pacco! Ed è tutto intero! …Be', quasi tutto."
+],
+[
+"paesano1",
 "La schiena? Quale schiena?"
+],
+[
+"paesano1",
+"Se bussi ancora, esco. E sono in pigiama."
+],
+[
+"paesano1",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
 ],
 [
 "paesano1",
 "Stanotte gli spaventapasseri… lascia stare."
 ],
 [
+"paesano1",
+"Ti ho visto! Cioè: ho visto il cavolo che camminava."
+],
+[
+"paesano1",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"paesano1",
+"Un momento! Cerco l'altra scarpa!"
+],
+[
+"paesano1",
+"È aperto! Cioè, no. È un modo di dire."
+],
+[
+"paesano2",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesano2",
+"Avanti! …Ah, già, la porta è chiusa."
+],
+[
+"paesano2",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesano2",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesano2",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesano2",
+"Di già? L'altro corriere ci metteva una settimana e due scuse."
+],
+[
+"paesano2",
+"Dormo! Cioè: dormivo!"
+],
+[
+"paesano2",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
 "paesano2",
 "Ho trovato un cucchiaio! È del settecento. O di mia zia."
+],
+[
+"paesano2",
+"Largo, largo, che ho fretta di non fare niente."
+],
+[
+"paesano2",
+"Mio cugino sta a Borgosalice. Dice che là i lampioni si accendono da soli. Esagerato."
+],
+[
+"paesano2",
+"Passa più tardi, ho il pane nel forno e una mano nel pane."
 ],
 [
 "paesano2",
@@ -3556,8 +4120,52 @@
 "Scavo un pozzo. O una buca. Dipende da come va."
 ],
 [
+"paesano2",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
+],
+[
+"paesano2",
+"Se è per il tetto, lo so. Se è per il gatto, non è mio."
+],
+[
+"paesano2",
+"Tre case in una settimana! Se andiamo avanti così finiamo i nomi delle vie."
+],
+[
+"paesano2",
+"Tre volte! Nemmeno le tasse bussano tre volte."
+],
+[
+"paesano2",
+"Tutti dentro! Tutti dentro!"
+],
+[
+"paesano3",
+"Arrivano i Silenti! Chiudete tutto!"
+],
+[
+"paesano3",
+"Chi ha un nome ha anche un debito. Io ne ho tre. Di debiti."
+],
+[
 "paesano3",
 "Chiedo sempre permesso all'albero. Non ha mai detto di no."
+],
+[
+"paesano3",
+"Ci serve magia! Da questa parte!"
+],
+[
+"paesano3",
+"Con te in giro i pacchi arrivano prima delle scuse. Buona giornata!"
+],
+[
+"paesano3",
+"Con te in giro, i lampioni si accendono per educazione."
+],
+[
+"paesano3",
+"Conosco un incantesimo anch'io: si chiama andarsene."
 ],
 [
 "paesano3",
@@ -3565,7 +4173,47 @@
 ],
 [
 "paesano3",
+"Guardate chi c'è! Il nome più bello del paese. E non lo dico solo io."
+],
+[
+"paesano3",
+"Il pesce di oggi è così fresco che mi ha risposto male."
+],
+[
+"paesano3",
+"La campana suona le ore. Quali, non l'ha mai detto."
+],
+[
+"paesano3",
+"Lascia pure fuori dalla porta. Qualunque cosa sia."
+],
+[
+"paesano3",
 "Legna per l'inverno. Quale inverno? Uno a caso."
+],
+[
+"paesano3",
+"Mettilo lì. No, più in là. No, com'era prima. Perfetto."
+],
+[
+"paesano3",
+"Non c'è nessuno! E anche se ci fosse, direbbe che non c'è nessuno."
+],
+[
+"paesano3",
+"Se cerchi lavoro, la bacheca è piena. Se cerchi pane, oggi offro io."
+],
+[
+"paesano3",
+"Sei il mago? Dicono che porti fortuna. Allora bussa piano, che si rompe."
+],
+[
+"paesano3",
+"Torna domani. O dopodomani. Dopodomani è meglio."
+],
+[
+"paesano3",
+"Tutti dentro! Tutti dentro!"
 ],
 [
 "pino",
@@ -4173,11 +4821,27 @@
 ],
 [
 "teo",
+"Hihihi!"
+],
+[
+"teo",
 "Il mio gatto è un mago. Però non lo dice."
 ],
 [
 "teo",
 "Mi insegni a fare BUM?"
+],
+[
+"teo",
+"Non guardare qui!"
+],
+[
+"teo",
+"Trovato! Adesso tocca a te!"
+],
+[
+"teo",
+"Uffa! Mi hai visto!"
 ],
 [
 "tobia",
@@ -4409,14 +5073,6 @@
 ],
 [
 "tu_m",
-"Cacce aperte. Chi torna intero passa a riscuotere."
-],
-[
-"tu_f",
-"Cacce aperte. Chi torna intero passa a riscuotere."
-],
-[
-"tu_m",
 "Cala Promessa."
 ],
 [
@@ -4585,11 +5241,35 @@
 ],
 [
 "tu_m",
+"Dicono che fra questi camini non si può volare. Lo dicono quelli senza scopa."
+],
+[
+"tu_f",
+"Dicono che fra questi camini non si può volare. Lo dicono quelli senza scopa."
+],
+[
+"tu_m",
+"Dieci fra botti e casse si sono messe a borbottare di notte. Sono stregate. Sfasciarle, per favore, prima che imparino a cantare."
+],
+[
+"tu_f",
+"Dieci fra botti e casse si sono messe a borbottare di notte. Sono stregate. Sfasciarle, per favore, prima che imparino a cantare."
+],
+[
+"tu_m",
 "Dondola."
 ],
 [
 "tu_f",
 "Dondola."
+],
+[
+"tu_m",
+"Due file di fogli. A sinistra le cacce, a destra i lavori."
+],
+[
+"tu_f",
+"Due file di fogli. A sinistra le cacce, a destra i lavori."
 ],
 [
 "tu_m",
@@ -4705,6 +5385,14 @@
 ],
 [
 "tu_m",
+"Giochiamo a nascondino. Siamo in quattro. Conta fino a dieci e non guardare. HAI GUARDATO."
+],
+[
+"tu_f",
+"Giochiamo a nascondino. Siamo in quattro. Conta fino a dieci e non guardare. HAI GUARDATO."
+],
+[
+"tu_m",
 "Giorno 41. I gabbiani hanno eletto un capo. Non sono io."
 ],
 [
@@ -4718,6 +5406,14 @@
 [
 "tu_f",
 "Ha vinto, credo. Non l'ha trovata nessuno."
+],
+[
+"tu_m",
+"Hai già un lavoro in corso."
+],
+[
+"tu_f",
+"Hai già un lavoro in corso."
 ],
 [
 "tu_m",
@@ -4753,6 +5449,22 @@
 ],
 [
 "tu_m",
+"I bambini si sono nascosti così bene che le mamme cominciano a preoccuparsi. Ritrovarli tutti prima di cena."
+],
+[
+"tu_f",
+"I bambini si sono nascosti così bene che le mamme cominciano a preoccuparsi. Ritrovarli tutti prima di cena."
+],
+[
+"tu_m",
+"I lampioni del quartiere si sono addormentati tutti insieme. Vanno accesi in fila, svelti, prima che si riaddormentino."
+],
+[
+"tu_f",
+"I lampioni del quartiere si sono addormentati tutti insieme. Vanno accesi in fila, svelti, prima che si riaddormentino."
+],
+[
+"tu_m",
 "Ieri c'era scritto qualcosa, con una stellina sopra la i."
 ],
 [
@@ -4782,6 +5494,14 @@
 [
 "tu_f",
 "Il giornale finisce sette anni fa."
+],
+[
+"tu_m",
+"Il lampionaio ha il raffreddore e starnutendo ha spento mezza via. Si cerca qualcuno col fuoco facile."
+],
+[
+"tu_f",
+"Il lampionaio ha il raffreddore e starnutendo ha spento mezza via. Si cerca qualcuno col fuoco facile."
 ],
 [
 "tu_m",
@@ -4918,6 +5638,14 @@
 [
 "tu_f",
 "La notte che manca."
+],
+[
+"tu_m",
+"Lavori del giorno."
+],
+[
+"tu_f",
+"Lavori del giorno."
 ],
 [
 "tu_m",
@@ -5241,6 +5969,22 @@
 ],
 [
 "tu_m",
+"Partita di botti difettosa: ridono. Chi le rompe tutte in fretta fa un favore al sonno del paese."
+],
+[
+"tu_f",
+"Partita di botti difettosa: ridono. Chi le rompe tutte in fretta fa un favore al sonno del paese."
+],
+[
+"tu_m",
+"Per oggi è tutto fatto. Avvisi nuovi a mezzanotte, o dopo un buon riposo su una panca."
+],
+[
+"tu_f",
+"Per oggi è tutto fatto. Avvisi nuovi a mezzanotte, o dopo un buon riposo su una panca."
+],
+[
+"tu_m",
 "Per un amico."
 ],
 [
@@ -5510,6 +6254,14 @@
 [
 "tu_f",
 "Sette anni."
+],
+[
+"tu_m",
+"Sfida! Il giro dei tetti, in scopa, dieci cerchi. Il campione in carica è un piccione."
+],
+[
+"tu_f",
+"Sfida! Il giro dei tetti, in scopa, dieci cerchi. Il campione in carica è un piccione."
 ],
 [
 "tu_m",

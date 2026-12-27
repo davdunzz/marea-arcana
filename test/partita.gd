@@ -175,6 +175,9 @@ func _griglia() -> void:
 			if s > 0.85: gr.set_point_solid(k); continue
 			var c: Color = G.mondo.controllo(x, z); gr.set_point_weight_scale(k, (1.0 + s * 4.0 + (2.0 if h < 0.4 else 0.0)) * (1.0 if c.r > 0.5 else 1.7)); q.transform.origin = Vector3(x, h + 2.2, z)
 			if not sp.intersect_shape(q, 1).is_empty(): gr.set_point_solid(k)
+	if G.mondo.nome == "brumaria":      # le mura dei paesi sono sottili: in diagonale passerebbero fra una casella e l'altra
+		var D: Dictionary = load("res://game/paesi.gd").leggi()
+		for t in D: for w in D[t].mura: var u := Vector2(cos(deg_to_rad(w[2])), -sin(deg_to_rad(w[2]))); for i in range(-8, 9): gr.set_point_solid(_k(Vector2(w[0], w[1]) + u * i * 0.48))
 	for p in G.mondo.dati.get("ponti", []):
 		var a := Vector2(p[0], p[1]); var b := Vector2(p[2], p[3]); var l := a.distance_to(b); var d := (b - a) / l
 		var i := -6.0

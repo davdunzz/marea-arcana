@@ -19,8 +19,10 @@ static var sentite := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE; raccolta = G.prova and OS.has_environment("VOCI_NOTA")
-	for n in ["Voci", "Voci in sala"]:
+	for n in ["Voci", "Voci in sala", "Voci oltre la porta"]:
 		if AudioServer.get_bus_index(n) < 0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
+	var pt := AudioServer.get_bus_index("Voci oltre la porta"); AudioServer.set_bus_send(pt, "Voci")
+	if AudioServer.get_bus_effect_count(pt) == 0: var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 950.0; lp.resonance = 0.35; AudioServer.add_bus_effect(pt, lp); var rv := AudioEffectReverb.new(); rv.room_size = 0.35; rv.wet = 0.12; AudioServer.add_bus_effect(pt, rv)
 	var s := AudioServer.get_bus_index("Voci in sala"); AudioServer.set_bus_send(s, "Voci")
 	if AudioServer.get_bus_effect_count(s) == 0: var r := AudioEffectReverb.new(); r.hipass = 0.25; r.damping = 0.55; r.predelay_msec = 40; r.wet = 0.1; r.dry = 1.0; AudioServer.add_bus_effect(s, r)
 	for i in 2:
@@ -43,7 +45,7 @@ static func chiave(voce: String, t: String) -> String: return (voce + "|" + t).m
 func voce_di(chi: String, n: Node3D = null) -> String:
 	if chi == "Tu" or chi.begins_with("Giorno ") or chi in ["Messaggio", "Avviso"]: return ["tu_m", "tu_f", ""][clampi(int(G.opz.get("tu", 0)), 0, 2)]
 	var m: Dictionary = _indice().chi
-	if n and "modello" in n and (chi == "" or chi == n.nome): var p := "p:" + Persone.trova(n.id, n.modello); if m.has(p): return m[p]
+	if n and "modello" in n and (chi == "" or chi == n.nome): var q := Persone.trova(n.id, n.modello); var p := "p:" + String(Persone.dati()[q].get("come", q) if q != "" else ""); if m.has(p): return m[p]
 	return String(m.get(chi, ""))
 
 func _cerca(chi: String, t: String, n: Node3D) -> Array:
@@ -63,12 +65,13 @@ func di(chi: String, t: String, n: Node3D = null, tipo := "dialogo") -> float:
 	f.seek(int(b[1])); var s := AudioStreamOggVorbis.load_from_buffer(f.get_buffer(int(b[2]))); if s == null: return 0.0
 	_j = 1 - _j; var bus := _sala(tipo); var p: Node
 	if n and is_instance_valid(n) and n.is_inside_tree():
-		var q := _spazio[_j]; q.stream = s; q.bus = bus; q.volume_db = 3.0; q.unit_size = 60.0 if tipo == "canto" else 5.0; q.max_distance = 500.0 if tipo == "canto" else 60.0; q.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE if tipo in ["fumetto", "canto"] else AudioStreamPlayer3D.ATTENUATION_DISABLED; q.global_position = _bocca(n); q.play(); p = q
+		var q := _spazio[_j]; q.stream = s; q.bus = bus; q.volume_db = 3.0 if tipo != "porta" else 9.0; q.unit_size = 60.0 if tipo == "canto" else 5.0; q.max_distance = 500.0 if tipo == "canto" else 60.0; q.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE if tipo in ["fumetto", "canto", "porta"] else AudioStreamPlayer3D.ATTENUATION_DISABLED; q.global_position = _bocca(n); q.play(); p = q
 	else: var q := _piatti[_j]; q.stream = s; q.bus = bus; q.volume_db = 0.0; q.play(); p = q
 	_ora = {"p": p, "lab": b[4] if b.size() > 4 else "", "dur": float(b[3]), "t": 0.0, "nodo": n, "tipo": tipo}; return float(b[3])
 
 func _sala(tipo: String) -> String:
 	## nelle sale della scuola la voce torna indietro dalle pietre. Il diario no: parla dentro la testa
+	if tipo == "porta": return "Voci oltre la porta"
 	if tipo == "diario" or not G.in_scuola() or not RIMBOMBO.has(G.scuola.dentro): return "Voci"
 	var r: AudioEffectReverb = AudioServer.get_bus_effect(AudioServer.get_bus_index("Voci in sala"), 0); var q: Array = RIMBOMBO[G.scuola.dentro]
 	if r.room_size != q[0]: r.room_size = q[0]; r.wet = q[1]
@@ -86,7 +89,7 @@ func _exit_tree() -> void: if raccolta: scrivi("%s/%d.json" % [OS.get_environmen
 
 func _process(dt: float) -> void:
 	if raccolta and G.dati.get("nome", "") == "Prova": G.dati.nome = "Xaverio"
-	giu = move_toward(giu, 1.0 if not _ora.is_empty() and _ora.tipo != "fumetto" else 0.0, dt * (4.0 if not _ora.is_empty() else 1.2))
+	giu = move_toward(giu, 1.0 if not _ora.is_empty() and _ora.tipo not in ["fumetto", "porta"] else 0.0, dt * (4.0 if not _ora.is_empty() else 1.2))
 	if _ora.is_empty(): return
 	_ora.t += dt; var p: Node = _ora.p; var t: float = _ora.t; if p.playing: t = p.get_playback_position() + AudioServer.get_time_since_last_mix(); _ora.t = lerpf(_ora.t, t, 0.2)
 	var n = _ora.nodo

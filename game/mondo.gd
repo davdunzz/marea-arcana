@@ -98,6 +98,23 @@ func calpesta(l: Array) -> void:
 				var p := img_ctrl.get_pixel(i, j); w *= 1.0 - p.g * 0.9; p.r = maxf(p.r, w * 0.92); p.a *= 1.0 - w; p.b *= 1.0 - w; img_ctrl.set_pixel(i, j, p)
 	var im: Image = img_ctrl.duplicate(); im.generate_mipmaps(); tex_ctrl = ImageTexture.create_from_image(im); mat.set_shader_parameter("controllo", tex_ctrl)
 
+func lastrica(paesi: Dictionary) -> void:
+	## le strade nuove dei paesi: selciato (verde) o terra battuta (rosso), coi bordi irregolari
+	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()
+	for k in paesi:
+		for v in paesi[k].vie:
+			var la: float = float(v[1]) * 0.5; var sasso: bool = v[2] == "lastre"; var l: Array = v[0]
+			for s in range(l.size() - 1):
+				var a := Vector2(l[s][0], l[s][1]); var b := Vector2(l[s + 1][0], l[s + 1][1]); var m := la + 3.0
+				for j in range(int((minf(a.y, b.y) - m + meta) / px), int((maxf(a.y, b.y) + m + meta) / px) + 1):
+					for i in range(int((minf(a.x, b.x) - m + meta) / px), int((maxf(a.x, b.x) + m + meta) / px) + 1):
+						var q := Vector2((i + 0.5) * px - meta, (j + 0.5) * px - meta); var c := Geometry2D.get_closest_point_to_segment(q, a, b)
+						var w := 1.0 - smoothstep(la - 0.9, la + 1.7, q.distance_to(c) + sin(i * 1.9 + j * 1.1) * 0.35); if w <= 0.01: continue
+						var p := img_ctrl.get_pixel(i, j)
+						if sasso: p.g = maxf(p.g, w); p.r = maxf(p.r, w * 0.5)
+						else: p.r = maxf(p.r, w * 0.95)
+						p.a *= 1.0 - w; p.b *= 1.0 - w; img_ctrl.set_pixel(i, j, p)
+
 func controllo(x: float, z: float) -> Color: return _px(img_ctrl, x, z)
 func bioma(x: float, z: float) -> Color: return _px(img_bio, x, z)
 func aperto(x: float, z: float) -> float:

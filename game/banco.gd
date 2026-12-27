@@ -45,10 +45,12 @@ static func prova(nodo: Node, avviso: Callable) -> void:
 		if not is_instance_valid(nodo) or not nodo.is_inside_tree(): break
 		avviso.call(i + 1, voci.size() + 1); var torna: Callable = voci[i][1].call(); var senza := await _gpu(nodo, vp, 10, 18); torna.call(); es.voci.append([voci[i][0], es.tutto - senza])
 	vp.scaling_3d_scale = sc * 0.7071; es.meta = await _gpu(nodo, vp, 12, 18); vp.scaling_3d_scale = sc
+	if vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2: G.opz["fsr2"] = true; G.gioco.punti(vp, sc); es.fsr2 = await _gpu(nodo, vp, 14, 18); G.opz["fsr2"] = false; G.gioco.punti(vp, sc)
 	es.voci.sort_custom(func(a, b): return a[1] > b[1]); esito = es; in_corso = false; G.gioco.applica_opzioni("fps"); G.gioco.applica_opzioni("fluido"); avviso.call(-1, 0)
 
 static func righe() -> PackedStringArray:
 	var r := PackedStringArray(); if esito.is_empty(): return r
 	r.append(""); r.append(G.t("*Prova della scheda*")); r.append(G.t("%s (%d, %d, %d): %.1f ms a fotogramma, con metà dei punti %.1f") % [esito.luogo, esito.pos.x, esito.pos.y, esito.pos.z, esito.tutto, esito.meta]); r.append(G.t("%.1f milioni di triangoli, %d disegni") % [esito.tri / 1e6, esito.disegni])
 	var v := PackedStringArray(); for q in esito.voci: v.append("%s %.1f" % [G.t(q[0]), maxf(q[1], 0.0)])
+	if esito.has("fsr2"): r.append(G.t("Con la nitidezza intelligente (FSR 2): %.1f ms") % esito.fsr2)
 	r.append(G.t("Quanto pesano (ms): ") + ", ".join(v)); return r

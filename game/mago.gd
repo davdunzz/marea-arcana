@@ -12,7 +12,8 @@ const VESTI := [
 	["notte", "Mezzanotte in punto", Color(0.115, 0.115, 0.16), Color(0.40, 0.26, 0.62), Color(0.85, 0.88, 0.95), "libro2", 0.0],
 	["schiuma", "Bianco schiuma", Color(0.86, 0.87, 0.86), Color(0.24, 0.42, 0.60), Color(0.90, 0.72, 0.38), "libro3", 0.0],
 	["abisso", "Pelle d'abisso", Color(0.05, 0.15, 0.19), Color(0.03, 0.08, 0.10), Color(0.45, 0.98, 0.92), "ricordi", 1.0],
-	["aurora", "Seta d'aurora", Color(0.30, 0.28, 0.52), Color(0.22, 0.52, 0.52), Color(0.98, 0.86, 0.96), "tutto", 1.0]]
+	["aurora", "Seta d'aurora", Color(0.30, 0.28, 0.52), Color(0.22, 0.52, 0.52), Color(0.98, 0.86, 0.96), "tutto", 1.0],
+	["paese", "Giubba del buon vicino", Color(0.30, 0.34, 0.16), Color(0.52, 0.26, 0.12), Color(0.95, 0.78, 0.36), "chiavi", 0.0]]
 const LEGNI := [
 	[0, "Quella che ti ha scelto", ""],
 	[4, "Corallo del re granchio", "incarichi"],
@@ -27,7 +28,8 @@ const MAGIE := [
 	["corallo", "Corallo", Color(1.0, 0.42, 0.44), "circolo"],
 	["luna", "Luna piena", Color(0.80, 0.88, 1.0), "scopa"],
 	["viola", "Temporale", Color(0.66, 0.36, 1.0), "unioni"],
-	["aurora", "Aurora", Color(0.5, 1.0, 0.8), "ancora"]]
+	["aurora", "Aurora", Color(0.5, 1.0, 0.8), "ancora"],
+	["lucciola", "Lucciola", Color(0.80, 1.0, 0.32), "lavori"]]
 const PELLI := [["Conchiglia", Color(0.87, 0.70, 0.61)], ["Pesca", Color(0.82, 0.61, 0.50)], ["Sabbia", Color(0.76, 0.56, 0.43)], ["Miele", Color(0.67, 0.47, 0.34)], ["Ambra", Color(0.55, 0.37, 0.26)], ["Castagna", Color(0.42, 0.27, 0.19)], ["Ebano", Color(0.28, 0.18, 0.13)]]
 
 static func ha(k: String, d := 0) -> Variant:

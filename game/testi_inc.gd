@@ -54,7 +54,7 @@ const INC := {
 	"premio": {"monete": 60, "infusi": 1, "vita": 10}, "fine": "Il quinto non attaccava. Salutava. Me ne sono accorto tardi."},
 "galoppo": {"nome": "Nuvola contro il vento", "dove": "Colledoro", "da": "pc2", "dopo": "spiga", "se": "cavallo",
 	"inizio": ["Quella cavalla bianca è tua? L'ho vista passare. Cioè, ho visto passare dell'aria bianca.", "Mio fratello ha fatto il giro dei campi in un minuto e mezzo. Lo racconta a Natale, a Pasqua e quando piove.", "Fammi un favore: rovinagli il pranzo."],
-	"passi": [{"t": "In sella a Nuvola: passa in tutti i cerchi in tempo", "k": "gara", "tempo": 90, "pp": [["colledoro", 24, 92], ["colledoro", -40, 118], ["colledoro", -112, 84], ["colledoro", -150, 10], ["colledoro", -132, -84], ["colledoro", -70, -168], ["colledoro", 20, -176], ["colledoro", 86, -112], ["colledoro", 92, -22], ["colledoro", 58, 60]]},
+	"passi": [{"t": "In sella a Nuvola: passa in tutti i cerchi in tempo", "k": "gara", "tempo": 100, "pp": [["colledoro", 44, 126], ["colledoro", -40, 122], ["colledoro", -118, 88], ["colledoro", -150, 10], ["colledoro", -132, -84], ["colledoro", -70, -168], ["colledoro", 24, -192], ["colledoro", 90, -118], ["colledoro", 100, -22], ["colledoro", 92, 58]]},
 		{"t": "Dillo alla contadina", "k": "parla", "id": "pc2", "d": ["Ti ho visto dal fienile! Cioè, non ti ho visto. È quello il bello.", "Glielo dico a Natale. No. Glielo dico STASERA."]}],
 	"premio": {"monete": 70}, "fine": "Il fratello sostiene che quel giorno c'era vento a favore. C'era. Era Nuvola."},
 # ---------- la selva, le rovine, la palude
@@ -86,7 +86,7 @@ const INC := {
 # ---------- Borgosalice
 "lanterne": {"nome": "La via delle lanterne", "dove": "Borgosalice", "da": "st1", "dopo": "elio",
 	"inizio": ["Ehi. Tu sai fare Ignis, vero? Io ancora no. Cioè, sì, ma solo sulle mie maniche.", "Le lanterne del vialetto si spengono sempre. E i piccoli non vogliono passare al buio. Nemmeno io. Cioè, io sì.", "Se le accendi tutte di fila, una dietro l'altra, si tengono sveglie a vicenda. Se ci metti troppo si riaddormentano."],
-	"passi": [{"t": "Accendi tutte le lanterne con Ignis, prima che si spengano", "k": "magia", "s": "ignis", "tempo": 45, "m": "oggetti/lampione", "alto": 2.75, "r": 1.5, "pp": [["borgosalice", 30, 74], ["borgosalice", 40, 90], ["borgosalice", 34, 108], ["borgosalice", 18, 118], ["borgosalice", 0, 122], ["borgosalice", -18, 114], ["borgosalice", -32, 100]]},
+	"passi": [{"t": "Accendi tutte le lanterne con Ignis, prima che si spengano", "k": "magia", "s": "ignis", "tempo": 45, "m": "oggetti/lampione", "alto": 2.75, "r": 1.5, "pp": [["borgosalice", 54, 101], ["borgosalice", 35, 108], ["borgosalice", 16, 113], ["borgosalice", -4, 114], ["borgosalice", -24, 112], ["borgosalice", -43, 106], ["borgosalice", -60, 97]]},
 		{"t": "Dillo a Nico", "k": "parla", "id": "st1", "d": ["Le vedo da qui! Sembrano… niente, sembrano lanterne. Ma belle.", "Stasera accompagno io i piccoli. Davanti. Be', in mezzo.", ["Tu", "Il coraggio è quella cosa lì."], "Quale? Quella in mezzo?"]}],
 	"premio": {"monete": 45, "mana": 5}, "fine": "Sette lanterne. Se le guardi da lontano, sembrano una frase."},
 "luoghi": {"nome": "Quattro posti prima di dormire", "dove": "Borgosalice", "da": "bb1", "dopo": "elio",

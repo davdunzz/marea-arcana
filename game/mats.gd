@@ -369,7 +369,7 @@ static func _livelli(n: Node3D) -> void:
 		var d: float = r.mesh.get_aabb().size.length() * 0.5; for q in [[r, 0], [m, 1], [o, 2]]: q[0].set_meta("liv", q[1]); q[0].set_meta("raggio", d); q[0].add_to_group("due_livelli")
 	portata(n, 0.0)
 static func qualita(q: int, albero: SceneTree) -> void:
-	vicino = [12.0, 22.0, 34.0, 55.0][q]; pelo_fin = [0.0, 14.0, 26.0, 45.0][q]
+	vicino = [12.0, 18.0, 26.0, 40.0][q]; pelo_fin = [0.0, 14.0, 26.0, 45.0][q]
 	for z in _c: if String(z).begins_with("manto") or String(z).begins_with("pelo_b"): _c[z].set_shader_parameter("fine", maxf(pelo_fin, 0.1))
 	for m in albero.get_nodes_in_group("pelosi"): m.visibility_range_end = maxf(pelo_fin, 0.01); m.visible = pelo_fin > 0.0
 	rilievo = [0.0, 0.0, 1.0, 1.0][q]
@@ -384,7 +384,7 @@ static func portata(n: Node, vis: float, margine := 6.0) -> void:
 			if vis > 0.0: m.set_meta("vis", vis)
 			if float(m.get_meta("vis", 0.0)) > 0.0: d = minf(d, maxf(float(m.get_meta("vis")) - 8.0, 4.0))
 			if l == 1: m.visibility_range_begin = d; m.visibility_range_begin_margin = 1.5; m.visibility_range_end = float(m.get_meta("vis", 0.0)); m.visibility_range_end_margin = margine
-			else: m.visibility_range_end = d; m.visibility_range_end_margin = 1.5
+			else: m.visibility_range_end = maxf(d, float(m.get_meta("ombra_fino", 0.0))) if l == 2 else d; m.visibility_range_end_margin = 1.5
 		elif vis > 0.0: m.visibility_range_end = vis; m.visibility_range_end_margin = margine
 const INTONACI := [Vector3(1, 1, 1), Vector3(1.0, 0.92, 0.78), Vector3(1.03, 0.90, 0.82), Vector3(0.92, 0.95, 0.86), Vector3(0.88, 0.94, 1.0), Vector3(1.06, 1.0, 0.92), Vector3(0.96, 0.86, 0.72), Vector3(1.10, 1.08, 1.04)]
 const VERNICI := [9, 10, 11, 12, 24, 8, 2, 28]      # blu, verde, rosso, giallo, azzurro, porto, bruno, bordeaux (righe di TINTE in strati.py)

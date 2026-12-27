@@ -17,7 +17,11 @@ var vita := 100.0
 var vita_max := 100.0
 var mana := 100.0
 var mana_max := 100.0
-var modo := "piedi"                # piedi, acqua, barca, scopa
+var modo := "piedi"                # piedi, acqua, barca, scopa, seduto
+var sede := Vector3.INF            # dove si e' seduti
+var _sed := 0.0
+var _t_sed := 0.0
+var _y_sed := 0.0
 var fermo := false                 # bloccato da dialoghi e scene
 var _dolore := 0.0
 var _coyote := 0.0
@@ -117,6 +121,17 @@ func bevi() -> void:
 	if vita >= vita_max - 1.0: G.ui.suggerisci("Stai benissimo. Tienilo per dopo", 2.0); return
 	veleno = 0.0; G.dati.infusi = n - 1; braccia.gesto("bevi"); vita = minf(vita + 60.0, vita_max); mana = minf(mana + 40.0, mana_max); G.suono.fai("s_bracciata", -4, 1.5); G.suono.fai("s_stella", -8, 1.2); Fx.scoppio(G.magia, global_position + Vector3.UP, Color(0.4, 1.0, 0.6), 1.0); G.ui.agg_incantesimi()
 
+func siedi(p: Vector3, y: float) -> void:
+	## su una panca: il corpo resta dov'e', si abbassano gli occhi e il tempo comincia a correre
+	if modo != "piedi" or sella or fermo: return
+	sede = p; modo = "seduto"; _t_sed = 0.0; _y_sed = y; velocity = Vector3.ZERO; G.suono.fai("p_legno2", -8, 0.8)
+func alzati() -> void: if modo == "seduto": modo = "piedi"; G.cielo.fretta_mira = 1.0; G.cielo.fretta = minf(G.cielo.fretta, 4.0); G.suono.fai("p_legno1", -12, 0.9)
+func _da_seduto(dt: float) -> void:
+	_t_sed += dt; velocity = Vector3.ZERO; vita = minf(vita + dt * 5.0, vita_max)
+	if _t_sed < 0.9: yaw = lerp_angle(yaw, _y_sed, 1.0 - exp(-dt * 6.0)); pitch = lerpf(pitch, 0.03, 1.0 - exp(-dt * 6.0))
+	G.cielo.fretta_mira = 42.0 if _t_sed > 2.2 and not fermo else 1.0
+	if _t_sed > 0.5 and (input_mov().length() > 0.4 or not fermo and (Input.is_action_just_pressed("salta") or Input.is_action_just_pressed("usa")) or auto_salta or _dolore > 5.0): alzati()
+
 func trascina(perno: Vector3, da: float) -> void:
 	## la scala che gira porta con se' chi ci sta sopra
 	global_position = perno + (global_position - perno).rotated(Vector3.UP, da); yaw += da; reset_physics_interpolation()
@@ -134,7 +149,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 
 func teletrasporta(p: Vector3, y := INF) -> void:
 	if immerso: _emergi()
-	global_position = p; velocity = Vector3.ZERO; sicuro = p
+	global_position = p; velocity = Vector3.ZERO; sicuro = p; if modo == "seduto": alzati(); _sed = 0.0
 	if y != INF: yaw = y; pitch = 0.0
 	reset_physics_interpolation(); _cam_y = p.y + OCCHI + (1.12 if sella else 0.0); _agg_cam(0.0, true)
 
@@ -182,6 +197,7 @@ func _physics_process(dt: float) -> void:
 	match modo:
 		"barca": _in_barca(dt)
 		"scopa": _in_scopa(dt)
+		"seduto": _da_seduto(dt)
 		_: _a_piedi(dt)
 	if auto_salta: auto_salta = false
 	# rete di sicurezza: mai sotto il terreno, mai fuori mappa
@@ -326,7 +342,8 @@ func _agg_cam(dt: float, subito := false) -> void:
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
 	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
 	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
-	cam.global_transform = Transform3D(b, Vector3(p.x, _cam_y, p.z) + b * Vector3(bx, bo, 0) + b * sh)
+	_sed = float(modo == "seduto") if subito else G.segui(_sed, float(modo == "seduto"), 5, dt); var oc := Vector3(p.x, _cam_y, p.z); if _sed > 0.002 and sede != Vector3.INF: oc = oc.lerp(sede + Vector3(0, 0.76, 0), _sed)
+	cam.global_transform = Transform3D(b, oc + b * Vector3(bx, bo, 0) + b * sh)
 	_incl = G.segui(_incl, 0.0, 5, dt); if absf(_incl) > 0.001: cam.rotate_object_local(Vector3.BACK, _incl)
 	if modo == "scopa": var roll := clampf(-v_scopa.dot(cam.global_basis.x) * 0.012, -0.35, 0.35); cam.rotate_object_local(Vector3.BACK, roll)
 	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov

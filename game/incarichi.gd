@@ -61,15 +61,20 @@ static func _riposo(ap: AnimationPlayer) -> String:
 	for a in ap.get_animation_list(): if a.to_lower().contains("idle") or a == "fermo": return a
 	return ap.get_animation_list()[0] if ap.get_animation_list().size() > 0 else ""
 
-func _bacheca() -> void:
-	var n := Node3D.new(); G.luoghi.add_child(n); var p := pos(["portolume", 9.4, 25.5]); n.global_position = p; n.rotation_degrees.y = 270; G.luoghi.nodi["bacheca"] = n; var le := Mats.prendi("legnoS")
+func _bacheca() -> void: var n := bacheca(pos(["portolume", 9.4, 25.5]), 270.0); G.luoghi.nodi["bacheca"] = n; G.gioco.interagibile("bacheca", n, 3.2, "Leggi la bacheca", _leggi, 1.4)
+func bacheca(p: Vector3, giro: float) -> Node3D:
+	var n := Node3D.new(); G.luoghi.add_child(n); n.global_position = p; n.rotation_degrees.y = giro; var le := Mats.prendi("legnoS")
 	for q in [[Vector3(0.14, 2.3, 0.14), Vector3(-0.95, 1.15, 0)], [Vector3(0.14, 2.3, 0.14), Vector3(0.95, 1.15, 0)], [Vector3(2.1, 1.25, 0.08), Vector3(0, 1.45, 0)], [Vector3(2.4, 0.1, 0.5), Vector3(0, 2.32, 0.05)]]: var b := BoxMesh.new(); b.size = q[0]; b.material = le; var m := MeshInstance3D.new(); m.mesh = b; m.position = q[1]; n.add_child(m); m.visibility_range_end = 120.0
 	for q in [[-0.62, 1.62, 4], [0.05, 1.42, -3], [0.60, 1.66, 6], [-0.28, 1.12, -8], [0.66, 1.15, 3]]:
 		var m := MeshInstance3D.new(); var b := QuadMesh.new(); b.size = Vector2(0.42, 0.52); var ma := StandardMaterial3D.new(); ma.albedo_color = Color(0.88, 0.80, 0.62); ma.roughness = 0.95; b.material = ma; m.mesh = b; m.position = Vector3(q[0], q[1], 0.052); m.rotation_degrees.z = q[2]; n.add_child(m); m.visibility_range_end = 60.0
 		for k in 5: var r := MeshInstance3D.new(); var bb := QuadMesh.new(); bb.size = Vector2(0.30 - (k % 3) * 0.05, 0.022 if k > 0 else 0.05); var mi := StandardMaterial3D.new(); mi.albedo_color = Color(0.20, 0.13, 0.08); bb.material = mi; r.mesh = bb; r.position = Vector3(0, 0.16 - k * 0.08, 0.004); m.add_child(r); r.visibility_range_end = 14.0
 	var s := StaticBody3D.new(); s.collision_layer = 1; var c := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = Vector3(2.1, 2.3, 0.25); c.shape = x; c.position.y = 1.15; s.add_child(c); n.add_child(s)
-	G.gioco.interagibile("bacheca", n, 3.2, "Leggi la bacheca", _leggi, 1.4)
+	return n
 func _leggi() -> void:
+	if G.lavori == null or not G.lavori.bacheche.has("portolume"): _cacce(); return
+	if not G.lavori.cor.is_empty(): G.lavori.leggi("portolume"); return
+	G.ui.dialogo(null, [["Avviso", "Due file di fogli. A sinistra le cacce, a destra i lavori."], {"scelte": [["Lavori del giorno", func(): G.lavori.leggi.call_deferred("portolume")], ["Cacce aperte", func(): _cacce.call_deferred()], ["Un'altra volta", Callable()]]}], Callable())
+func _cacce() -> void:
 	var l: Array = INC.keys().filter(func(i): return INC[i].da == "@bacheca" and aperto(i))
 	if l.is_empty(): G.ui.dialogo(null, [["Avviso", "Cercasi gatto. Risponde al nome di «Gatto»."], ["Avviso", "La Capitana Brezza ricorda che le lanterne del molo NON sono in regalo."]] if attivi().filter(func(i): return INC[i].has("caccia")).is_empty() else [["Avviso", "Nessun altro avviso. Uno, strappato da poco, l'hai preso tu."]], Callable()); return
 	var sc := []; for i in l.slice(0, 4): sc.append([INC[i].nome.trim_prefix("Caccia: "), func(): _proponi.call_deferred(i)])
@@ -143,7 +148,7 @@ func _alone(n: Node3D, col := COL, r := 0.6) -> void: Fx.magia_aria(n, col, r, 1
 func _posa(w: Dictionary, s: Dictionary, p: Vector3) -> Node3D:
 	var n := Node3D.new(); w.nodo.add_child(n); n.global_position = p
 	if s.has("m"):
-		var m := _modello(s.m); n.add_child(m); m.scale = Vector3.ONE * float(s.get("s", 1.0)); if s.has("col"): for x in m.find_children("*", "MeshInstance3D", true, false): var c := StandardMaterial3D.new(); c.albedo_color = Color.html(s.col); c.emission_enabled = true; c.emission = Color.html(s.col); c.emission_energy_multiplier = 0.9; c.roughness = 0.2; x.material_override = c
+		var m := _modello(s.m); n.add_child(m); m.scale = Vector3.ONE * float(s.get("gr", 1.0) if s.get("s", 1.0) is String else s.get("s", 1.0)); if s.has("col"): for x in m.find_children("*", "MeshInstance3D", true, false): var c := StandardMaterial3D.new(); c.albedo_color = Color.html(s.col); c.emission_enabled = true; c.emission = Color.html(s.col); c.emission_energy_multiplier = 0.9; c.roughness = 0.2; x.material_override = c
 		var l: Array = m.find_children("*", "AnimationPlayer", true, false); if not l.is_empty(): var a := _riposo(l[0]); if a != "": (l[0] as AnimationPlayer).play(a)
 	return n
 

@@ -294,6 +294,7 @@ func _bussola(S: Vector2) -> void:
 		else: disegno.draw_line(Vector2(px, y + 5), Vector2(px, y + 12), Color(1, 1, 1, al * 0.4), 1.0, true)
 	var m: Vector3 = G.storia.meta_attuale(); var se: Vector3 = G.gioco.segnalino; var lista := [[m, ORO, true]]; if se != Vector3.INF: lista.append([se, Color(0.5, 0.85, 1.0), false])
 	var mi: Vector3 = G.incarichi.meta(); if mi != Vector3.INF: lista.append([mi, Color(0.62, 0.92, 1.0), false])
+	var ml: Vector3 = G.lavori.meta() if G.lavori else Vector3.INF; if ml != Vector3.INF: lista.append([ml, Color(0.62, 1.0, 0.55), false])
 	for q in lista:
 		if q[0] == Vector3.INF: continue
 		var v: Vector3 = q[0] - G.pg.global_position; var d := clampf(pos.call(atan2(-v.x, -v.z)), -1.13, 1.13); var px := cx + d / 1.15 * w / 2; var p := Vector2(px, y + 24); disegno.draw_colored_polygon([p + Vector2(0, -8), p + Vector2(6.5, 0), p + Vector2(0, 8), p + Vector2(-6.5, 0)], q[1])
@@ -351,27 +352,7 @@ func mostra_diario(pag := 0) -> void: Diario.mostra(self, pag)
 
 func mostra_mappa(mondo := false) -> void:
 	if G.in_scuola() and not mondo: Pianta.mostra(self); return
-	var r := _sfondo(0.85); var S := get_viewport().get_visible_rect().size; var L := S.y - 70.0; var m := TextureRect.new(); m.texture = load("res://assets/ui/mappa_%s.webp" % G.mondo.nome); m.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; m.size = Vector2(L, L); m.position = Vector2((S.x - L) / 2 - 140, 35); r.add_child(m); var me: float = G.mondo.meta; var P := func(p: Vector3) -> Vector2: return Vector2((p.x + me) / (2 * me), (p.z + me) / (2 * me)) * L
-	var ink := Color(0.22, 0.13, 0.08); var nomi := {}
-	match G.mondo.nome:
-		"isola": nomi = {"tobia": "Capanna di Tobia", "tempio": "Tempio", "rovi": "Giardino di spine", "vento": "Rupe del vento", "faro": "Faro", "rune": "Cerchio di rune"}
-		"brumaria": nomi = {"portolume": "Portolume", "colledoro": "Colledoro", "selva": "Selva Sussurrante", "madre": "Quercia Madre", "cerchio": "I Monoliti", "fangombra": "Fangombra", "ambra": "Valle d'Ambra", "rovine": "Vetusta", "monastero": "Monastero", "brinalba": "Brinalba", "borgosalice": "Borgosalice", "astralba": "Astralba", "lago": "Lago Specchio", "isola1": "Isola del Pescatore", "isola2": "Isola del Sonno", "isola3": "Isola Lunga", "fonte": "Fonte Gelata"}
-		_: _carta_isole(m, P, me)
-	for k in nomi: _scritta(m, nomi[k], P.call(G.luoghi.P[k]), k in ["portolume", "astralba", "colledoro", "borgosalice"], ink, k in ["selva", "fangombra", "ambra", "brinalba", "lago"])
-	var d := Control.new(); d.size = m.size; d.mouse_filter = Control.MOUSE_FILTER_IGNORE; m.add_child(d)
-	d.draw.connect(func():
-		var q: Vector3 = G.storia.meta_attuale(); if q != Vector3.INF: var p: Vector2 = P.call(q); d.draw_circle(p, 11, Color(0.75, 0.12, 0.08, 0.25)); d.draw_colored_polygon([p + Vector2(0, -11), p + Vector2(8, 0), p + Vector2(0, 11), p + Vector2(-8, 0)], Color(0.80, 0.15, 0.10))
-		for id in G.incarichi.lav: for z in G.incarichi.punti(id): var p: Vector2 = P.call(z); d.draw_colored_polygon([p + Vector2(0, -9), p + Vector2(7, 0), p + Vector2(0, 9), p + Vector2(-7, 0)], Color(0.05, 0.45, 0.62) if id == G.incarichi.scelto else Color(0.25, 0.42, 0.5, 0.7))
-		if G.gioco.segnalino != Vector3.INF: var p: Vector2 = P.call(G.gioco.segnalino); d.draw_circle(p, 7, Color(0.1, 0.35, 0.65)); d.draw_arc(p, 12, 0, TAU, 24, Color(0.1, 0.35, 0.65), 2.0, true)
-		if G.barca.pronta and G.pg.modo != "barca": var p: Vector2 = P.call(G.barca.global_position); d.draw_colored_polygon([p + Vector2(-8, 1), p + Vector2(8, 1), p + Vector2(4, 6), p + Vector2(-4, 6)], ink); d.draw_line(p + Vector2(0, 1), p + Vector2(0, -9), ink, 1.6); d.draw_colored_polygon([p + Vector2(1, -9), p + Vector2(7, -1), p + Vector2(1, -1)], ink)
-		var a: Vector2 = P.call(G.pg.global_position); var y: float = -G.pg.yaw; var R := Transform2D(y, a); d.draw_colored_polygon([R * Vector2(0, -14), R * Vector2(9, 9), R * Vector2(0, 4), R * Vector2(-9, 9)], Color(0.10, 0.22, 0.55)); d.draw_polyline([R * Vector2(0, -14), R * Vector2(9, 9), R * Vector2(0, 4), R * Vector2(-9, 9), R * Vector2(0, -14)], Color(1, 1, 1, 0.85), 1.5, true))
-	for g in G.gioco.guide:
-		if not (G.dati.get("guide", []) as Array).has(g.id): continue
-		var b := Button.new(); b.text = "◈"; b.flat = true; b.add_theme_font_size_override("font_size", 26); b.add_theme_color_override("font_color", Color(0.05, 0.35, 0.50)); b.add_theme_color_override("font_hover_color", Color(0.0, 0.65, 0.85)); m.add_child(b); b.size = Vector2(36, 36); b.position = P.call(g.pos) - Vector2(18, 22); b.tooltip_text = "Viaggia: " + g.nome; b.pressed.connect(func(): chiudi(); G.gioco.salta_a(g))
-	m.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed and e.button_index in [1, 2]: var p: Vector2 = e.position / L * 2 * me - Vector2(me, me); G.gioco.segna(Vector3(p.x, maxf(G.alt(p.x, p.y), 0) + 2, p.y) if e.button_index == 1 else Vector3.INF); d.queue_redraw())
-	m.mouse_filter = Control.MOUSE_FILTER_STOP; var v := VBoxContainer.new(); v.position = Vector2(m.position.x + L + 26, 60); v.custom_minimum_size.x = 250; v.add_theme_constant_override("separation", 12); r.add_child(v); v.add_child(_lab({"brumaria": "Brumaria", "arcipelago": "Isole Senza Nome" if G.isole == null or not G.isole.ha("ultima") else "Le Isole di Marea"}.get(G.mondo.nome, "Scoglio di Nessuno"), 38, CARTA, f_tit)); if G.isole: v.add_child(_lab("Nomi ritrovati: %d su 6" % G.isole.nomi().size(), 21, ORO, f_cors))
-	for t in ["Freccia blu: sei qui", "Rombo rosso: il prossimo passo", "Clic: metti un segnalino", "Clic destro: toglilo"] + (["◈ Pietre-guida: clic per viaggiare. Si svegliano passandoci accanto"] if G.mondo.nome != "isola" else []): var l := _lab(t, 19, Color(1, 1, 1, 0.75), f_testo); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 250; v.add_child(l)
-	v.add_child(_bott("Chiudi", chiudi, 22)); apri("mappa", r)
+	load("res://game/carta.gd").mostra(self)
 
 func _scritta(m: Control, t: String, p: Vector2, gr: bool, col: Color, su := false) -> Label:
 	var l := _lab(t, 21 if gr else 16, col, f_tit); l.add_theme_color_override("font_shadow_color", Color(0.95, 0.9, 0.78, 0.8)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 0); l.add_theme_constant_override("shadow_outline_size", 7); m.add_child(l); l.position = p - Vector2(l.get_minimum_size().x / 2, 8 if su else -7); return l

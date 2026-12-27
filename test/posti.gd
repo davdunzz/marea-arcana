@@ -31,7 +31,16 @@ func _ready() -> void:
 		G.pg.teletrasporta(a - Vector3(0, 1.62, 0), 0.0); var d := b - a; G.pg.yaw = atan2(-d.x, -d.z); G.pg.pitch = atan2(d.y, Vector2(d.x, d.z).length()); G.pg.set_physics_process(false); G.pg.velocity = Vector3.ZERO; G.pg.fermo = not opz.has("mano"); G.pg._abbassa = 1.0 if G.pg.fermo else 0.0; G.pg.braccia.visible = false; G.ui.visible = opz.has("hud"); G.ui.hud.visible = opz.has("hud"); await fr(6); _mano(opz); G.pg.global_position = a - Vector3(0, 1.62, 0); G.pg._agg_cam(0.0, true)
 		if opz.has("mare"): G.mare.visible = opz.mare != "0"
 		if opz.has("pezzi"): var u: PackedStringArray = String(opz.pezzi).split(","); for m in G.mondo.pezzi: if m.visible and absf(m.position.x + m.scale.x * 0.5 - float(u[0])) < 100 and absf(m.position.z + m.scale.z * 0.5 - float(u[1])) < 100: print("pezzo ", m.position, " lato ", m.scale.x, " aabb ", m.custom_aabb)
+		if opz.has("fsr2"): G.opz["fsr2"] = true; G.gioco.punti(get_viewport(), 1.0)
 		get_viewport().disable_3d = false; for i in int(opz.get("giri", "12")): await get_tree().process_frame
+		if opz.has("rompi"):      # le cose attorno al punto guardato vanno in pezzi, e la foto le coglie in volo
+			var k := 0; for e in G.vivo.vicine(b, 5.0): if G.vivo.CORPO.has(e.che) and k < 3: G.vivo.rompi(e, Vector3(0, 3, 0)); k += 1
+			for i in int(opz.rompi): await get_tree().physics_frame
+			for i in 3: await get_tree().process_frame
+		if opz.has("occl"):      # con e senza i volumi nascosti: i numeri scendono, la foto deve restare identica
+			var vo := get_viewport(); vo.use_occlusion_culling = false; for i in 3: await get_tree().process_frame
+			await _conta(q[0] + " senza"); get_viewport().get_texture().get_image().save_png("%s/%s_senza.png" % [opz.dir, q[0]]); vo.use_occlusion_culling = true; for i in 3: await get_tree().process_frame
+			await _conta(q[0] + " con"); get_viewport().get_texture().get_image().save_png("%s/%s_con.png" % [opz.dir, q[0]])
 		if opz.get("conti", "") == "2": await _conta(q[0])
 		if opz.get("conti", "") == "1": await _conti()
 		await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [opz.dir, q[0]], 0.9); G.pg.set_physics_process(true); print("foto ", q[0], " ktri ", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0), " disegni ", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), " MB ", int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), " ms ", Time.get_ticks_msec(), " sotto ", G.cielo.sotto, " cam ", G.pg.cam.global_position.snapped(Vector3.ONE*0.1), " liv ", snappedf(G.mare.livello(G.pg.cam.global_position.x, G.pg.cam.global_position.z), 0.01), " alt ", snappedf(G.alt(G.pg.cam.global_position.x, G.pg.cam.global_position.z), 0.1), " limp ", G.cielo.limpido, " fog ", G.cielo.env.fog_light_color, " ", G.cielo.env.fog_density); get_viewport().disable_3d = true

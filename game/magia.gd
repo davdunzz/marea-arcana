@@ -192,6 +192,7 @@ func _colpi(dt: float) -> void:
 		else: n.global_position = b
 
 func _impatto(c: Dictionary, p: Vector3, nor: Vector3) -> void:
+	if c.mio and G.vivo and not G.in_scuola(): G.vivo.colpito(c.tipo, p, float(c.get("gr", 1.0)))
 	var col: Color = colore(c.tipo) if c.mio and INFO.has(c.tipo) else c.tinta; var g := grado(c.tipo) if c.mio and INFO.has(c.tipo) else 0; var gr: float = c.get("gr", 1.0)
 	match c.tipo:
 		"ignis":
@@ -301,6 +302,7 @@ func _vis_corpo() -> RigidBody3D:
 		if not is_instance_valid(r) or r.freeze and not r.has_meta("incastro"): continue
 		var v: Vector3 = r.global_position - o; var l := v.length()
 		var q := v.normalized().dot(d); if l < ld and q > 0.90 and q - l * 0.004 > mv: mv = q - l * 0.004; m = r
+	if m == null and G.vivo and not G.in_scuola(): m = G.vivo.afferra(o, d, ld)
 	return m
 
 func fai_vis() -> void:
@@ -314,7 +316,7 @@ func fai_vis() -> void:
 	# senza oggetti: spinta
 	G.suono.fai("s_vis_lancio", -5); var o: Vector3 = G.pg.global_position + Vector3.UP; var d: Vector3 = G.pg.guarda(); var g := grado("vis")
 	for e in G.nemici.spinta(o, d if g < 4 else Vector3.ZERO, 11.0 if g < 1 else 14.0, 0.55 if g < 4 else -2.0, 12.0 if g < 1 else 15.0, 14.0 * potenza("vis"), "vis"): if g >= 3: e.solleva(1.3)
-	onda(o + d * (2.0 if g < 4 else 0.0), colore("vis"), 5.0 if g < 4 else 11.0); _tocca("vis", o + d * 4.0, 3.0)
+	onda(o + d * (2.0 if g < 4 else 0.0), colore("vis"), 5.0 if g < 4 else 11.0); _tocca("vis", o + d * 4.0, 3.0); if G.vivo and not G.in_scuola(): G.vivo.raffica(o, d, 9.0, 9.5)
 
 func _tieni(dt: float) -> void:
 	_im.clear_surfaces()
@@ -346,6 +348,7 @@ func fai_ventus() -> void:
 	if G.pg.modo == "barca": G.barca.raffica(); _vento_fx(o + Vector3(0, 1, 0), G.barca.avanti()); return
 	if d.y < -0.62:
 		G.pg.velocity = Vector3(G.pg.velocity.x * 1.25, 12.5 if grado("ventus") < 1 else 14.6, G.pg.velocity.z * 1.25); G.pg.floor_snap_length = 0.0; G.pg._coyote = 0.0; G.pg.global_position.y += 0.1; Fx.emetti(self, {"pos": G.pg.global_position, "una": true, "n": 40, "vita": 0.7, "m": Fx.mat(0, 1.0), "dim": 0.5, "vel": 3.0, "vel2": 7.0, "anello": 0.8, "dir": Vector3.UP, "spread": 60, "damp": 5.0, "col": [Color(col, 0.6), Color(col, 0)]}); _tocca("ventus", G.pg.global_position, 2.0); return
+	if G.vivo and not G.in_scuola(): G.vivo.raffica(o, d, 11.0, 8.0)
 	_vento_fx(o, d); var g := grado("ventus"); for e in G.nemici.spinta(o, d, 15.0 if g < 1 else 19.0, 0.5, 17.0 if g < 1 else 20.0, 10.0 * potenza("ventus"), "ventus"): e.travolto = maxf(e.travolto, 1.8)
 	if g >= 2:
 		var dp := Vector3(d.x, 0, d.z).normalized(); for a in ([0.0] if g < 4 else [-0.38, 0.38]): turbine(G.pg.global_position + dp.rotated(Vector3.UP, a) * 3.0, dp.rotated(Vector3.UP, a) * 7.5, 2.4 if g < 3 else 4.8, 1.9 if g < 3 else 2.8, col)
@@ -405,7 +408,7 @@ func fai_fulgur() -> void:
 	var m := mira(90.0); var p: Vector3 = m.pos; var e = G.nemici.vicino_mira(G.pg.cam.global_position, G.pg.guarda(), 70.0, 0.985)
 	if e: p = e.pos_centro()
 	for b in bersagli: if b.magia == "fulgur" and _sulla_linea(_pb(b), b.raggio, 90.0): p = _pb(b)
-	var g := grado("fulgur"); var w := 62.0 * potenza("fulgur"); fulmine(p); G.nemici.area(p, 4.2 if g < 1 else 5.6, w, "fulgur"); _tocca("fulgur", p, 1.5)
+	var g := grado("fulgur"); var w := 62.0 * potenza("fulgur"); fulmine(p); G.nemici.area(p, 4.2 if g < 1 else 5.6, w, "fulgur"); _tocca("fulgur", p, 1.5); if G.vivo and not G.in_scuola(): G.vivo.colpito("fulgur", p, 1.4)
 	if g >= 2: var a := p; var k := 0; for q in G.nemici.vicini(p, 14.0, e): arco(a, q.pos_centro(), Color(0.72, 0.82, 1.0)); a = q.pos_centro(); q.danno(w * 0.5, "eco", p); k += 1; if k >= (2 if g < 3 else 4): break
 	if g >= 4:
 		for i in 3: get_tree().create_timer(0.35 + i * 0.35).timeout.connect(func():

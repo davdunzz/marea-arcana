@@ -32,10 +32,19 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	if s != 1.0: n.scale = Vector3.ONE * s
 	if vis <= 0.0: vis = 95.0 if p.begins_with("oggetti/") else 2200.0
 	Mats.portata(n, vis)
+	if p.begins_with("oggetti/") or p == "edifici/fontana": n.set_meta("cosa", p.get_file())
 	if p.begins_with("alberi/") and p != "alberi/madre": _due_modelli(n, vis)
+	elif p.begins_with("oggetti/"): _ombre_corte(n, vis)
 	add_child(n)
 	if nome != "": nodi[nome] = n
 	return n
+
+func _ombre_corte(n: Node3D, vis: float) -> void:
+	## l'ombra di una cesta si nota da vicino, non da cento metri: fa ombra solo fin dove serve, secondo quanto e' grande
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if m.has_meta("liv") or m.mesh == null or m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON: continue
+		var fin := clampf(m.get_aabb().size.length() * 0.5 * n.scale.x * 42.0, 16.0, 120.0); if fin > vis * 0.8: continue
+		var o: MeshInstance3D = m.duplicate(); o.name = String(m.name) + "_om"; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.visibility_range_end = fin; o.visibility_range_end_margin = 0.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.get_parent().add_child(o)
 
 var galla: Array = []              # cose ormeggiate: [nodo, quanto pesca, quanto segue l'onda, verso]
 func a_galla(n: Node3D, pesca: float, segue := 1.0) -> Node3D: galla.append([n, pesca, segue, n.rotation.y]); return n
@@ -57,7 +66,7 @@ func _due_modelli(n: Node3D, vis: float) -> void:
 func casa(p: String, x: float, z: float, ry: float, nome := "") -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9
 	for o in [Vector2(0, 0), Vector2(3, 4), Vector2(-3, 4), Vector2(3, -4), Vector2(-3, -4)]: y = maxf(y, G.alt(x + o.x * cos(a) + o.y * sin(a), z - o.x * sin(a) + o.y * cos(a)))
-	var n := metti("edifici/" + p, x, z, ry, 0.04, 1.0, 1500.0, nome, y); n.set_meta("casa", true); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0)); return n
+	var n := metti("edifici/" + p, x, z, ry, 0.04, 1.0, 1500.0, nome, y); n.set_meta("casa", true); load("res://game/paesi.gd").ombra_lontana(n, p); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0)); return n
 
 ## Borgosalice, il paese dei maghi: tetti d'ardesia azzurra e legni scuri
 func maga(n: Node3D) -> void: Mats.tinteggia(n, int(absf(n.position.x) * 3.0 + absf(n.position.z) * 5.0) + 2, 40)
@@ -69,10 +78,10 @@ func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
 
 func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node3D:
 	var n := metti("oggetti/braciere", x, z, 0, dy, 1, 160, nome)
-	if acceso: Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8)
+	if acceso: Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8).set_meta("fuoco", true)
 	return n
 
-func campo_fuoco(x: float, z: float) -> void: var n := metti("oggetti/falo", x, z, rng.randf() * 360); Fx.fuoco(n, Vector3(0, 0.1, 0), 1.0)
+func campo_fuoco(x: float, z: float) -> void: var n := metti("oggetti/falo", x, z, rng.randf() * 360); Fx.fuoco(n, Vector3(0, 0.1, 0), 1.0).set_meta("fuoco", true)
 
 func spargi(lista: Array, cx: float, cz: float, r: float, n: int) -> void:
 	for i in n:
@@ -90,7 +99,10 @@ func costruisci(nome: String) -> void:
 		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
 	if nome == "isola": _isola()
 	elif nome == "arcipelago": var i := Isole.new(); i.name = "isole"; add_child(i); G.isole = i; i.costruisci(self)
-	else: _brumaria()
+	else:
+		_brumaria()
+		for n in _verdi: remove_child(n); n.queue_free()
+		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -157,16 +169,16 @@ func _libero(x: float, z: float, r: float) -> bool:
 		if n is Node3D and n.position.y > -50 and Vector2(n.position.x - x, n.position.z - z).length() < r + (6.0 if String(n.scene_file_path).contains("edifici") or n.has_meta("casa") else 0.0): return false
 	return true
 
+var _verdi: Array = []              # gli alberi dei paesi piccoli di una volta: adesso li mette paesi.gd, ma i numeri a caso devono restare gli stessi
 func _verde(x: float, z: float, r0: float, r1: float, alb: Array, n: int) -> void:
-	## alberi, siepi e legna tra le case, fuori dalla strada
 	var k := 0
 	for t in n * 6:
 		if k >= n: return
 		var a := rng.randf() * TAU; var r := rng.randf_range(r0, r1); var px := x + cos(a) * r; var pz := z + sin(a) * r
 		if absf(px - x) < 12.0 or G.mondo.controllo(px, pz).r > 0.3 or not _libero(px, pz, 3.4): continue
 		k += 1
-		if k % 3 != 0: metti("alberi/" + alb[k % alb.size()], px, pz, rng.randf() * 360, -0.15, rng.randf_range(0.55, 0.85), 1100)
-		else: metti("alberi/cespuglio%d" % (k % 3 + 1), px, pz, rng.randf() * 360, 0, rng.randf_range(0.8, 1.2), 200)
+		if k % 3 != 0: _verdi.append(metti("alberi/" + alb[k % alb.size()], px, pz, rng.randf() * 360, -0.15, rng.randf_range(0.55, 0.85), 1100))
+		else: _verdi.append(metti("alberi/cespuglio%d" % (k % 3 + 1), px, pz, rng.randf() * 360, 0, rng.randf_range(0.8, 1.2), 200))
 
 func _brumaria() -> void:
 	# ---------- Portolume, il porto
@@ -179,7 +191,7 @@ func _brumaria() -> void:
 	for q in [["banco1", -9, 11, 150], ["banco2", 9, 11, 215], ["banco1", 10, -10, 320], ["banco2", -10, -11, 40], ["carretto", 13, 1, 90], ["pozzo", -40, 14, 0]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
 	for q in [[-9, 9], [9, 9], [9, -9], [-9, -9]]: spargi(["barile", "cassa", "sacchi", "pacco", "zucca", "cavolo", "sacco"], x + q[0] * 1.3, z + q[1] * 1.35, 2.4, 4)
 	for i in 7: lampione(x + (9.0 if i % 2 else -9.0), z - 74 + i * 25.0, 180 if i % 2 else 0)
-	for q in [[-14, -6], [14, -6], [-14, 8], [14, 8]]: metti("oggetti/panca", x + q[0], z + q[1], 90 if q[0] > 0 else -90, 0, 1, 140)
+	for q in [[-14, -6], [14, -6], [-14, 8], [14, 8]]: metti("oggetti/panca", x + q[0], z + q[1], -90 if q[0] > 0 else 90, 0, 1, 140)
 	for q in [["casa4", -34, 44, 86], ["casa6", -36, 64, 95], ["casa3", 34, 46, -84], ["casa1", -34, -52, 92], ["casa5", -36, -72, 88], ["casa6", 35, -54, -92], ["casa3", 36, -74, -86], ["casa6", -30, 22, 78], ["casa3", 30, 21, -100], ["casa4", -30, -20, 98], ["casa1", 31, -19, -78]]: casa(q[0], x + q[1], z + q[2], q[3])
 	_piazza(x, z, 14.5, ["quercia1", "frassino1", "betulla1"])
 	for q in [["banco2", 0, 15, 180], ["banco1", -5, 14.5, 170], ["banco1", 5, -15, 10], ["banco2", -4, -15.5, 350], ["carretto", -14, 14, 220], ["gazebo", 0, -24, 0]]: metti("oggetti/" + q[0], x + q[1], z + q[2], q[3], 0, 1, 260)
@@ -367,7 +379,7 @@ func _process(dt: float) -> void:
 		if not is_instance_valid(l[0]): continue
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue
 		var w: Vector3 = l[0].global_position + l[1]; var d := w.distance_squared_to(o)
-		if d < 3600.0: c.append([d, w, l])
+		if d < 3600.0 and not l[0].has_meta("spento"): c.append([d, w, l])
 	c.sort_custom(func(a, b): return a[0] < b[0])
 	for i in attive.size():
 		var L := attive[i]
