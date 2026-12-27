@@ -57,7 +57,7 @@ func _notification(w: int) -> void:
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
-	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "dondolio": 1.0, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
+	var v: String = String(G.opz.get("_versione", G.VERSIONE)); var def := {"qualita": _indovina(), "schermo": 1, "fps": 0, "difficolta": 1, "scala": 1.0, "fov": 72.0, "mouse": 1.0, "scossa": 1.0, "v_mus": 0.8, "v_eff": 0.9, "v_amb": 0.85, "v_voc": 1.0, "tu": 0, "scorri": true, "inverti": false, "posto": 1, "testo": 1.0, "corsa": 0, "fluido": true, "conta": false, "dondolio": 1.0, "tasti": {}, "lingua": "it" if FileAccess.file_exists(OPZ) or OS.get_locale_language() == "it" else "en"}
 	if FileAccess.file_exists(OPZ): var j = JSON.parse_string(FileAccess.get_file_as_string(OPZ)); if j is Dictionary: def.merge(j, true)
 	# la grafica della 4.0 chiede di piu': la prima volta la qualita' scelta prima si riporta a quella adatta alla scheda. Poi si cambia come si vuole
 	if int(def.get("grafica", 0)) < 4: def.qualita = mini(int(def.qualita), _indovina()); def["grafica"] = 4
@@ -89,7 +89,7 @@ func applica_opzioni(k: String) -> void:
 	Agio.applica(k)
 	if k == "lingua": G.Lingua.scegli(G.opz.lingua == "en"); G.ui.rinfresca()
 	if k in ["*", "fluido", "qualita", "scala"]: _flu = 1.0; RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), bool(G.opz.fluido) or bool(G.opz.conta))
-	for v in [["v_mus", "Musica"], ["v_eff", "Effetti"], ["v_amb", "Ambiente"]]: if k in ["*", v[0]]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(v[1]), linear_to_db(maxf(float(G.opz[v[0]]), 0.0001)))
+	for v in [["v_mus", "Musica"], ["v_eff", "Effetti"], ["v_amb", "Ambiente"], ["v_voc", "Voci"]]: if k in ["*", v[0]]: AudioServer.set_bus_volume_db(AudioServer.get_bus_index(v[1]), linear_to_db(maxf(float(G.opz[v[0]]), 0.0001)))
 
 # ---------- salvataggi
 func _leggi() -> Dictionary: return Comodi.leggi()
@@ -197,7 +197,7 @@ func _risveglio() -> void:
 	if not G.prova:
 		if G.regia.si_puo(): await Scene.prologo(); G.pg.fermo = true; _segui_cam(G.pg.cam.global_position); await get_tree().create_timer(0.8).timeout
 		else: await get_tree().create_timer(0.8).timeout
-		for t in (Testi.INTRO if not G.regia.si_puo() else []): G.ui.titolo("", t, 1.5); await get_tree().create_timer(3.2).timeout
+		for t in (Testi.INTRO if not G.regia.si_puo() else []): await _narra(t, 3.2)
 		# le palpebre
 		for q in [[0.55, 1.1], [1.0, 0.5], [0.25, 0.9], [0.85, 0.35], [0.0, 1.6]]: await G.ui.dissolvi(q[0], q[1])
 	else: await G.ui.dissolvi(0.0, 0.05)
@@ -217,10 +217,14 @@ func _carica_mappa(nome: String) -> void:
 	if nome == "brumaria": mk.call("scuola").costruisci(); load("res://game/mats.gd").prepara_scuola()
 	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.ui.progresso(1.0); var p: Vector3 = G.luoghi.P[("inizio" if nome == "isola" else "molo")]; _posa(p + Vector3.UP, 0.0)
 
+func _narra(r: String, t: float) -> void:
+	## una riga sul nero, letta ad alta voce: resta quanto serve
+	var v: float = G.voci.di("Narratore", r, null, "scena"); t = maxf(t, v + 0.8); G.ui.titolo("", r, t - 1.6); await get_tree().create_timer(t).timeout
+
 func viaggia(nome: String, righe: Array) -> void:
 	## traversata fra le mappe
 	G.pg.fermo = true; await G.ui.dissolvi(1.0, 1.6); in_gioco = false; G.suono.forzato = "mare"; G.ui.hud.visible = false
-	for r in (righe if not G.prova else []): G.ui.titolo("", r, 2.0); await get_tree().create_timer(3.6).timeout
+	for r in (righe if not G.prova else []): await _narra(r, 3.6)
 	var sud: bool = nome == "arcipelago"; var prima: bool = sud and not (G.dati.get("visti3", []) as Array).has("Un'isola")
 	G.ui.caricamento("Rotta verso sud…" if sud else "Rotta per Brumaria…"); G.ui.velo.color.a = 0.0; await get_tree().process_frame; await _carica_mappa(nome); G.dati.mappa = nome; G.suono.forzato = "isole" if sud else "mare"; G.cielo.ora = 19.0 if prima else 7.4; G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0; G.mare.forza_mira = 1.0; G.cielo.copertura = 0.42; var a: Vector3 = G.luoghi.P.arrivo; G.pg.modo = "piedi"; G.barca.appari(a, atan2(G.luoghi.P.molo.x - a.x, G.luoghi.P.molo.z - a.z) if sud else PI); _posa(Vector3(a.x, 2, a.z), 0.0); G.pg.modo = "barca"; if prima: G.mare.forza = 0.05; G.mare.forza_mira = 0.05
 	await _scalda(); G.ui.velo.color.a = 1.0; G.ui.fine_caricamento()
@@ -245,7 +249,9 @@ func finale() -> void:
 	G.suono.forzato = "astralba"; G.dati.finito = true; G.pg.fermo = true; if int(G.opz.get("difficolta", 1)) == 2: G.dati.duro = true
 	await get_tree().create_timer(0.6).timeout
 	if G.regia.si_puo(): await Scene.finale_primo()
-	else: for r in (Testi.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi.FINALE[-1] else r, r if r != Testi.FINALE[-1] else "Fine del Libro Primo", 3.2); await get_tree().create_timer(5.4).timeout
+	else: for r in (Testi.FINALE if not G.prova else []):
+		if r != Testi.FINALE[-1]: await _narra(r, 5.4)
+		else: G.ui.titolo(r, "Fine del Libro Primo", 3.2); await get_tree().create_timer(5.4).timeout
 	G.pg.fermo = false; G.suono.forzato = ""; G.storia.avanti(); G.ui.suggerisci("Volatus: seleziona la scopa e premi {lancia} per volare (all'aperto)", 9.0)
 
 func svieni() -> void:

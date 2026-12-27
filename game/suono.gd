@@ -21,6 +21,7 @@ func _ready() -> void:
 	for n in ["Musica", "Effetti", "Ambiente"]:
 		if AudioServer.get_bus_index(n) < 0: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, n)
 	var lp := AudioEffectLowPassFilter.new(); lp.cutoff_hz = 20000; AudioServer.add_bus_effect(0, lp)
+	G.voci = load("res://game/voci.gd").new(); add_child(G.voci)
 	for a in AMB:
 		var p := AudioStreamPlayer.new(); var s: AudioStreamOggVorbis = load(D + a + ".ogg").duplicate(); s.loop = true; p.stream = s; p.bus = "Ambiente"; p.volume_db = -80; add_child(p); amb[a] = [p, 0.0, 0.0]
 	for i in 2: var p := AudioStreamPlayer.new(); p.bus = "Musica"; p.volume_db = -80; add_child(p); mus.append(p)
@@ -72,14 +73,14 @@ func _process(dt: float) -> void:
 	for i in 2:
 		var su: bool = i == att and brano != ""; var v: float = _db[i]; v = move_toward(v, -9.0 if su else -70.0, dt * (22.0 if su else 16.0)) if v > -69 or su else -80.0
 		if su: v = maxf(v, -40.0)
-		_db[i] = v; if ora: _vol(mus[i], v)
+		_db[i] = v; if ora: _vol(mus[i], v - 5.0 * G.voci.giu)
 		if not su and v < -65 and mus[i].playing: mus[i].stop()
 	# finito il brano: una pausa di silenzio, poi riparte
 	if brano != "" and not mus[att].playing:
 		_pausa += dt
 		if _pausa > (1.0 if brano == "battaglia" or forzato != "" else 28.0): _pausa = 0.0; var b := brano; brano = ""; suona(b)
 	for a in amb:
-		var q: Array = amb[a]; q[1] = G.segui(q[1], q[2], 1.2, dt); var p: AudioStreamPlayer = q[0]; if ora: _vol(p, linear_to_db(maxf(q[1], 0.0001)))
+		var q: Array = amb[a]; q[1] = G.segui(q[1], q[2], 1.2, dt); var p: AudioStreamPlayer = q[0]; if ora: _vol(p, linear_to_db(maxf(q[1], 0.0001)) - 4.0 * G.voci.giu)
 		if q[1] > 0.004 and not p.playing: p.play(randf() * 5.0)
 		elif q[1] <= 0.003 and p.playing: p.stop()
 	combatti = maxf(combatti - dt, 0.0)

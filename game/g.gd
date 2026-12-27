@@ -7,6 +7,7 @@ static var mondo: Node3D          # game/mondo.gd
 static var pg: Node3D             # giocatore
 static var ui: CanvasLayer
 static var suono: Node
+static var voci: Node             # le voci recitate
 static var storia: Node           # missioni
 static var magia: Node3D
 static var cielo: Node3D

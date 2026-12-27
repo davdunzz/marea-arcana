@@ -20,5 +20,6 @@ Un gioco di Davide La Bianca. Storia, dialoghi, mappe, musica, effetti sonori, c
 | Icone delle medaglie | [game-icons.net](https://game-icons.net), di Lorc, Delapouite e altri | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Vetrate | The Metropolitan Museum of Art | Open Access (CC0) |
 | Passi | Fantozzi's Footsteps | CC0 |
+| Voci dei personaggi: sintetiche, mescolate e lavorate per ogni personaggio | generate con [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) di Supertone, tramite [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | OpenRAIL-M (modello), Apache 2.0 (programma) |
 | Strumenti musicali | FluidR3 GM, Frank Wen | MIT |
 | Caratteri Alegreya, Alegreya Sans, IM Fell English | Juan Pablo del Peral (Huerta Tipográfica), Igino Marini | SIL OFL 1.1 |

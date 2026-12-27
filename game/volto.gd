@@ -3,6 +3,7 @@ extends RefCounted
 const F := {"bocca": 0, "o": 1, "sorriso": 2, "triste": 3, "palpebre": 4, "sopra": 5, "cipiglio": 6}
 const UMORI := {"sereno": {"sorriso": 0.34, "sopra": 0.22}, "lieto": {"sorriso": 0.80, "sopra": 0.35}, "triste": {"triste": 0.85, "palpebre": 0.12}, "arrabbiato": {"cipiglio": 0.95, "triste": 0.25}, "sorpreso": {"sopra": 1.0, "bocca": 0.22}, "paura": {"sopra": 0.85, "triste": 0.6, "bocca": 0.12}, "serio": {"cipiglio": 0.32}, "curioso": {"sopra": 0.62, "sorriso": 0.18}, "dorme": {"palpebre": 1.0}}
 const LETTERE := {"a": [0.80, 0.0, 0.05], "à": [0.85, 0.0, 0.05], "e": [0.52, 0.0, 0.22], "è": [0.62, 0.0, 0.18], "é": [0.50, 0.0, 0.22], "i": [0.26, 0.0, 0.36], "ì": [0.28, 0.0, 0.36], "o": [0.36, 0.75, 0.0], "ò": [0.46, 0.70, 0.0], "u": [0.14, 1.0, 0.0], "ù": [0.16, 1.0, 0.0], "m": [0.0, 0.0, 0.0], "b": [0.0, 0.0, 0.0], "p": [0.0, 0.0, 0.0], " ": [0.04, 0.0, 0.0], ",": [0.0, 0.0, 0.0], ".": [0.0, 0.0, 0.0]}
+const BOCCHE := {"a": [0.80, 0.0, 0.05], "e": [0.54, 0.0, 0.22], "i": [0.28, 0.0, 0.36], "o": [0.42, 0.72, 0.0], "u": [0.18, 1.0, 0.0], "m": [0.0, 0.10, 0.04], "f": [0.09, 0.0, 0.12], "n": [0.24, 0.04, 0.08]}
 var viso: MeshInstance3D
 var barba: MeshInstance3D
 var occhi: Array = []
@@ -33,6 +34,11 @@ static func da_testo(t: String) -> String:
 
 func lettera(c: String) -> void:
 	c = c.to_lower(); _lab = LETTERE.get(c, [0.20, 0.05, 0.05]); _tl = 0.13
+
+func suona(c: String, f: float) -> void:
+	## la bocca segue la registrazione: che forma, e quanto forte
+	if c == "": _tl = minf(_tl, 0.03); return
+	var q: Array = BOCCHE[c]; _lab = [minf(q[0] * lerpf(0.42, 0.95, f), 1.0 if barba == null else 0.55), q[1] * lerpf(0.7, 1.0, f), q[2]]; _tl = 0.11
 
 func agg(dt: float, guarda: Vector3, nodo: Node3D) -> void:
 	if viso == null: return

@@ -27,6 +27,7 @@ var lab_sugg: Label
 var pan_diario: Control
 var lab_diario: Label
 var coda_diario: Array = []
+var _it_diario := {}                # la frase del diario com'e' in italiano: serve a trovarne la voce
 var t_diario := 0.0
 var pan_note: VBoxContainer
 var pan_dial: Control
@@ -93,14 +94,23 @@ func _crea_dialogo() -> void:
 
 func dialogo(n: Node3D, righe: Array, fine: Callable) -> void:
 	dial = {"npc": n, "righe": righe.duplicate(), "fine": fine, "k": -1, "car": 0.0, "lun": 0, "scelta": false, "voce": 0.0}; G.pg.fermo = true; pan_dial.visible = true; pan_dial.modulate.a = 0.0; create_tween().tween_property(pan_dial, "modulate:a", 1.0, 0.2); coda_diario.clear(); t_diario = 0.0
-	if n: var v: Vector3 = n.global_position + Vector3(0, 1.45 * n.scala, 0) - G.pg.cam.global_position; var y := atan2(-v.x, -v.z); var p := atan2(v.y, Vector2(v.x, v.z).length()); var tw := create_tween().set_parallel(); tw.tween_method(func(a): G.pg.yaw = a, G.pg.yaw, G.pg.yaw + wrapf(y - G.pg.yaw, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE); tw.tween_property(G.pg, "pitch", p, 0.5).set_trans(Tween.TRANS_SINE)
+	if n: _guarda(n)
 	_prossima()
+
+func _guarda(n: Node3D) -> void:
+	var v: Vector3 = n.global_position + Vector3(0, 1.45 * n.scala, 0) - G.pg.cam.global_position; var y := atan2(-v.x, -v.z); var p := atan2(v.y, Vector2(v.x, v.z).length()); var tw := create_tween().set_parallel(); tw.tween_method(func(a): G.pg.yaw = a, G.pg.yaw, G.pg.yaw + wrapf(y - G.pg.yaw, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE); tw.tween_property(G.pg, "pitch", p, 0.5).set_trans(Tween.TRANS_SINE)
+
+func _persona(nome: String) -> Node3D:
+	## chi parla, se e' qui davanti
+	if G.storia == null or G.pg == null: return null
+	for q in G.storia.npc.values(): if is_instance_valid(q) and "nome" in q and (q.nome == nome or String(q.nome).begins_with(nome + ",") or String(q.nome).begins_with(nome + " ")) and q.is_visible_in_tree() and q.global_position.distance_to(G.pg.global_position) < 14.0: return q
+	return null
 
 func _prossima() -> void:
 	for c in box_scelte.get_children(): c.queue_free()
 	dial.k += 1; dial.scelta = false
 	if dial.k >= dial.righe.size():
-		var f: Callable = dial.fine; var n = dial.npc; dial = {}; pan_dial.visible = false; G.pg.fermo = false; Agio.leggi(""); G.gioco.mouse(); if n and is_instance_valid(n): n.parla_t = 0.0; if n.has_method("zitto"): n.zitto()
+		var f: Callable = dial.fine; var n = dial.npc; dial = {}; pan_dial.visible = false; G.pg.fermo = false; Agio.leggi(""); G.voci.zitte(); G.gioco.mouse(); if n and is_instance_valid(n): n.parla_t = 0.0; if n.has_method("zitto"): n.zitto()
 		if f.is_valid(): f.call()
 		return
 	var r = dial.righe[dial.k]
@@ -112,12 +122,16 @@ func _prossima() -> void:
 	var chi: String = dial.npc.nome if dial.npc else ""; var t: String
 	if r is Array: chi = r[0]; t = r[1]
 	else: t = r
-	if chi == "Tu" and G.dati.has("nome"): chi = G.dati.nome
+	var tu: bool = r is Array and r[0] == "Tu"; var par: Node3D = null if tu else (dial.npc if dial.npc and chi == dial.npc.nome else _persona(chi)); if par and par != dial.get("par", dial.npc) and "scala" in par: _guarda(par)
+	if par: dial.par = par
+	dial.chi = par; dial.v = G.voci.di(chi, t, par); dial.poi = 0.0
+	if tu and G.dati.has("nome"): chi = G.dati.nome
 	t = G.tt(t)
-	lab_chi.text = chi; lab_chi.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0) if r is Array and r[0] == "Tu" else ORO); lab_dice.text = t; lab_dice.visible_characters = 0; dial.car = 0.0; dial.lun = t.length(); lab_cont.visible = true; dial.tu = r is Array and r[0] == "Tu"; dial.testo = t; Agio.leggi(t, 1.0 if dial.npc == null or dial.tu else float(dial.npc.get("tono") if dial.npc.get("tono") != null else 1.0))
-	if dial.npc and dial.npc.has_method("battuta"):
-		if dial.tu: dial.npc.umore_ascolta()
-		else: dial.npc.battuta(t)
+	lab_chi.text = chi; lab_chi.add_theme_color_override("font_color", Color(0.62, 0.85, 1.0) if r is Array and r[0] == "Tu" else ORO); lab_dice.text = t; lab_dice.visible_characters = 0; dial.car = 0.0; dial.lun = t.length(); lab_cont.visible = true; dial.tu = r is Array and r[0] == "Tu"; dial.testo = t; if dial.v <= 0.0: Agio.leggi(t, 1.0 if dial.npc == null or dial.tu else float(dial.npc.get("tono") if dial.npc.get("tono") != null else 1.0))
+	var ch = dial.chi if dial.chi else (dial.npc if tu or not (r is Array) else null)
+	if ch and ch.has_method("battuta"):
+		if dial.tu: ch.umore_ascolta()
+		else: ch.battuta(t)
 
 func _scegli(k: int) -> void:
 	if dial.is_empty() or not dial.scelta: return
@@ -128,7 +142,7 @@ func _scegli(k: int) -> void:
 func avanza() -> void:
 	if dial.is_empty() or dial.scelta: return
 	if dial.car < dial.lun: dial.car = dial.lun; lab_dice.visible_characters = -1
-	else: G.suono.fai("s_passa", -14); _prossima()
+	else: G.suono.fai("s_passa", -14); G.voci.zitte(); _prossima()
 
 # ---------- messaggi
 var _ob := ""
@@ -140,9 +154,9 @@ func rinfresca() -> void:
 func obiettivo(t: String) -> void:
 	_ob = t; lab_ob.text = G.tt(t); lab_cap.text = "RICORDO" if G.dati.has("ricordo") else "PROLOGO · SCOGLIO DI NESSUNO" if G.mondo and G.mondo.nome == "isola" else ("LIBRO TERZO · LE ISOLE SENZA NOME" if G.storia.libro() == 3 and G.storia.attuale() != "libero" else ("LE ISOLE" if G.isole and G.storia.attuale() == "libero" else ("BRUMARIA" if G.storia.attuale() == "libero" else ("LIBRO SECONDO · LA NOTTE CHE MANCA" if G.storia.libro() == 2 else "LIBRO PRIMO · BRUMARIA")))); pan_ob.modulate = Color(1.6, 1.4, 0.9); create_tween().tween_property(pan_ob, "modulate", Color.WHITE, 1.2)
 func incarico(t: String) -> void: _inc = t; lab_inc.text = G.Lingua.gia("✦ " + G.tt(t)) if t != "" else ""
-func diario(t: String) -> void: t = G.tt(t); if not t in coda_diario and lab_diario.text != t: coda_diario.append(t)
+func diario(t: String) -> void: var o := t; t = G.tt(t); if not t in coda_diario and lab_diario.text != t: coda_diario.append(t); _it_diario[t] = o
 func suggerisci(t: String, d := 6.0) -> void: lab_sugg.text = G.tt(t); _t_sugg = d
-func fumetto(chi: String, t: String, d := 4.0) -> void: suggerisci(G.Lingua.gia(G.t("%s: «%s»") % [G.t(chi), G.tt(t)]), d)
+func fumetto(chi: String, t: String, d := 4.0, n: Node3D = null) -> void: var v: float = G.voci.di(chi, t, n if n else _persona(chi), "fumetto"); suggerisci(G.Lingua.gia(G.t("%s: «%s»") % [G.t(chi), G.tt(t)]), maxf(d, v + 0.7))
 func notifica(t: String, ic := "") -> void:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", _stile(Color(0.045, 0.06, 0.10, 0.88), Color(0.93, 0.76, 0.42, 0.6), 8, 18, 10)); var h := HBoxContainer.new(); p.add_child(h); if ic != "" and icone.has(ic): var x := TextureRect.new(); x.texture = icone[ic]; x.custom_minimum_size = Vector2(40, 40); x.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; h.add_child(x)
 	var l := _lab(t, 22, CARTA, f_testo); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 380; h.add_child(l); pan_note.add_child(p); p.modulate.a = 0; var tw := p.create_tween(); tw.tween_property(p, "modulate:a", 1.0, 0.3); tw.tween_interval(4.2); tw.tween_property(p, "modulate:a", 0.0, 0.8); tw.tween_callback(p.queue_free)
@@ -199,16 +213,18 @@ func _process(dt: float) -> void:
 	# dialogo che si scrive
 	if not dial.is_empty() and not dial.scelta:
 		if dial.car < dial.lun:
-			dial.car += dt * (46.0 if not auto_avanza else 4000.0); lab_dice.visible_characters = int(dial.car); dial.voce -= dt; if dial.npc and not dial.tu and int(dial.car) < dial.lun and dial.npc.has_method("lettera"): dial.npc.lettera(dial.testo[int(dial.car)])
-			if dial.voce <= 0.0 and not dial.tu: dial.voce = 0.085; var n = dial.npc; if n: n.parla_t = 0.4; G.suono.voce(n.global_position + Vector3(0, 1.5, 0), n.tono) ; 
+			dial.car += dt * (46.0 if not auto_avanza else 4000.0); lab_dice.visible_characters = int(dial.car); dial.voce -= dt; if dial.v <= 0.0 and dial.npc and not dial.tu and int(dial.car) < dial.lun and dial.npc.has_method("lettera"): dial.npc.lettera(dial.testo[int(dial.car)])
+			if dial.voce <= 0.0 and dial.v <= 0.0 and not dial.tu: dial.voce = 0.085; var n = dial.npc; if n: n.parla_t = 0.4; G.suono.voce(n.global_position + Vector3(0, 1.5, 0), n.tono) ; 
 		elif auto_avanza: _prossima()
+		elif dial.v > 0.0 and not G.voci.parla() and bool(G.opz.get("scorri", true)):      # finita la voce, si va avanti da soli
+			dial.poi += dt; if dial.poi > 0.4: _prossima()
 	elif not dial.is_empty() and auto_avanza: _scegli(0)
 	# diario
 	var ag := (196.0 if not rivale.is_empty() else 96.0) + (172.0 if is_instance_valid(_med) else 0.0); if pan_diario.offset_top != ag: pan_diario.offset_top = ag; pan_diario.offset_bottom = ag
 	if t_diario > 0.0: t_diario -= dt; pan_diario.modulate.a = G.segui(pan_diario.modulate.a, 1.0 if t_diario > 0.5 else 0.0, 7, dt)
 	else:
 		pan_diario.modulate.a = G.segui(pan_diario.modulate.a, 0.0, 7, dt)
-		if not coda_diario.is_empty() and dial.is_empty() and schermo == null and G.gioco and G.gioco.in_gioco: var t: String = coda_diario.pop_front(); lab_diario.text = t; pan_diario.size.y = 0; t_diario = 2.6 + t.length() * 0.055; G.suono.fai("s_pagina", -14, 1.2)
+		if not coda_diario.is_empty() and dial.is_empty() and schermo == null and G.gioco and G.gioco.in_gioco and not G.voci.parla(): var t: String = coda_diario.pop_front(); lab_diario.text = t; pan_diario.size.y = 0; t_diario = maxf(2.6 + t.length() * 0.055, G.voci.di("Diario", _it_diario.get(t, t), null, "diario") + 0.9); _it_diario.erase(t); G.suono.fai("s_pagina", -14, 1.2)
 	_t_sugg -= dt; lab_sugg.modulate.a = clampf(_t_sugg * 1.5, 0, 1); _dol = maxf(_dol - dt * 0.9, 0); _mana_l = maxf(_mana_l - dt * 2.0, 0); _colpo = maxf(_colpo - dt * 4.0, 0)
 	if G.pg and G.cielo: var b: ShaderMaterial = bordo.material; b.set_shader_parameter("dolore", clampf(_dol + (1.0 - G.pg.vita / G.pg.vita_max) * 0.45 if G.gioco and G.gioco.in_gioco else 0.0, 0, 1)); b.set_shader_parameter("acqua", 1.0 if G.cielo.sotto else 0.0)
 	for l: Label in [lab_cap, lab_ob, lab_inc, lab_sugg, lab_prompt]: l.visible = l.text != ""
@@ -420,7 +436,7 @@ func _fuoco(c: Node) -> void:
 	for b in c.find_children("*", "Button", true, false): if b.is_visible_in_tree() and not b.disabled and b.focus_mode != Control.FOCUS_NONE: b.grab_focus(); return
 func crediti() -> void:
 	var r := _sfondo(0.85); var v := _centro(r, 900, 7); v.add_child(_tit("Marea Arcana", 54))
-	for t in ["Un gioco di Davide La Bianca, costruito con Godot Engine (MIT)", "Animazioni e sagome degli animali: Quaternius (CC0)", "Volti, corpi, capelli e mani: MakeHuman (CC0) · Dragonessa, serpenti, gabbiani e gesti: Mesh2Motion (CC0)", "Alberi: EZ-Tree di Daniel Greenheck (MIT) · Corteccia di betulla: Jakob Holmelund (MIT)", "Terreni, pietre, legni, stoffe, piante, navi e oggetti scansionati dal vero: Poly Haven e ambientCG (CC0)", "«Nemetona_NatureBeauty» di JOJObrush e «Portal Frame» di soidev (CC BY 4.0, modificati)", "Effetti di fuoco: Babylon.js Assets (CC BY 4.0) · Fumo e rune: PlayCanvas (MIT)", "Vetrate: The Metropolitan Museum of Art, Open Access · Icone delle medaglie: game-icons.net (CC BY 3.0)", "Suoni strumentali: FluidR3 GM (MIT) · Passi: Fantozzi's Footsteps (CC0)", "Caratteri: Alegreya, IM Fell English (OFL)", "Storia, musica, castello, scuola, isole, la tartaruga, la Muta, abiti, mappe ed effetti sonori: originali"]: var l := _lab(t, 21, Color(1, 1, 1, 0.85), f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
+	for t in ["Un gioco di Davide La Bianca, costruito con Godot Engine (MIT)", "Animazioni e sagome degli animali: Quaternius (CC0)", "Volti, corpi, capelli e mani: MakeHuman (CC0) · Dragonessa, serpenti, gabbiani e gesti: Mesh2Motion (CC0)", "Alberi: EZ-Tree di Daniel Greenheck (MIT) · Corteccia di betulla: Jakob Holmelund (MIT)", "Terreni, pietre, legni, stoffe, piante, navi e oggetti scansionati dal vero: Poly Haven e ambientCG (CC0)", "«Nemetona_NatureBeauty» di JOJObrush e «Portal Frame» di soidev (CC BY 4.0, modificati)", "Effetti di fuoco: Babylon.js Assets (CC BY 4.0) · Fumo e rune: PlayCanvas (MIT)", "Vetrate: The Metropolitan Museum of Art, Open Access · Icone delle medaglie: game-icons.net (CC BY 3.0)", "Suoni strumentali: FluidR3 GM (MIT) · Passi: Fantozzi's Footsteps (CC0)", "Caratteri: Alegreya, IM Fell English (OFL)", "Voci sintetiche: Supertonic 3 di Supertone (OpenRAIL-M)", "Storia, musica, castello, scuola, isole, la tartaruga, la Muta, abiti, mappe ed effetti sonori: originali"]: var l := _lab(t, 21, Color(1, 1, 1, 0.85), f_testo); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l)
 	v.add_child(_bott("Indietro", func(): _torna("menu"))); apri("crediti", r)
 
 func opzioni(da: String) -> void: Menu.opzioni(self, da)

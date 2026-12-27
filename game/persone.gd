@@ -83,15 +83,25 @@ static func _sup(me: ArrayMesh, p: PackedVector3Array, n: PackedVector3Array, uv
 	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, forme, lod); me.surface_set_material(me.get_surface_count() - 1, mt)
 static var _capo := 0
 
-static func _forme(k: String, quali: Array, n: int) -> Array:
+static var _mo := {}                # quali punti sposta un'espressione: gli altri restano dove sono
+static func _mossi(d: PackedVector3Array) -> PackedInt32Array:
+	var o := PackedInt32Array()
+	for i in d.size(): if d[i].length_squared() > 1e-12: o.append(i)
+	return o
+static func _forme(k: String, quali: Array, v: PackedVector3Array, n: PackedVector3Array) -> Array:
+	## le espressioni, intere: posizione e normale di ogni punto a espressione piena. Le sole differenze non vanno bene:
+	## la scheda conserva ogni normale come direzione, una differenza nulla diventava una direzione qualunque e il volto si scuriva
 	var out := []
 	for f in quali:
-		var d: PackedVector3Array = comune(k + "/d_" + f); var q = comune(k + "/n_" + f)
-		if q == null: q = PackedVector3Array(); q.resize(n)
-		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d; a[Mesh.ARRAY_NORMAL] = q; out.append(a)
+		var p := v.duplicate(); var m := n.duplicate(); var c: String = k + "/" + f
+		if not _mo.has(c): var d0: PackedVector3Array = comune(k + "/d_" + f); var q0 = comune(k + "/n_" + f); _mo[c] = [_mossi(d0), d0, _mossi(q0) if q0 != null else PackedInt32Array(), q0]
+		var o: Array = _mo[c]; var d: PackedVector3Array = o[1]
+		for i in (o[0] as PackedInt32Array): p[i] += d[i]
+		if o[3] != null: var e: PackedVector3Array = o[3]; for i in (o[2] as PackedInt32Array): m[i] = (m[i] + e[i]).normalized()
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = m; out.append(a)
 	return out
 static func _vuota(quali: Array) -> ArrayMesh:
-	var m := ArrayMesh.new(); m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_RELATIVE
+	var m := ArrayMesh.new(); m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for f in quali: m.add_blend_shape(f)
 	return m
 
@@ -107,21 +117,26 @@ static func _pelo(me: ArrayMesh, k: String, v: PackedVector3Array, n: PackedVect
 			for q in i0: ix.append(q + s * N)
 		var fo := []; var nv := (comune("viso/id") as PackedInt32Array).size()
 		for f in FB:
-			var d0: PackedVector3Array = comune("viso/d_" + f); var d := PackedVector3Array(); var e := PackedVector3Array()
+			var d0: PackedVector3Array = comune("viso/d_" + f); var d := PackedVector3Array()
 			for q in da: d.append(d0[q] if q < nv else Vector3.ZERO)
-			for s in st: e.append_array(d)
-			var z := PackedVector3Array(); z.resize(e.size()); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = e; a[Mesh.ARRAY_NORMAL] = z; fo.append(a)
+			fo.append([_mossi(d), d])
 		_pl[k] = [u, c, ix, fo]
 	var p0 := PackedVector3Array(); var n0 := PackedVector3Array(); var p := PackedVector3Array(); var nn := PackedVector3Array()
 	for q in da: p0.append(v[q]); n0.append(n[q])
 	for s in st: p.append_array(p0); nn.append_array(n0)
-	(mt as ShaderMaterial).set_shader_parameter("giu", comune(k + "/g")[0]); _sup(me, p, nn, _pl[k][0], _pl[k][1], _pl[k][2], null, null, _pl[k][3], mt)
+	var fo := []
+	for q in _pl[k][3]:
+		var p1 := p0.duplicate(); var d: PackedVector3Array = q[1]; var e := PackedVector3Array()
+		for i in (q[0] as PackedInt32Array): p1[i] += d[i]
+		for s in st: e.append_array(p1)
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = e; a[Mesh.ARRAY_NORMAL] = nn; fo.append(a)
+	(mt as ShaderMaterial).set_shader_parameter("giu", comune(k + "/g")[0]); _sup(me, p, nn, _pl[k][0], _pl[k][1], _pl[k][2], null, null, fo, mt)
 
 static func _testa(id: String) -> Dictionary:
 	if _mc.has(id): return _mc[id]
 	var d: Dictionary = dati()[id]; var t := leggi(id); var tp: Dictionary = t.h.tipo; var vp: PackedVector3Array = pezzo(t, "viso_p"); var vn: PackedVector3Array = pezzo(t, "viso_n"); var np: PackedVector3Array = pezzo(t, "nuca_p"); var nn: PackedVector3Array = pezzo(t, "nuca_n")
-	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp.size()), _tinta("cute", d), _lods("viso"))
-	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]: var p: PackedVector3Array = pezzo(t, q[0] + "_p"); _sup(viso, p, pezzo(t, q[0] + "_n"), comune(q[1] + "/uv"), null, comune(q[1] + "/i"), null, null, _forme(q[1], FORME, p.size()), _tinta(q[1], d))
+	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp, vn), _tinta("cute", d), _lods("viso"))
+	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]: var p: PackedVector3Array = pezzo(t, q[0] + "_p"); var pn: PackedVector3Array = pezzo(t, q[0] + "_n"); _sup(viso, p, pn, comune(q[1] + "/uv"), null, comune(q[1] + "/i"), null, null, _forme(q[1], FORME, p, pn), _tinta(q[1], d))
 	var capo := ArrayMesh.new(); _sup(capo, np, nn, comune("nuca/uv"), pezzo(t, "nuca_c"), comune("nuca/i"), comune("nuca/j"), comune("nuca/w"), [], _tinta("cute", d), _lods("nuca"))
 	if tp.has("cap"): _sup(capo, pezzo(t, "cap_p"), pezzo(t, "cap_n"), comune(tp.cap + "/uv"), null, comune(tp.cap + "/i"), comune(tp.cap + "/j"), comune(tp.cap + "/w"), [], _tinta(String(tp.cap).trim_suffix("_h").trim_suffix("_f"), d), _lods(tp.cap))
 	for k in _com.h:
@@ -132,7 +147,7 @@ static func _testa(id: String) -> Dictionary:
 	var out := {"viso": viso, "capo": capo, "barba": null, "occhi": pezzo(t, "occhi")}
 	if tp.has("pelo"):
 		var ba := _vuota(["bocca", "o", "sorriso"]); var av := vp.duplicate(); av.append_array(np); var an := vn.duplicate(); an.append_array(nn); _pelo(ba, tp.pelo, av, an, _tinta("pelo", d))
-		if tp.has("ciocche"): var p: PackedVector3Array = pezzo(t, "ciocche_p"); _sup(ba, p, pezzo(t, "ciocche_n"), comune(tp.ciocche + "/uv"), null, comune(tp.ciocche + "/i"), null, null, _forme(tp.ciocche, ["bocca", "o", "sorriso"], p.size()), _tinta("barba_ciocche", d))
+		if tp.has("ciocche"): var p: PackedVector3Array = pezzo(t, "ciocche_p"); var pn: PackedVector3Array = pezzo(t, "ciocche_n"); _sup(ba, p, pn, comune(tp.ciocche + "/uv"), null, comune(tp.ciocche + "/i"), null, null, _forme(tp.ciocche, ["bocca", "o", "sorriso"], p, pn), _tinta("barba_ciocche", d))
 		out.barba = ba
 	_mc[id] = out; return out
 

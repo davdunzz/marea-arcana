@@ -196,7 +196,8 @@ func _nebbia(dt: float) -> void:
 	for q in _sir.voci:
 		var v: Vector3 = q[0].global_position - G.pg.cam.global_position; var k := Vector3(v.x, 0, v.z).normalized().dot(Vector3(g.x, 0, g.z).normalized()); q[3].scale = Vector3.ONE * G.segui(q[3].scale.x, 1.0, 3.0, dt); if k > bk: bk = k; best = q
 	if best != null:
-		best[3].scale = Vector3.ONE * G.segui(best[3].scale.x, 1.9, 6.0, dt); if _sir.get("ora", "") != best[1]: _sir.ora = best[1]; G.suono.qui("s_sirena", best[0].global_position, 4, [1.0, 0.89, 1.12][_sir.voci.find(best)], 40)
+		best[3].scale = Vector3.ONE * G.segui(best[3].scale.x, 1.9, 6.0, dt); if _sir.get("ora", "") != best[1]: _sir.ora = best[1]; G.suono.qui("s_sirena", best[0].global_position, 0, [1.0, 0.89, 1.12][_sir.voci.find(best)], 40); _sir.t = -1.0
+		if not G.voci.parla(): _sir.t = float(_sir.get("t", 0.0)) - get_process_delta_time(); if _sir.t < 0.0: _sir.t = 5.0; G.voci.di("Una sirena", best[1], best[0], "canto")
 		G.ui.suggerisci("«%s»" % best[1], 0.8)
 	else: _sir.ora = ""
 	for q in _sir.voci:
@@ -375,7 +376,9 @@ func _invitati(c: Vector3) -> void:
 func _finale3() -> void:
 	G.pg.fermo = true; G.suono.forzato = "finale3"
 	if G.regia.si_puo(): await Scene3.finale_terzo(); G.pg.fermo = true; G.ui.titolo(Testi3.FINALE[-1], "Il mare ha di nuovo un nome", 3.4); await get_tree().create_timer(5.0).timeout
-	else: for r in (Testi3.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi3.FINALE[-1] else r, r if r != Testi3.FINALE[-1] else "Il mare ha di nuovo un nome", 3.4); await get_tree().create_timer(5.6).timeout
+	else: for r in (Testi3.FINALE if not G.prova else []):
+		if r != Testi3.FINALE[-1]: await G.gioco._narra(r, 5.6)
+		else: G.ui.titolo(r, "Il mare ha di nuovo un nome", 3.4); await get_tree().create_timer(5.6).timeout
 	G.pg.fermo = false; G.dati.finito3 = true; if int(G.opz.get("difficolta", 1)) == 2: G.dati.duro = true
 	G.suono.forzato = ""; G.ui.diario(Testi3.FINALE_DIARIO); avanti()
 

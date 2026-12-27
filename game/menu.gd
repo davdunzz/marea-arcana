@@ -70,7 +70,7 @@ static func opzioni(u: CanvasLayer, da: String, pag := 0) -> void:
 			riga.call("Grandezza dei testi", scelta.call("testi", ["Normale", "Grandi", "Molto grandi"])); riga.call("Grandezza di menu e scritte", scelta.call("interfaccia", ["Normale", "Grande", "Molto grande"])); riga.call("Fondo scuro dietro alle scritte", levetta.call("contrasto")); riga.call("Colori", scelta.call("colori", ["Come sono", "Protanopia: il rosso si confonde", "Deuteranopia: il verde si confonde", "Tritanopia: il blu si confonde"]))
 			riga.call("Meno lampi", levetta.call("lampi")); riga.call("Dondolio mentre cammini", cursore.call("dondolio", 0, 1, 0.1)); var vo: bool = load("res://game/agio.gd").voce() != ""; var le: CheckButton = levetta.call("leggi"); le.disabled = not vo; riga.call("Leggi i dialoghi ad alta voce", le)
 			corpo.add_child(u._lab("La lettura usa la voce del computer." if vo else "Questo computer non ha una voce nella lingua del gioco: si aggiunge dalle impostazioni di Windows.", 18, Color(1, 1, 1, 0.55), u.f_cors))
-		2: riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05))
+		2: riga.call("Musica", cursore.call("v_mus", 0, 1, 0.05)); riga.call("Effetti", cursore.call("v_eff", 0, 1, 0.05)); riga.call("Ambiente", cursore.call("v_amb", 0, 1, 0.05)); riga.call("Voci", cursore.call("v_voc", 0, 1, 0.05)); riga.call("La tua voce", scelta.call("tu", ["Ragazzo", "Ragazza", "Nessuna: leggo io"])); riga.call("I dialoghi vanno avanti da soli", levetta.call("scorri"))
 	v.add_child(u._bott("Indietro", func(): G.gioco.salva_opzioni(); u._torna(da))); u.apri("opzioni", r)
 
 static func comandi(u: CanvasLayer, da: String) -> void:

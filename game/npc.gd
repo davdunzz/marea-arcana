@@ -24,7 +24,9 @@ var nome := ""
 var modello := ""
 var gesto := "fermo"
 var tono := 1.0
-var frasi: Array = []
+var frasi: Array = []:
+	set(v): frasi = v; if G.voci and G.voci.raccolta: G.voci.segna_frasi(self)
+var _taci := 0.0                   # non attacca discorso di nuovo prima di un po'
 var giro: Array = []               # punti di passeggiata
 var scala := 1.0
 var mod: Node3D
@@ -113,7 +115,7 @@ func _process(dt: float) -> void:
 	if d > 90.0 or not is_visible_in_tree():
 		if not rotta.is_empty(): _marcia(dt, 9e9)
 		anim.active = false; return
-	parla_t = maxf(parla_t - dt, 0.0); segno.position.y = 2.45 * scala + sin(Time.get_ticks_msec() * 0.003) * 0.06; var seduto := gesto.begins_with("seduto")
+	_taci -= dt; parla_t = maxf(parla_t - dt, 0.0); segno.position.y = 2.45 * scala + sin(Time.get_ticks_msec() * 0.003) * 0.06; var seduto := gesto.begins_with("seduto")
 	var mira := _yaw0; var cammina := false
 	if _occhi:
 		if _occhi.target_node.is_empty(): _occhi.target_node = _occhi.get_path_to(G.pg.cam)
@@ -147,7 +149,7 @@ func _process(dt: float) -> void:
 	if d < 4.5 and not _vic:
 		_vic = true
 		if not _salutato and not seduto and gesto in ["fermo", "conserte"] and rotta.is_empty() and randf() < 0.6: _salutato = true; gesticola("saluta")
-		if not frasi.is_empty() and not G.pg.fermo and randf() < 0.75: borbotta()
+		if not frasi.is_empty() and not G.pg.fermo and _taci <= 0.0 and not G.voci.parla() and randf() < 0.75: _taci = 40.0; borbotta()
 	elif d > 9.0: _vic = false
 
 func _marcia(dt: float, d: float) -> Vector3:
@@ -165,9 +167,10 @@ func _cedi(dt: float, v: Vector3) -> void:
 	if absf(s) < 0.8: global_position += l * (1.0 if s >= 0.0 else -1.0) * 1.6 * dt
 
 func borbotta() -> void:
-	var i := randi() % frasi.size(); if i == _ult: i = (i + 1) % frasi.size()
-	_ult = i; G.ui.fumetto(nome, frasi[i], 4.5); parla_t = 2.4; voce(5); _detto = frasi[i]; _dk = 0.0
-	if volto: var u: String = Volto.da_testo(_detto); volto.umore = u if u != "" else umore
+	var fr: Array = frasi.filter(func(f): return G.voci.quanto(nome, f, self) > 0.0); if fr.is_empty(): fr = frasi      # meglio quelle che sa dire a voce
+	var i := randi() % fr.size(); if i == _ult: i = (i + 1) % fr.size()
+	_ult = i; G.ui.fumetto(nome, fr[i], 4.5, self); var r: float = G.voci.resta(); parla_t = maxf(r, 2.4); if r <= 0.0: voce(5); _detto = fr[i]; _dk = 0.0
+	if volto: var u: String = Volto.da_testo(fr[i]); volto.umore = u if u != "" else umore
 
 var _donna := false
 func gesticola(n: String) -> void:

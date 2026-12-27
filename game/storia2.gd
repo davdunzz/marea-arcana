@@ -175,8 +175,8 @@ func _notte(righe: Array, ora: float, dopo: Callable) -> void:
 	while G.gioco._in: await get_tree().process_frame
 	G.pg.fermo = true; await G.ui.dissolvi(1.0, 1.4 if not G.prova else 0.02); G.ui.hud.visible = false; G.suono.forzato = "cripta" if righe == Testi2.NOTTE else ""
 	for r in (righe if not G.prova else []):
-		G.ui.titolo("", r, 2.2); if r.contains("tre colpi"): for q in 3: get_tree().create_timer(1.2 + q * 0.6).timeout.connect(func(): G.suono.fai("s_pietra", -4, 1.6))
-		await get_tree().create_timer(4.0).timeout
+		if r.contains("tre colpi"): for q in 3: get_tree().create_timer(1.2 + q * 0.6).timeout.connect(func(): G.suono.fai("s_pietra", -4, 1.6))
+		await G.gioco._narra(r, 4.0)
 	_ora(ora); G.suono.forzato = ""; _popola(); var p: Array = G.scuola.posto("comune", "letto1"); G.scuola.metti_dentro("comune", Vector3(p[0] + 1.6, 10.5, p[2] - 0.6), PI * 0.9)
 	for q in 4: await get_tree().process_frame
 	G.ui.hud.visible = true; G.pg.pitch = 0.9 if not G.prova else 0.0; G.pg.create_tween().tween_property(G.pg, "pitch", 0.0, 2.4).set_trans(Tween.TRANS_SINE); G.pg.fermo = false; dopo.call(); G.ui.dissolvi(0.0, 1.8 if not G.prova else 0.02); G.gioco.salva()
@@ -503,7 +503,9 @@ func _finale2() -> void:
 	if attuale() != "festa": return
 	G.pg.fermo = true
 	if G.regia.si_puo(): await Scene.finale_secondo(); G.pg.fermo = true; G.ui.titolo(Testi2.FINALE[-1], "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.0).timeout
-	else: for r in (Testi2.FINALE if not G.prova else []): G.ui.titolo("" if r != Testi2.FINALE[-1] else r, r if r != Testi2.FINALE[-1] else "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.6).timeout
+	else: for r in (Testi2.FINALE if not G.prova else []):
+		if r != Testi2.FINALE[-1]: await G.gioco._narra(r, 5.6)
+		else: G.ui.titolo(r, "La notte che mancava è tornata", 3.4); await get_tree().create_timer(5.6).timeout
 	G.pg.fermo = false; G.dati.finito2 = true; if int(G.opz.get("difficolta", 1)) == 2: G.dati.duro = true
 	G.ui.diario(Testi2.FINALE_DIARIO); avanti()
 
@@ -518,12 +520,12 @@ func _cripta_aperta() -> void:
 func _turno() -> void:
 	await G.scuola.vai_a("muto", Vector3(0, -200, 12), 0.0, 0.8); G.ui.titolo("Il turno dei nomi", "Leggine uno. Ad alta voce", 2.6); var n := Node3D.new(); roba.add_child(n); n.global_position = G.scuola.mondo(Vector3(0, -200, 0)); var l := Mats.scena("oggetti/leggio"); n.add_child(l); var b := Mats.scena("oggetti/libro_ap"); n.add_child(b); b.position = Vector3(0, 1.2, 0); b.scale = Vector3.ONE * 1.8; Fx.magia_aria(n, Color(1, 0.82, 0.45), 0.8, 14); G.luoghi.luce(n, Vector3(0, 2, 0), Color(1, 0.8, 0.5), 1.8, 10.0, true)
 	G.gioco.interagibile("turno", n, 3.0, "Leggi un nome", func():
-		var k := int(G.dati.get("turni", 0)); G.dati.turni = k + 1; var q: String = Testi2.NOMI_SERA[k % Testi2.NOMI_SERA.size()]; G.suono.fai("s_campana", -4, 1.0 + (k % 5) * 0.12); G.ui.titolo(q.get_slice(". ", 0), q.substr(q.find(". ") + 2), 3.2); var x := Node3D.new(); G.magia.add_child(x); x.global_position = n.global_position + Vector3(0, 1.6, 0); var m := MeshInstance3D.new(); m.mesh = Fx.quad(Fx.mat(0, 3.0, "", Color(1, 0.8, 0.45)), 0.9); x.add_child(m); Fx.magia_aria(x, Color(1, 0.8, 0.45), 0.3, 12); var t := x.create_tween(); t.tween_property(x, "global_position", x.global_position + Vector3(randf_range(-20, 20), 34, -30), 9.0).set_trans(Tween.TRANS_SINE); t.tween_callback(x.queue_free); G.suono.voce(n.global_position + Vector3(0, 3, -9), 0.8); if k == 9: G.ui.notifica("Dieci nomi letti: il mare, sotto, è più calmo. +10 mana"); G.pg.mana_max += 10; G.dati.mana_max = G.pg.mana_max, 1.0)
+		var k := int(G.dati.get("turni", 0)); G.dati.turni = k + 1; var q: String = Testi2.NOMI_SERA[k % Testi2.NOMI_SERA.size()]; G.suono.fai("s_campana", -4, 1.0 + (k % 5) * 0.12); G.ui.titolo(q.get_slice(". ", 0), q.substr(q.find(". ") + 2), maxf(3.2, G.voci.di("Narratore", q, null, "scena") - 1.4)); var x := Node3D.new(); G.magia.add_child(x); x.global_position = n.global_position + Vector3(0, 1.6, 0); var m := MeshInstance3D.new(); m.mesh = Fx.quad(Fx.mat(0, 3.0, "", Color(1, 0.8, 0.45)), 0.9); x.add_child(m); Fx.magia_aria(x, Color(1, 0.8, 0.45), 0.3, 12); var t := x.create_tween(); t.tween_property(x, "global_position", x.global_position + Vector3(randf_range(-20, 20), 34, -30), 9.0).set_trans(Tween.TRANS_SINE); t.tween_callback(x.queue_free); G.suono.voce(n.global_position + Vector3(0, 3, -9), 0.8); if k == 9: G.ui.notifica("Dieci nomi letti: il mare, sotto, è più calmo. +10 mana"); G.pg.mana_max += 10; G.dati.mana_max = G.pg.mana_max, 1.0)
 	var e := Node3D.new(); roba.add_child(e); e.global_position = G.scuola.mondo(Vector3(0, -198.5, 20)); Fx.vortice(e, Color(0.6, 0.75, 1.0, 0.7), 2.2); G.gioco.interagibile("risali", e, 4.0, "Risali", func(): G.gioco.togli_interagibile("risali"); G.gioco.togli_interagibile("turno"); n.queue_free(); e.queue_free(); G.scuola.vai_a("cripta", Vector3(0, -60, -152), PI))
 
 # ==================== vita di scuola ====================
 func _ritratti() -> void:
-	for k in 18: var q := "ritratto%d" % k; var p: Vector3 = G.scuola.punto("scale", q); G.gioco.interagibile("rit%d" % k, p - Vector3(0, 1.4, 0), 2.3, "Ascolta il ritratto", func(): G.ui.fumetto("Ritratto", (Testi2.RITRATTI[(k + int(_amb)) % Testi2.RITRATTI.size()] as String).trim_prefix("«").trim_suffix("»"), 4.5); G.suono.voce(p, 0.7 + (k % 5) * 0.12))
+	for k in 18: var q := "ritratto%d" % k; var p: Vector3 = G.scuola.punto("scale", q); G.gioco.interagibile("rit%d" % k, p - Vector3(0, 1.4, 0), 2.3, "Ascolta il ritratto", func(): G.ui.fumetto("Ritratto", (Testi2.RITRATTI[(k + int(_amb)) % Testi2.RITRATTI.size()] as String).trim_prefix("«").trim_suffix("»"), 4.5); if not G.voci.parla(): G.suono.voce(p, 0.7 + (k % 5) * 0.12))
 	var v: Vector3 = G.scuola.mondo(Vector3(0, 7.6, -10.6)); G.gioco.interagibile("quadro", v, 2.6, "Guarda il grande quadro", func(): G.ui.dialogo(null, [["Il quadro", Testi2.QUADRO_PIENO if _fase == "dopo" else Testi2.QUADRO_VUOTO]], Callable()), 2.0)
 func _quadro_pieno() -> void:
 	if G.scuola.has_node("quadro_pieno"): return

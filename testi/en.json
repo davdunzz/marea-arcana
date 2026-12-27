@@ -2759,5 +2759,12 @@
 "Scatti più lunghi: ": "Longest hitches: ",
 "Prova la scheda": "Test the graphics card",
 "Misuro… %d di %d": "Measuring… %d of %d",
-"Fatto. Ora il testo dice quanto pesa ogni cosa qui": "Done. The text now says what each thing costs here"
+"Fatto. Ora il testo dice quanto pesa ogni cosa qui": "Done. The text now says what each thing costs here",
+"Voci": "Voices",
+"La tua voce": "Your voice",
+"Ragazzo": "Boy",
+"Ragazza": "Girl",
+"Nessuna: leggo io": "None: I'll read",
+"I dialoghi vanno avanti da soli": "Dialogues move on by themselves",
+"Voci sintetiche: Supertonic 3 di Supertone (OpenRAIL-M)": "Synthetic voices: Supertonic 3 by Supertone (OpenRAIL-M)"
 }

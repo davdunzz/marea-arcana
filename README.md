@@ -11,6 +11,8 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 
 **Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Settanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare.
 
+**Le voci.** Millecinquecento battute recitate in italiano, un'ora e tre quarti di voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
+
 **Il tuo mago.** Trentuno medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
 
 ## In English

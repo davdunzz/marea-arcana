@@ -130,7 +130,8 @@ func _intermezzo() -> void:
 		if stato != "tentacoli" or giro != 2: return
 		await _dici(Testi3.AIUTI.promessa); _nave()
 
-func _dici(r: Array) -> void: for q in r: G.ui.suggerisci("%s: «%s»" % [q[0], q[1]], 3.4); G.suono.fai("s_vis", -10, 1.4); await get_tree().create_timer(2.6 if not G.prova else 0.05).timeout
+func _dici(r: Array) -> void:
+	for q in r: var v: float = G.voci.di(q[0], q[1], null, "scena"); G.ui.suggerisci("%s: «%s»" % [q[0], q[1]], maxf(3.4, v + 0.8)); G.suono.fai("s_vis", -10, 1.4); await get_tree().create_timer(maxf(2.6, v + 0.35) if not G.prova else 0.05).timeout
 
 func _onda_lunga() -> void:
 	## Dondola, lontana, ha mosso una pinna
