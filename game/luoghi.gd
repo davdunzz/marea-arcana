@@ -81,6 +81,7 @@ func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node
 	if acceso: Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8).set_meta("fuoco", true)
 	return n
 
+func brace(n: Node3D) -> void: Fx.fuoco(n, Vector3(0, 0.1, 0), 0.9).set_meta("fuoco", true)
 func campo_fuoco(x: float, z: float) -> void: var n := metti("oggetti/falo", x, z, rng.randf() * 360); Fx.fuoco(n, Vector3(0, 0.1, 0), 1.0).set_meta("fuoco", true)
 
 func spargi(lista: Array, cx: float, cz: float, r: float, n: int) -> void:
@@ -94,6 +95,7 @@ func recinto(x0: float, z0: float, x1: float, z1: float) -> void:
 func costruisci(nome: String) -> void:
 	rng.seed = 77; P.clear()
 	for k in G.mondo.dati.luoghi: var v: Array = G.mondo.dati.luoghi[k]; P[k] = Vector3(v[0], v[2], v[1])
+	if nome == "brumaria": load("res://game/paesi.gd").segna_posti(P)
 	base_luci = Node3D.new(); base_luci.name = "luci"; (G.gioco if G.gioco else get_parent()).add_child(base_luci)
 	for i in 8:
 		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
@@ -368,7 +370,11 @@ func _interno_sala(c: Node3D) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	for q in pale: q.rotate_object_local(Vector3.BACK, dt * 0.45)
+	for q in pale:
+		var gi := 0.45
+		if q.has_meta("vento"):      # i mulini di Ventolana aspettano una spinta
+			var me: float = 0.55 if int((G.dati.get("inc", {}) as Dictionary).get("pale", -1)) >= 1 else 0.05; gi = q.get_meta("giri"); gi = move_toward(gi, me, dt * (0.10 if gi > me else 0.35)); q.set_meta("giri", gi)
+		q.rotate_object_local(Vector3.BACK, dt * gi)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
 	if nodi.has("candele"): nodi.candele.position.y = sin(_t * 0.6) * 0.12

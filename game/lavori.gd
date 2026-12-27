@@ -7,7 +7,7 @@ const Fx = preload("res://game/fx.gd")
 const Npc = preload("res://game/npc.gd")
 const Testi = preload("res://game/testi_lavori.gd")
 const TestiV = preload("res://game/testi_vivo.gd")
-const PAESI := {"portolume": "Portolume", "colledoro": "Colledoro", "borgosalice": "Borgosalice", "brinalba": "Brinalba"}
+const PAESI := {"portolume": "Portolume", "colledoro": "Colledoro", "borgosalice": "Borgosalice", "brinalba": "Brinalba", "retequieta": "Retequieta", "ventolana": "Ventolana", "cenerbosco": "Cenerbosco", "ultimalba": "Ultimalba"}
 const COL := Color(0.62, 1.0, 0.55)
 var cor := {}                      # il lavoro in corso: {paese, tipo, seme, fase, t, pp (dove andare), n, tot, …}
 var bacheche := {}                 # paese -> nodo
@@ -52,7 +52,7 @@ func _posto(k: String) -> Array:
 			return [Vector3(p.x, y, p.y), rad_to_deg(atan2(c.x - p.x, c.y - p.y))]
 	return []
 
-func svuota() -> void: _fine_lavoro(); cor = {}; _assalto = {}; bacheche.clear(); _pronto = false
+func svuota() -> void: _fine_lavoro(); cor = {}; _assalto = {}; bacheche.clear(); _pronto = false; _buche.clear()
 
 func offerte(k: String) -> Array:
 	## tre avvisi al giorno, sempre gli stessi per tutto il giorno
@@ -205,7 +205,7 @@ func _process(dt: float) -> void:
 	if not _pronto: carica()
 	if bacheche.is_empty(): return
 	_t -= dt; var ogni := _t <= 0.0; if ogni: _t = 0.25
-	if ogni: _saluti(); _pericolo(0.25)
+	if ogni: _saluti(); _pericolo(0.25); _scavi()
 	if cor.is_empty() or G.in_scuola() or G.regia.attiva: return
 	var o: Vector3 = G.pg.global_position
 	if cor.t > 0.0 and not G.pg.fermo:
@@ -254,6 +254,47 @@ func _process(dt: float) -> void:
 				if d > 42.0 and not G.pg.cam.is_position_in_frustum(b.n.global_position + Vector3.UP):      # rimasta indietro, oltre un fosso o un braccio di mare: ritrova la strada da sola
 					var g: Vector3 = G.pg.guarda(); g.y = 0; var z := o - g.normalized() * 9.0; z.y = G.alt(z.x, z.z); if z.y > 0.7: b.n.position = z; b.casa = z; b.meta = z
 				b.segue = 9e9; cor.pp = [_davanti_bacheca()] if d < 40.0 else [b.n]; if b.n.global_position.distance_to(_davanti_bacheca()) < 13.0: fatto()
+
+# ---------- le mappe del tesoro
+const TestiP = preload("res://game/testi_paesi.gd")
+var _buche := {}                   # mappa -> nodo della X
+func mappe() -> Array: return G.dati.get("mappe", [])
+func nuova_mappa() -> void:
+	## un punto vero del mondo, lontano dalle case e dall'acqua
+	var o: Vector3 = G.pg.global_position; var l: Array = mappe()
+	for k in 400:
+		var a := randf() * TAU; var d := randf_range(230.0, 760.0); var p := o + Vector3(cos(a), 0, sin(a)) * d; p.y = G.alt(p.x, p.z)
+		if absf(p.x) > 1800.0 or absf(p.z) > 1800.0 or p.y < 2.5 or p.y > 130.0 or G.mondo.normale(p.x, p.z).y < 0.94 or paese_di(p, 25.0) != "" or not G.vivo.vicine(p, 9.0).is_empty() or l.any(func(m): return Vector2(m.p[0] - p.x, m.p[1] - p.z).length() < 120.0): continue
+		if G.luoghi.P.values().any(func(q): return Vector2(q.x - p.x, q.z - p.z).length() < 45.0): continue
+		l.append({"p": [snappedf(p.x, 0.1), snappedf(p.z, 0.1)], "k": randi() % 1000, "n": 0}); G.dati.mappe = l; G.ui.diario(TestiP.MAPPA[randi() % 3]); G.ui.suggerisci("Una X nuova sulla carta. Aprila e segui il punto", 5.0); return
+func _scavi() -> void:
+	## da vicino la X si vede davvero: quattro sassi e un paletto
+	var o: Vector3 = G.pg.global_position; var l := mappe()
+	for m in l:
+		var c := "%s %s" % [m.p[0], m.p[1]]; var p := Vector3(m.p[0], G.alt(m.p[0], m.p[1]), m.p[1]); var v: bool = p.distance_to(o) < 120.0
+		if v and not _buche.has(c):
+			var n := Node3D.new(); add_child(n); n.global_position = p; _buche[c] = n
+			for i in 2: var b := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(2.1, 0.07, 0.24); b.mesh = x; b.material_override = Mats.prendi("legnoS"); b.rotation.y = PI / 4 + i * PI / 2; b.position.y = 0.05 + 0.03 * i; n.add_child(b)
+			G.gioco.interagibile("scavo_" + c, n, 3.0, "Scava", _scava.bind(c), 0.1)
+		elif not v and _buche.has(c): _chiudi_buca(c)
+	for c in _buche.keys(): if not l.any(func(m): return "%s %s" % [m.p[0], m.p[1]] == c): _chiudi_buca(c)
+func _chiudi_buca(c: String) -> void:
+	G.gioco.togli_interagibile("scavo_" + c); if is_instance_valid(_buche[c]): _buche[c].queue_free()
+	_buche.erase(c)
+func _scava(c: String) -> void:
+	var l := mappe(); var i := -1
+	for j in l.size(): if "%s %s" % [l[j].p[0], l[j].p[1]] == c: i = j
+	if i < 0: return
+	var m: Dictionary = l[i]; var p := Vector3(m.p[0], G.alt(m.p[0], m.p[1]), m.p[1]); m.n = int(m.n) + 1; G.pg.braccia.gesto("prendi"); G.suono.qui("p_erba2", p, 6, 0.6, 14); G.pg.scossa = maxf(G.pg.scossa, 0.12)
+	Fx.emetti(self, {"pos": p + Vector3(0, 0.2, 0), "una": true, "n": 22, "vita": 1.0, "m": Fx.mat_fumo(), "dim": 0.5, "vel": 1.6, "vel2": 3.6, "dir": Vector3.UP, "spread": 50, "grav": Vector3(0, -7, 0), "col": [Color(0.20, 0.14, 0.09, 0), Color(0.24, 0.17, 0.10, 0.8), Color(0.24, 0.17, 0.10, 0)], "anim": true})
+	if int(m.n) < 4: G.gioco.cambia_testo("scavo_" + c, "Scava ancora"); if int(m.n) == 3: G.ui.diario(TestiP.SCAVO[int(m.k) % 3])
+	if int(m.n) < 4: return
+	l.remove_at(i); G.dati.mappe = l; var n: Node3D = _buche.get(c); _buche.erase(c); G.gioco.togli_interagibile("scavo_" + c); if is_instance_valid(n): n.queue_free()
+	var f := Mats.scena("oggetti/forziere_ap"); add_child(f); f.global_position = p - Vector3(0, 0.9, 0); f.rotation.y = randf() * TAU; f.create_tween().tween_property(f, "global_position:y", p.y - 0.05, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); G.suono.qui("s_forziere", p, 2, 1.0, 14); Fx.scoppio(self, p + Vector3.UP * 0.5, Color(1.0, 0.8, 0.4), 1.4); get_tree().create_timer(60.0).timeout.connect(func(): if is_instance_valid(f): f.queue_free())
+	var k := int(m.k); G.gioco.monete(20 + k % 26); if G.dati.has("infusi") and k % 3 == 0: G.dati.infusi = int(G.dati.infusi) + 2; G.ui.notifica("+%d infusi" % 2)
+	if k % 10 == 0: G.pg.vita_max += 5.0; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+%d vita" % 5)
+	var d := dati(); d.scavi = int(d.get("scavi", 0)) + 1; G.gioco.salva()
+	if k % 4 == 1: G.ui.diario(TestiP.GUARDIE); for j in 3: var a := j * TAU / 3.0; var q := p + Vector3(cos(a), 0, sin(a)) * 9.0; q.y = G.alt(q.x, q.z); G.nemici.crea("silente", q, "scavo", 1.0)
 
 # ---------- farsi un nome: chi ti conosce ti saluta
 func _saluti() -> void:

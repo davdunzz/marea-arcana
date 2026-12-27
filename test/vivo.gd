@@ -80,7 +80,7 @@ func _ready() -> void:
 	if G.vivo.sciolti.size() > G.vivo.SCIOLTI: no("troppi corpi sciolti")
 	# i passanti
 	var muri := []; for n in G.luoghi.get_children(): if n is Node3D and n.has_meta("casa") and Paesi.PIENI.has(String(n.get_meta("che", ""))): muri.append([n.global_transform.affine_inverse(), Paesi.PIENI[n.get_meta("che")]])
-	for k in ["portolume", "colledoro", "borgosalice", "brinalba"]:
+	for k in G.folla.reti:
 		var F = G.folla; var R: Dictionary = F.reti[k]; G.cielo.ora = 11.0; var i0: int = R.vivi[R.vivi.size() / 2]; var dentro := 0; var passi := 0; var tot := 0; var par := 0; var giri := 0; var alt := 0
 		for giro in 6:
 			var c: Array = R.p[R.vivi[(R.vivi.size() * giro) / 6]]; G.pg.teletrasporta(Vector3(c[0], G.alt(c[0], c[1]) + 0.2, c[1]), randf() * TAU); await passa(30)

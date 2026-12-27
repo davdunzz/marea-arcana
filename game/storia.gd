@@ -232,7 +232,7 @@ func _scafo(intera: bool) -> void:
 
 func _scena_brumaria() -> void:
 	var a := P("portolume"); var m := P("molo"); var c := P("colledoro"); var mu := P("mulino"); var b := P("borgosalice"); var rov := P("rovine")
-	G.nemici.quieti = [[Vector2(a.x, a.z), 235.0], [Vector2(m.x, m.z), 70.0], [Vector2(c.x, c.z), 170.0], [Vector2(P("monastero").x, P("monastero").z), 70.0], [Vector2(b.x, b.z), 125.0], [Vector2(P("astralba").x, P("astralba").z), 150.0], [Vector2(P("cancello").x, P("cancello").z), 45.0], [Vector2(P("campo").x, P("campo").z), 30.0], [Vector2(P("strega").x, P("strega").z), 24.0], [Vector2(P("monastero").x, P("monastero").z), 50.0], [Vector2(mu.x, mu.z), 45.0], [Vector2(P("caccia").x, P("caccia").z), 30.0], [Vector2(P("drago").x, P("drago").z), 70.0]]
+	G.nemici.quieti = ["retequieta", "ventolana", "cenerbosco", "ultimalba"].map(func(k): return [Vector2(P(k).x, P(k).z), 140.0]) + [[Vector2(a.x, a.z), 235.0], [Vector2(m.x, m.z), 70.0], [Vector2(c.x, c.z), 170.0], [Vector2(P("monastero").x, P("monastero").z), 70.0], [Vector2(b.x, b.z), 125.0], [Vector2(P("astralba").x, P("astralba").z), 150.0], [Vector2(P("cancello").x, P("cancello").z), 45.0], [Vector2(P("campo").x, P("campo").z), 30.0], [Vector2(P("strega").x, P("strega").z), 24.0], [Vector2(P("monastero").x, P("monastero").z), 50.0], [Vector2(mu.x, mu.z), 45.0], [Vector2(P("caccia").x, P("caccia").z), 30.0], [Vector2(P("drago").x, P("drago").z), 70.0]]
 	persona("brezza", "Capitana Brezza", "brezza", Vector3(m.x + 3, 0, m.z + 12), 0, {"tono": 1.25, "frasi": Testi.BREZZA})
 	var bo: Node3D = G.luoghi.nodi.bottega; var po: Vector3 = bo.to_global(Vector3(0.4, 0.06, -2.1)); persona("olmo", "Mastro Olmo", "olmo", po, bo.rotation_degrees.y, {"tono": 0.75, "y": po.y, "frasi": Testi.OLMO})
 	var ta: Node3D = G.luoghi.nodi.taverna; var pt: Vector3 = ta.to_global(Vector3(-1.2, 0.06, -5.0)); persona("oste", "Oste Bastiano", "oste", pt, ta.rotation_degrees.y, {"tono": 0.85, "y": pt.y, "frasi": Testi.OSTE})
@@ -249,6 +249,10 @@ func _scena_brumaria() -> void:
 	var ca: Node3D = G.luoghi.nodi.castello; var gr: float = ca.rotation_degrees.y; var loc := func(x: float, y: float, z: float) -> Vector3: return ca.to_global(Vector3(x, y, z))
 	var q: Vector3 = loc.call(0, 0.36, -45.0); persona("eudora", "Preside Eudora", "eudora", q, gr, {"tono": 1.08, "y": q.y, "frasi": Testi.EUDORA})
 	_mestieri(a, m, c, b, ta)
+	var Tp = load("res://game/testi_paesi.gd")
+	for id in Tp.GENTE:
+		var g: Array = Tp.GENTE[id]; var c0: Vector3 = P(g[1]); if c0 == Vector3.ZERO: continue
+		var op: Dictionary = {"tono": g[5], "frasi": Tp.FRASI[id]}; op.merge(g[6]); var pn := persona(id, g[0], id, Vector3(c0.x + g[2], 0, c0.z + g[3]), g[4], op); if id == "bussola": pn.set_meta("dialogo", func(): G.gioco.negozio("mappe"))
 	var k := 0
 	for e in [[-6.35, -20.0, 90, "studente1"], [-6.35, -29.0, 90, "studente3"], [-4.05, -24.0, -90, "studente2"], [6.35, -18.0, -90, "studente4"], [6.35, -31.0, -90, "studente1"], [4.05, -26.0, 90, "studente3"], [4.05, -21.0, 90, "studente2"]]: var w: Vector3 = loc.call(e[0], 0.0, e[1]); persona("sala%d" % k, "Studente", e[3], w, gr + e[2], {"tono": 1.2, "y": w.y - 0.02, "gesto": "seduto", "frasi": Testi.STUDENTI}); k += 1
 	var w2: Vector3 = loc.call(-10, 0.05, 50); persona("st6", "Bianca, secondo anno", "studente4", w2, gr + 40, {"tono": 1.3, "y": w2.y, "frasi": Testi.STUDENTI}); w2 = loc.call(8, 0.05, 26); persona("st7", "Tommaso, prefetto", "studente1", w2, gr + 200, {"tono": 1.0, "y": w2.y, "frasi": Testi.STUDENTI})

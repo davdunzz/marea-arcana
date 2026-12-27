@@ -58,6 +58,7 @@ func resta() -> float: return 0.0 if _ora.is_empty() else maxf(float(_ora.dur) -
 func di(chi: String, t: String, n: Node3D = null, tipo := "dialogo") -> float:
 	## la recita, e dice quanti secondi dura. Zero: per questa battuta non c'e' registrazione
 	if raccolta: segna(chi, t, n, tipo)
+	if t.to_lower().trim_prefix("…").begins_with("toc"): for k in 3: get_tree().create_timer(0.10 + k * (0.24 if chi == "Tu" else 0.55), false).timeout.connect(func(): G.suono.fai("p_legno%d" % (1 + k), 2.0 if chi == "Tu" else 4.0, 0.66 if chi == "Tu" else 0.42))      # chi bussa non ha voce: si sentono i colpi
 	if G.prova and not raccolta: return 0.0
 	var b := _cerca(chi, t, n); zitte()
 	if b.size() < 4 or raccolta or float(G.opz.get("v_voc", 1.0)) <= 0.001: return 0.0

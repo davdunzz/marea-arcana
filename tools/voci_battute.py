@@ -6,7 +6,7 @@ CHI = json.loads(re.search(r'const CHI := (\{.*?\})', open(QUI + '/game/persone.
 NOMI = {'Diario': 'diario', 'Narratore': 'narratore', 'Specchio': 'specchio', 'Cenerina': 'cenerina', 'Primo Silente': 'silente', '???': 'silente', 'Aurelio': 'aurelio', "L'Ultima Porta": 'porta', 'Marea': 'marea', 'Marea (dal faro)': 'marea_mare', 'Marea (lontana)': 'marea_mare',
  'Una sirena': 'sirena', 'La tartaruga': 'tartaruga', 'Dondola': 'tartaruga', 'Una voce, da sotto': 'tartaruga', 'La Muta': 'muta', 'Nico (conchiglia)': 'nico_c', 'Viola (conchiglia)': 'viola_c', 'Una voce lontana': 'lontana', 'Una voce': 'lontana', 'Ferruccio': 'ferruccio', 'Calderone': 'calderone',
  'Una rana': 'rana', 'Livio': 'livio', 'Livio Corvara': 'livio', 'Nico': 'nico', 'Viola': 'viola', 'Bianca': 'bianca', 'Kofi': 'kofi', 'Orso': 'orso', 'Tommaso': 'tommaso', 'Tommaso, prefetto': 'tommaso', 'Capitana Brezza': 'brezza', 'Mastro Olmo': 'olmo', 'Maestra Tramontana': 'nives', 'Ortica': 'ortica', 'Elio': 'elio', 'Fratello Anselmo': 'monaco',
- 'Comandante Ostro': 'ostro', 'Mastra Ampolla': 'ampolla', 'Pulce': 'bimba', 'Alba': 'bimba', 'Il quadro': 'narratore', 'Bastone': 'affogato1', 'Fiammetta': 'fiammetta', 'Preside Eudora': 'eudora', 'Professor Silvano': 'silvano', 'Quinto Sottovoce': 'quinto', 'Tobia': 'tobia', 'Ritratto': 'quadro'}
+ 'Comandante Ostro': 'ostro', 'Mastra Ampolla': 'ampolla', 'Pulce': 'bimba', 'Alba': 'bimba', 'Il quadro': 'narratore', 'Bastone': 'affogato1', 'Fiammetta': 'fiammetta', 'Preside Eudora': 'eudora', 'Professor Silvano': 'silvano', 'Quinto Sottovoce': 'quinto', 'Tobia': 'tobia', 'Ritratto': 'quadro', 'Nonna Sarda': 'sarda', 'Tonno': 'tonno', 'Mastra Girandola': 'girandola', 'Pippo': 'pippo', 'Mastro Tizzo': 'tizzo', 'Nonna Ghianda': 'ghianda', 'Maestro Gnomone': 'gnomone', 'La piccola Mattina': 'mattina', 'Nonno Bussola': 'bussola', 'La quercia': 'porta'}
 GENTE = re.compile(r'^(gen\d+|sala\d+|st\d)$')      # studenti senza nome: di ogni frase basta una voce di ragazzo e una di ragazza
 
 def hash_(t): return hashlib.md5(t.encode()).hexdigest()
@@ -82,6 +82,11 @@ def raccogli():
 	o.append(["diario", T.TARDI.values() + T.ASSALTO + T.FAMA.map(func(q): return q[2])]); var a := []; for k in T.AVVISI: a.append_array(T.AVVISI[k])
 	o.append(["tu", a.filter(func(t): return not t.contains("%s")) + ["Hai già un lavoro in corso.", "Lavori del giorno.", "Per oggi è tutto fatto. Avvisi nuovi a mezzanotte, o dopo un buon riposo su una panca.", "Due file di fogli. A sinistra le cacce, a destra i lavori."]]); print("@@", JSON.stringify(o), "@@")'''):
         for t in r: B.add((v, t))
+    # i quattro paesi nuovi: chi ci vive, le mappe del tesoro
+    for v, r in _godot('''	var T = load("res://game/testi_paesi.gd"); var o := []
+	for k in T.FRASI: o.append([k, T.FRASI[k]])
+	o.append(["diario", T.MAPPA + T.SCAVO + [T.GUARDIE]]); print("@@", JSON.stringify(o), "@@")'''):
+        for t in r: B.add((v, t))
     for s in ['Senti?', '…Appunto.', 'Una luce. Una sola.', 'Perché si muove il pavimento?']: B.add(('diario', s))
     for v, s in [('ostro', '…Presenti. Tutti.'), ('marea', 'EHI! TU! HO VISTO LA NEBBIA CHE SI—'), ('marea', '…Perché guardi dietro di me?'), ('marea', 'Tappati le orecchie.'), ('muta', '…Marea.'), ('marea', 'Guarda. Si comincia.'), ('marea', 'Marea!'), ('narratore', "In fondo al Silenzio c'è qualcuno."), ('narratore', 'A sud, oltre le carte, qualcuno sta spegnendo le luci.')]: B.add((v, s))
     # battute scritte in mezzo al codice: [file, voce, quante parole hanno in comune con la riga]
@@ -97,6 +102,7 @@ def raccogli():
 # ---------- come si dice
 DICI = {'it': {'{schiva}': 'il tasto della schivata', '{mappa}': 'il tasto della mappa', '{scendi}': 'il tasto per accucciarsi', '{salta}': 'quello del salto', '{infuso}': "quello dell'infuso"}, 'en': {}}
 FRASI = {'it': {
+ 'Toc, toc, toc.': None, '…Toc. Toc. Toc.': None,
  'La Sala dei Duelli, a est. Ricorda: {schiva} per schivare. E per l\'amor del cielo, non di faccia.': "La Sala dei Duelli, a est. Ricorda di schivare. E per l'amor del cielo, non di faccia.",
  'Se ti perdi, premi {mappa}. La mappa l\'ho disegnata io.': "Se ti perdi, guarda la mappa. La mappa l'ho disegnata io.",
  "Sott'acqua si scende con {scendi} e si risale con {salta}. Io chiudo gli occhi. Non ho gli occhi. Li chiudo lo stesso.": "Sott'acqua si scende, e poi si risale. Io chiudo gli occhi. Non ho gli occhi. Li chiudo lo stesso.",

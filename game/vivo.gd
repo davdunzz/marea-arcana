@@ -245,6 +245,7 @@ func colpito(tipo: String, p: Vector3, forza := 1.0) -> void:
 func raffica(o: Vector3, d: Vector3, lungo: float, forza: float) -> void:
 	## una spinta a cono: le cose leggere volano, quelle pesanti si spostano
 	var n := 0
+	for q in G.luoghi.pale: if is_instance_valid(q) and q.has_meta("vento") and forza < 9.0 and q.global_position.distance_to(o) < 34.0 and (q.global_position - o).normalized().dot(d) > 0.7: q.set_meta("giri", minf(float(q.get_meta("giri")) + 2.2, 4.5)); G.suono.qui("s_cigolio", q.global_position, 2, 0.8, 30)
 	for e in vicine(o + d * lungo * 0.5, lungo * 0.6 + 1.0):
 		if e.fare == "luce" and forza < 9.0 and e.has("n") and (e.p - o).normalized().dot(d) > 0.8 and e.p.distance_to(o) < lungo: lume(e, false); continue
 		if not CORPO.has(e.che) or e.has("rotto") or n > 7: continue

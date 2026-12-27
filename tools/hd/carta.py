@@ -12,6 +12,11 @@ def carta(nome,N):
     W=A+f'world/{nome}/'; j=json.load(open(W+'mappa.json')); n=int(j['n']); cella=j['cella']; meta=(n-1)/2*cella; k=2*meta/N      # metri per punto
     r=np.random.default_rng(3)
     h=cv2.resize(leggi(W,n).copy(),(N,N),interpolation=cv2.INTER_CUBIC); ct=cv2.resize(cv2.imread(W+'controllo.png',-1),(N,N),interpolation=cv2.INTER_CUBIC); bi=cv2.resize(cv2.imread(W+'bioma.png',-1),(N,N),interpolation=cv2.INTER_CUBIC)
+    pj=A+'dati/paesi.json'; paesi=json.load(open(pj)) if nome=='brumaria' else {}      # le strade nuove fra un paese e l'altro
+    pi=np.zeros((N,N),np.uint8)
+    for t in paesi.values():
+        if 'strada' in t: cv2.polylines(pi,[np.array([[(p[0]+meta)/k*16,(p[1]+meta)/k*16] for p in t['strada'][0]],np.int32)],False,235,max(2,round(t['strada'][1]*.8/k)),cv2.LINE_AA,4)
+    ct=ct.copy(); ct[...,2]=np.maximum(ct[...,2],cv2.GaussianBlur(pi,(0,0),.8))
     # cv2: B G R A = bosco, selciato, terra, erba  /  palude… (stesso ordine del gioco: r ambra, g umido, b neve)
     ns=np.zeros((N,N),np.float32)
     for q,a in((5,.45),(16,.25),(90,.18),(420,.12)): ns+=cv2.resize(r.random((q,q)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*a
@@ -43,11 +48,11 @@ def carta(nome,N):
         q=j['flora'][s]; o=int(q['o']); v=F[o:o+int(q['n'])]; sc=np.linalg.norm(v[:,[0,4,8]],axis=1); x=(v[:,3]+meta)/k; y=(v[:,11]+meta)/k
         for a,b,t in zip(x,y,sc): al.append((b,a,g,t))
     vie=[]
-    pj=A+'dati/paesi.json'; paesi=json.load(open(pj)) if nome=='brumaria' else {}
     occ=np.zeros((N,N),np.uint8)
     for t in paesi.values():
         for q in t['case']: cv2.circle(occ,(int((q[1]+meta)/k),int((q[2]+meta)/k)),int(9/k),1,-1)
-        for v in t['vie']: cv2.polylines(occ,[np.array([[(p[0]+meta)/k,(p[1]+meta)/k] for p in v[0]],np.int32)],False,1,int(max(2,(v[1]+4)/k)))
+        if 'strada' in t: cv2.circle(occ,(int((t['centro'][0]+meta)/k),int((t['centro'][1]+meta)/k)),int(22/k),1,-1)
+        for v in t['vie']+([t['strada']] if 'strada' in t else []): cv2.polylines(occ,[np.array([[(p[0]+meta)/k,(p[1]+meta)/k] for p in v[0]],np.int32)],False,1,int(max(2,(v[1]+4)/k)))
     al.sort(); sh=4; F_=1<<sh
     amb=cv2.resize(cv2.imread(W+'bioma.png',-1),(N,N),interpolation=cv2.INTER_AREA)
     for y,x,g,t in al:

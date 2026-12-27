@@ -424,7 +424,7 @@ func opzioni(da: String) -> void: Menu.opzioni(self, da)
 
 func negozio(tit: String, voci: Array) -> void:
 	var r := _sfondo(0.7); var v := _centro(r, 720, 10); v.add_child(_tit(tit, 46)); var m := _lab("Hai %d monete" % int(G.dati.get("monete", 0)), 24, ORO, f_testo); m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(m)
-	for q in voci: var b := _bott("%s  —  %s" % [q[0], ("%d monete" % q[1]) if q[1] >= 0 else "già tuo"], q[2], 23); b.disabled = q[1] < 0 or q[1] > int(G.dati.get("monete", 0)); v.add_child(b); var d := _lab(q[3], 18, Color(1, 1, 1, 0.65), f_cors); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(d)
+	for q in voci: var b := _bott("%s  —  %s" % [q[0], ("%d monete" % q[1]) if q[1] >= 0 else (q[4] if q.size() > 4 else "già tuo")], q[2], 23); b.disabled = q[1] < 0 or q[1] > int(G.dati.get("monete", 0)); v.add_child(b); var d := _lab(q[3], 18, Color(1, 1, 1, 0.65), f_cors); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(d)
 	v.add_child(_bott("A presto", chiudi)); apri("negozio", r)
 
 var _car: Control

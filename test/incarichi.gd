@@ -56,7 +56,7 @@ func una(id: String) -> void:
 				if G.gioco.inter.filter(func(x): return x.id == "inc_" + id).is_empty(): guaio("%s %d: niente da usare" % [id, k]); return
 				await usa("inc_" + id); await fr(20); await dialoghi()
 			"vai":
-				var p: Vector3 = w.pp[0]; if G.alt(p.x, p.z) < 0.0: guaio("%s %d in acqua" % [id, k])
+				var p: Vector3 = w.pp[0]; if G.alt(p.x, p.z) < 0.0 and not s.has("mare"): guaio("%s %d in acqua" % [id, k])
 				await vai(p, 1.0); await fr(40); await foto("%s_%d" % [id, k + 1])
 				if I.stato(id) == k: await usa("inc_att_" + id); await fr(80)
 			"raccogli":

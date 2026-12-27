@@ -235,7 +235,7 @@ func _a_piedi(dt: float) -> void:
 	if modo == "acqua": modo = "piedi"
 	var a_terra := is_on_floor(); _coyote = 0.13 if a_terra else _coyote - dt; _salto_buf -= dt
 	if ((Input.is_action_just_pressed("salta") and not fermo) or auto_salta): _salto_buf = 0.14
-	var guado := clampf(prof / 1.1, 0.0, 1.0); var vm := ((19.0 if correre else 10.5) if sella else (CORSA if correre else VEL)) * lerpf(1.0, 0.45, guado) * (1.0 if G.dati.get("stivali", false) == false else 1.12) * (1.2 if G.lezioni and G.lezioni.effetti.has("vento") else 1.0)
+	var guado := clampf(prof / 1.1, 0.0, 1.0); var vm := ((19.0 if correre else 10.5) if sella else (VEL * 0.5 if G.occhio != null and G.occhio.attivo() else (CORSA if correre else VEL))) * lerpf(1.0, 0.45, guado) * (1.0 if G.dati.get("stivali", false) == false else 1.12) * (1.2 if G.lezioni and G.lezioni.effetti.has("vento") else 1.0)
 	var acc := (2.6 if sella else 11.0) if a_terra else (1.0 if sella else 3.2)
 	velocity.x = G.segui(velocity.x, d.x * vm, acc, dt); velocity.z = G.segui(velocity.z, d.z * vm, acc, dt)
 	if _scatto > 0.0: _scatto -= dt; velocity.x = _dir_sc.x * 15.5; velocity.z = _dir_sc.z * 15.5; if _scatto <= 0.0: velocity.x *= 0.35; velocity.z *= 0.35
@@ -346,10 +346,10 @@ func _agg_cam(dt: float, subito := false) -> void:
 	cam.global_transform = Transform3D(b, oc + b * Vector3(bx, bo, 0) + b * sh)
 	_incl = G.segui(_incl, 0.0, 5, dt); if absf(_incl) > 0.001: cam.rotate_object_local(Vector3.BACK, _incl)
 	if modo == "scopa": var roll := clampf(-v_scopa.dot(cam.global_basis.x) * 0.012, -0.35, 0.35); cam.rotate_object_local(Vector3.BACK, roll)
-	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov
+	var corre := Vector2(velocity.x, velocity.z).length() > 6.2; var gal := clampf(Vector2(velocity.x, velocity.z).length() - 9.0, 0, 10) * 0.7 if sella else 0.0; var fv: float = float(G.opz.get("fov", 72.0)) + (5.0 + gal if corre and modo == "piedi" else 0.0) + (clampf(v_scopa.length() - 12.0, 0, 22) * 0.55 if modo == "scopa" else 0.0); _fov = G.segui(_fov, fv, 5, dt); cam.fov = _fov if G.occhio == null else G.occhio.campo(_fov)
 	vento_volo = G.segui(vento_volo, clampf((v_scopa.length() if modo == "scopa" else (9.0 if planata else 0.0)) / 36.0, 0, 0.6), 3, dt)
 	# la mano: segue lo sguardo con il suo peso, si abbassa quando non serve
-	_lancio = maxf(_lancio - dt * 1.4, 0.0); var nas := (fermo and not mostra_mano) or (modo == "acqua" and not immerso) or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else 0.0, 7, dt)
+	_lancio = maxf(_lancio - dt * 1.4, 0.0); var nas: bool = (fermo and not mostra_mano) or (G.occhio != null and G.occhio.attivo()) or (modo == "acqua" and not immerso) or (G.dati.get("incantesimi", []) as Array).is_empty(); _abbassa = G.segui(_abbassa, 1.0 if nas else 0.0, 7, dt)
 	var vc: Vector3 = cam.global_basis.inverse() * (v_scopa if modo == "scopa" else velocity); var bg := 1.0 if modo == "acqua" or immerso else (0.6 if G.cielo and G.cielo.pioggia.emitting else 0.0)
 	braccia.aggiorna(dt, {"giro": _giro, "vel": vc, "passo": _bob, "corsa": 1.0 if corre and modo == "piedi" and _lancio <= 0.0 else 0.0, "abbassa": _abbassa, "tiene": G.magia != null and G.magia.trattiene(), "vento": vento_volo * 2.0, "bagna": bg}); _giro = Vector2.ZERO
 	if G.cielo: G.cielo.sotto = cam.global_position.y < (G.mare.livello(cam.global_position.x, cam.global_position.z) if G.alt(cam.global_position.x, cam.global_position.z) < 0.5 else -100.0) - 0.05

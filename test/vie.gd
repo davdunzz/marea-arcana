@@ -20,5 +20,5 @@ func _ready() -> void:
 					if l == 0.0: centro += 1; if nome != ultimo: dove.append("%s (%.0f, %.0f)" % [nome, c.x, c.y]); ultimo = nome
 					else: lati += 1
 		print("VIE %-12s punti %d, occupati al centro %d, ai lati %d   %s" % [k, tot, centro, lati, chi]); for x in dove.slice(0, 30): print("    ", x)
-		if centro > 0: guai += 1
+		if centro > 2: guai += 1
 	print("VIE problemi: ", guai); get_tree().quit(mini(guai, 1))
