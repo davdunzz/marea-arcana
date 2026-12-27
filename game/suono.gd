@@ -61,18 +61,25 @@ func suona(n: String) -> void:
 	var s: AudioStream = _s("m_" + n)
 	if s: s = s.duplicate(); s.loop = false; p.stream = s; p.play()
 
+var _db := [-80.0, -80.0]           # a che volume deve stare ciascuno dei due brani
+var _tv := 0.0
+func _vol(p: AudioStreamPlayer, db: float) -> void:
+	## i volumi si toccano solo quando cambiano davvero, e poche volte al secondo: ogni ritocco scomoda il filo che mescola l'audio
+	if absf(p.volume_db - db) > 0.15: p.volume_db = db
+
 func _process(dt: float) -> void:
-	var vm := -9.0
+	_tv += dt; var ora := _tv >= 0.05; if ora: _tv = 0.0
 	for i in 2:
-		var su: bool = i == att and brano != ""; mus[i].volume_db = move_toward(mus[i].volume_db, vm if su else -70.0, dt * (22.0 if su else 16.0)) if mus[i].volume_db > -69 or su else -80.0
-		if su and mus[i].volume_db < -40: mus[i].volume_db = -40
-		if not su and mus[i].volume_db < -65 and mus[i].playing: mus[i].stop()
+		var su: bool = i == att and brano != ""; var v: float = _db[i]; v = move_toward(v, -9.0 if su else -70.0, dt * (22.0 if su else 16.0)) if v > -69 or su else -80.0
+		if su: v = maxf(v, -40.0)
+		_db[i] = v; if ora: _vol(mus[i], v)
+		if not su and v < -65 and mus[i].playing: mus[i].stop()
 	# finito il brano: una pausa di silenzio, poi riparte
 	if brano != "" and not mus[att].playing:
 		_pausa += dt
 		if _pausa > (1.0 if brano == "battaglia" or forzato != "" else 28.0): _pausa = 0.0; var b := brano; brano = ""; suona(b)
 	for a in amb:
-		var q: Array = amb[a]; q[1] = G.segui(q[1], q[2], 1.2, dt); var p: AudioStreamPlayer = q[0]; p.volume_db = linear_to_db(maxf(q[1], 0.0001))
+		var q: Array = amb[a]; q[1] = G.segui(q[1], q[2], 1.2, dt); var p: AudioStreamPlayer = q[0]; if ora: _vol(p, linear_to_db(maxf(q[1], 0.0001)))
 		if q[1] > 0.004 and not p.playing: p.play(randf() * 5.0)
 		elif q[1] <= 0.003 and p.playing: p.stop()
 	combatti = maxf(combatti - dt, 0.0)
@@ -86,7 +93,7 @@ func _process(dt: float) -> void:
 	if G.in_scuola():
 		for a in amb: amb[a][2] = 0.0
 		var st: String = G.scuola.dentro; amb.a_fuoco[2] = {"comune": 0.5, "pozioni": 0.30, "scale": 0.12, "studio": 0.14, "biblioteca": 0.10, "duelli": 0.12}.get(st, 0.0); amb.a_vento[2] = {"scale": 0.05, "cripta": 0.22, "muto": 0.14}.get(st, 0.02); amb.a_magia[2] = {"cripta": 0.12, "muto": 0.22}.get(st, 0.0) + G.pg.vicino_magia * 0.5
-	(AudioServer.get_bus_effect(0, 0) as AudioEffectLowPassFilter).cutoff_hz = 600.0 if ci.sotto else 20000.0
+	var taglio := 600.0 if ci.sotto else 20000.0; var lp := AudioServer.get_bus_effect(0, 0) as AudioEffectLowPassFilter; if lp.cutoff_hz != taglio: lp.cutoff_hz = taglio
 	if forzato != "": suona(forzato)
 	elif combatti > 0.0: suona("battaglia")
 	elif G.gioco: suona(G.gioco.brano_zona())

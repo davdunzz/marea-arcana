@@ -2,9 +2,18 @@
 """Controlli automatici: prova.py script | storia | caso"""
 import os, pathlib, re, subprocess, sys, tempfile, concurrent.futures as cf
 R = pathlib.Path(__file__).resolve().parent.parent; G = os.environ.get('GODOT', 'godot')
+# Nelle prove il gioco corre a centinaia di fotogrammi al secondo: Godot 4.7.2 butta i vecchi volumi dopo due fotogrammi, e se il filo
+# dell'audio finto e' rimasto fermo proprio in quell'attimo legge memoria gia' liberata (AudioServer::_driver_process, a questo indirizzo).
+# A velocita' normale due fotogrammi durano 30 millesimi e non succede. Solo questa caduta si riprova; tutte le altre restano errori.
+FILO_AUDIO = '3b05157 (godot+3705157)'
 def lancia(cmd, t):
     """lancia e raccoglie l'uscita; se resta fermo troppo a lungo lo dice, con le ultime righe, invece di sparire"""
-    try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, env=casa()); return r.returncode, r.stdout + r.stderr
+    try:
+        for giro in range(3):
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, env=casa()); o = r.stdout + r.stderr
+            if r.returncode not in (-6, -11, 134) or FILO_AUDIO not in o: break
+            print('nota: caduto il filo audio finto del motore, si riprova', cmd[-3:], flush=True)
+        return r.returncode, o
     except subprocess.TimeoutExpired as e: return 99, ''.join(x.decode(errors='replace') if isinstance(x, bytes) else (x or '') for x in (e.stdout, e.stderr)) + f'\nPROBLEMA: fermo dopo {t} secondi'
 def casa(): return {**os.environ, 'XDG_DATA_HOME': tempfile.mkdtemp()}      # ogni prova ha i suoi salvataggi
 def gioca(da, a, *altro, seme=1, t=1500):
