@@ -91,11 +91,24 @@ func _togli(id: String) -> void:
 
 func _metti(id: String, st: String, l: Vector3, gr: float, o := {}) -> Node3D:
 	## st: nome della stanza, oppure "fuori" (coordinate del castello)
-	var c: Array = _chi()[id]; _togli(id); var n: Node3D; var q := {"tono": c[2], "scala": c[3], "frasi": o.get("frasi", c[4]), "gesto": o.get("gesto", "fermo")}
+	var c: Array = _chi()[id]; var n: Node3D; var q := {"tono": c[2], "scala": c[3], "frasi": o.get("frasi", c[4]), "gesto": o.get("gesto", "fermo")}; _messi[id] = true
+	if _resta(id, c[1], st, l, gr, q): return npc[id]
+	_togli(id)
 	if st == "fuori": var w := C(l); q["y"] = w.y; n = persona(id, c[0], c[1], w, Cg(gr), q)
 	else:
 		n = G.scuola.abita(id, c[0], c[1], st, l, gr, q); npc[id] = n; G.gioco.interagibile("npc_" + id, n, 2.8, "Parla con " + c[0], func(): _chiacchiera(n), 1.3)
 	return n
+var _messi := {}                    # chi ha un posto in questo momento della storia
+var _folla := []                    # per quale momento sono state create le comparse
+func _resta(id: String, modello: String, st: String, l: Vector3, gr: float, q: Dictionary) -> bool:
+	## chi e' gia' al suo posto non si rifa' da capo: si rimette in ordine e basta (rifare tutti insieme fermava il gioco per un decimo di secondo)
+	var n = npc.get(id)
+	if n == null or not is_instance_valid(n) or n.is_queued_for_deletion() or n.modello != modello or n.gesto != q.gesto or n.scala != q.scala or n.stanza != ("" if st == "fuori" else st) or not n.rotta.is_empty() or not n.giro.is_empty() or n.umore != "sereno": return false
+	var w: Vector3 = C(l) if st == "fuori" else G.scuola.to_global(l); if n.global_position.distance_to(w) > 0.15 or n.process_mode != Node.PROCESS_MODE_INHERIT: return false
+	for k in n.get_meta_list(): n.remove_meta(k)
+	n.frasi = q.frasi; n.tono = q.tono; n.segno.visible = false; n.occupato = false; n.piazza(w, Cg(gr) if st == "fuori" else G.scuola.gradi(gr), w.y); if st == "fuori": n.visible = true
+	G.gioco.interagibile("npc_" + id, n, 2.8, "Parla con " + n.nome, func(): _chiacchiera(n), 1.3); return true
+
 func _su(id: String, st: String, posto: String, o := {}) -> Node3D: var p: Array = G.scuola.posto(st, posto); return _metti(id, st, Vector3(p[0], p[1], p[2]), p[3], o)
 
 func _chiacchiera(n: Node3D) -> void:
@@ -114,21 +127,26 @@ func _popola(forza := false) -> void:
 	## tutti gli abitanti della scuola, secondo il momento della storia
 	var f := _fase_ora(); G.scuola.buio = 0.72 if f == "notte" else 0.0; G.scuola.chiudi_porta("studio", not fatta("registro"))
 	if f == _fase and not forza: return
-	var prima := _fase; _fase = f; var no := f == "notte"
-	for id in _chi(): _togli(id)
+	var prima := _fase; _fase = f; var no := f == "notte"; _messi = {}
+	if f != prima: for id in _chi(): _togli(id)
 	for id in ["st1", "st2", "st3", "st4", "st5", "st6", "st7"]: _togli(id)
 	if prima == "":
 		G.lezioni.arreda_pozioni(); _ritratti(); _figurine()
-	for n in G.scuola.abitanti.duplicate(): if is_instance_valid(n) and String(n.id).begins_with("gen"): G.gioco.togli_interagibile("npc_" + n.id); n.queue_free()
-	for k in 10: _togli("sala%d" % k)
-	if no: _metti("fiammetta", "scale", Vector3(-10.2, 7, -2.7), 60); return
+	var gen: Array = G.scuola.abitanti.filter(func(n): return is_instance_valid(n) and String(n.id).begins_with("gen")); var folla := [f, int(G.dati.get("casa", 0)), attuale() == "scala142"]; var rifai := folla != _folla or gen.is_empty(); _folla = folla
+	if rifai:
+		for n in gen: G.gioco.togli_interagibile("npc_" + n.id); n.queue_free()
+		for k in 10: _togli("sala%d" % k)
+	if no: _metti("fiammetta", "scale", Vector3(-10.2, 7, -2.7), 60); _via_gli_altri(); return
 	_metti("eudora", "fuori", Vector3(0, 0.40, -47.3), 0, {"frasi": Testi2.EUDORA_DOPO if f == "dopo" else Testi.EUDORA.slice(0, 2)}); _su("ortica", "pozioni", "ortica"); _metti("nives", "duelli", Vector3(18.6, 0, -3.3), -75); _metti("livio", "duelli", Vector3(17.6, 0, 3.4), -110); _su("quinto", "biblioteca", "bibliotecario"); _metti("brezza", "fuori", Vector3(6.5, 0.05, 27), 200); _metti("elio", "fuori", Vector3(-13, 0.05, 48), 150); _metti("monaco", "fuori", Vector3(-18.4, 60.05, -69.6), 215); _metti("silvano", "scale", Vector3(-11.1, 7, 3.4), 90)
 	_metti("tommaso", "scale", Vector3(-3.0, 0, 9.4), 180); _metti("fiammetta", "scale", Vector3(5.4, 0, -4.4), -60); _metti("bianca", "scale", Vector3(-9.9, 14, 9.9), 160); _su("kofi", "comune", "poltrona1", {"gesto": "seduto"}); _su("orso", "duelli", "spaltoa3", {"gesto": "seduto"}); _su("viola", "biblioteca", "lettura1", {"gesto": "seduto", "frasi": Testi2.VIOLA if f == "dopo" else Testi2.VIOLA_PRIMA})
 	if f == "giorno": _metti("nico", "scale", Vector3(-6.4, 0, 2.6), 60)
 	if f == "dopo":
 		_metti("aurelio", "fuori", Vector3(2.0, 0.40, -47.4), 0); _metti("nico", "biblioteca", Vector3(-29.0, 7, 1.9), 200); _quadro_pieno()
 	npc.silvano.set_meta("fisso", _silvano); npc.kofi.set_meta("fisso", _kofi); npc.nives.set_meta("fisso", _circolo); npc.brezza.set_meta("fisso", _rivolo); npc.monaco.set_meta("fisso", _ristelle)
-	_comparse()
+	_via_gli_altri(); if rifai: _comparse()
+
+func _via_gli_altri() -> void:
+	for id in _chi(): if not _messi.has(id) and npc.has(id): _togli(id)
 
 func _comparse() -> void:
 	## studenti senza nome: chi legge, chi mangia, chi cammina per le scale
@@ -378,7 +396,7 @@ const TESS := [Vector2(0, -87.3), Vector2(1.3, -89.3), Vector2(2.9, -91.0), Vect
 func _ponte_invisibile() -> void:
 	_tess.clear()
 	for q in TESS:
-		var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(2.5, 0.5, 2.5); c.position.y = -0.25; b.add_child(c); roba.add_child(b); b.global_transform = Transform3D(G.scuola.global_basis.orthonormalized(), G.scuola.mondo(Vector3(q.x, -60.0, q.y))); var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(2.35, 0.22, 2.35); m.mesh = x; m.position.y = -0.11; var s := StandardMaterial3D.new(); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_texture = load("res://assets/tex/maiolica_d.webp"); s.uv1_scale = Vector3(0.75, 0.5, 1); s.albedo_color = Color(0.8, 0.85, 1.0, 0.0); s.emission_enabled = true; s.emission = Color(0.55, 0.70, 1.0); s.emission_energy_multiplier = 0.35; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(m); _tess.append([b, s])
+		var b := StaticBody3D.new(); b.collision_layer = 1; var c := CollisionShape3D.new(); c.shape = BoxShape3D.new(); c.shape.size = Vector3(2.5, 0.5, 2.5); c.position.y = -0.25; b.add_child(c); roba.add_child(b); b.global_transform = Transform3D(G.scuola.global_basis.orthonormalized(), G.scuola.mondo(Vector3(q.x, -60.0, q.y))); var m := MeshInstance3D.new(); var x := BoxMesh.new(); x.size = Vector3(2.35, 0.22, 2.35); m.mesh = x; m.position.y = -0.11; var s := StandardMaterial3D.new(); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_texture = load("res://assets/tex/maiolica_d.webp"); s.uv1_scale = Vector3(0.75, 0.5, 1); s.albedo_color = Color(0.8, 0.85, 1.0, 0.0); s.emission_enabled = true; s.emission = Color(0.55, 0.70, 1.0); s.emission_energy_multiplier = 0.35; m.material_override = Mats.tieni(s); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; b.add_child(m); _tess.append([b, s])
 func _mostra_ponte(dt: float) -> void:
 	for t in _tess: var d: float = t[0].global_position.distance_to(G.pg.global_position); t[1].albedo_color.a = G.segui(t[1].albedo_color.a, clampf((11.0 - d) / 5.0, 0.0, 0.92) if G.magia.luce_on or fatta("salto") else 0.0, 4, dt); t[1].emission_energy_multiplier = t[1].albedo_color.a * 0.5
 func t_salto() -> void:

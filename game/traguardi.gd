@@ -137,7 +137,7 @@ static func mostra_prossima() -> void:
 # ---------- disegno
 static func disco(id: String, lato: float, acceso := true) -> ColorRect:
 	var k := 0; for i in LISTA.size(): if LISTA[i][0] == id: k = i
-	var c := ColorRect.new(); c.custom_minimum_size = Vector2(lato, lato); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var m := ShaderMaterial.new(); m.shader = load("res://shaders/medaglia.gdshader"); m.set_shader_parameter("segni", load("res://assets/ui/medaglie.png")); m.set_shader_parameter("cella", Vector2(k % 6, k / 6)); m.set_shader_parameter("metallo", LISTA[k][1]); m.set_shader_parameter("acceso", 1.0 if acceso else 0.0); c.material = m; return c
+	var c := ColorRect.new(); c.custom_minimum_size = Vector2(lato, lato); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var m := ShaderMaterial.new(); m.shader = load("res://game/mats.gd").sh("medaglia"); m.set_shader_parameter("segni", load("res://assets/ui/medaglie.png")); m.set_shader_parameter("cella", Vector2(k % 6, k / 6)); m.set_shader_parameter("metallo", LISTA[k][1]); m.set_shader_parameter("acceso", 1.0 if acceso else 0.0); c.material = m; return c
 
 static func _anello(lato: float, v: float, u) -> Control:
 	var a := Control.new(); a.custom_minimum_size = Vector2(lato, lato); a.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -36,7 +36,8 @@ func aspetta(s: float) -> void:
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
-	get_viewport().disable_3d = opz.has("foto"); seed(int(opz.seme)); b2.b = self; b3.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
+	get_viewport().disable_3d = opz.has("foto") or opz.has("lenti"); seed(int(opz.seme)); b2.b = self; b3.b = self; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true
+	var cro: Node = null; if opz.has("lenti"): cro = load("res://test/cronista.gd").new(); cro.soglia = float(opz.lenti); add_child(cro)      # lenti=12: segna i fotogrammi oltre 12 ms
 	var k := -1; for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == opz.da: k = i
 	if opz.has("giro"):          # da capo dopo il finale, con quello che si sa gia'
 		await g._carica_mappa("isola"); G.dati = {"tappa": "libero", "libro": 3, "finito": true, "finito2": true, "finito3": true, "giro": int(opz.giro) - 1, "incantesimi": G.magia.ORDINE.duplicate(), "maestria": {"ignis": 260, "gelum": 200, "fulgur": 200, "lux": 90, "vis": 90, "ventus": 120, "nexus": 60, "scutum": 90, "volatus": 60}, "mana_max": 260.0, "vita_max": 160.0, "potere": 3, "infusi": 4, "stelle": [1, 2, 3, 4], "inc": {"cane": 99, "dondola": 99}, "canna": 1, "monete": 200, "casa": 2, "nome": "Prova", "mago": {"veste": 3, "legno": 1, "magia": 2, "pelle": 4}, "bestie": {}, "ricordi": {"fonte": 80.0}}
@@ -86,6 +87,7 @@ func _ready() -> void:
 		while G.pg.fermo or not g.in_gioco or G.ui.schermo != null or not G.ui.dial.is_empty(): await _chiudi_schermi()
 	if opz.has("ricordi"): await _ricordi()
 	if opz.has("extra") and not opz.has("ricordi"): await b2.extra()
+	if cro: cro.fine()
 	log_("FINE tappa=%s problemi=%d svenimenti=%d" % [G.storia.attuale(), problemi, giu]); get_tree().quit(1 if problemi else 0)
 
 var _ric := false

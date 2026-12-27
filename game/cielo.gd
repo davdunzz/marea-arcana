@@ -119,8 +119,8 @@ func _process(dt: float) -> void:
 	if not _scuola.is_empty():
 		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
-	if env.volumetric_fog_enabled:
-		env.volumetric_fog_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 + 0.006 * tr + tempesta * 0.006 + nebbia_extra * 0.02; env.volumetric_fog_albedo = fc.lightened(0.3)
+	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
+		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02; env.volumetric_fog_enabled = den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3)
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
@@ -129,7 +129,7 @@ func _process(dt: float) -> void:
 const NUBI := [[1024, 256, 44, 3, 32], [1536, 384, 60, 4, 48], [2560, 640, 84, 5, 80], [4096, 1024, 108, 6, 128]]   # larghezza, altezza, passi, passi verso il sole, riquadri
 static var nubi_q := -1            # le prove senza scheda video usano un panorama piccolo
 var _nv: SubViewport; var _nr: ColorRect; var _nm: ShaderMaterial; var _nd: Array = []
-var _nf := [0, 0, 1]; var _nt := [0.0, 0.0, 0.0]; var _nk := 0; var _n_tutto := true; var _n_ora := 0.0; var _n_tem := 0.0; var _n_cop := 0.0
+var _nf := [0, 0, 1]; var _nt := [0.0, 0.0, 0.0]; var _nk := 0; var _n_tutto := true; var _n_ora := 0.0
 func _nubi_prepara(q: int) -> void:
 	var d: Array = NUBI[q if nubi_q < 0 else nubi_q]; if d == _nd: return
 	_nd = d; if _nv: _nv.queue_free()
@@ -138,8 +138,13 @@ func _nubi_prepara(q: int) -> void:
 	_nm = ShaderMaterial.new(); _nm.shader = Mats.sh("nubi"); _nm.set_shader_parameter("cumuli", load("res://assets/tex/cumuli.png")); _nm.set_shader_parameter("nuvole3d", load("res://assets/tex/nuvole3d.png")); _nm.set_shader_parameter("potenza", POTENZA); _nm.set_shader_parameter("passi", d[2]); _nm.set_shader_parameter("luci", d[3])
 	_nr = ColorRect.new(); _nr.material = _nm; _nv.add_child(_nr); sky_m.set_shader_parameter("nubi", _nv.get_texture()); _nf = [0, 0, 1]; _nk = 0; _n_tutto = true
 
+var _cop_u := 0.42; var _tem_u := 0.0; var _ora_u := 0.0; var _balzo := false; var _n_ult := -9.0; var _svelto := false
 func _nubi_passo(luna: Vector3) -> void:
 	if _nv == null: return
+	# il panorama si ridipinge un riquadro alla volta; a mezze strisce quando il tempo corre; tutto insieme solo se il cielo cambia di colpo (uno stacco, una notte passata)
+	if absf(copertura - _cop_u) > 0.25 or absf(tempesta - _tem_u) > 0.25: _balzo = _balzo or _t - _n_ult > 2.5
+	if absf(wrapf(ora - _ora_u, -12.0, 12.0)) > 0.25: _balzo = true
+	_cop_u = copertura; _tem_u = tempesta; _ora_u = ora
 	if not _scuola.is_empty(): _nv.render_target_update_mode = SubViewport.UPDATE_DISABLED; _n_tutto = true; _nk = 0; return
 	_nv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var n: int = _nd[4]; var tt := _t + 900.0
@@ -147,13 +152,16 @@ func _nubi_passo(luna: Vector3) -> void:
 		_nf = [_nf[2], _nf[2], (int(_nf[2]) + 1) % 3] if _n_tutto else [_nf[1], _nf[2], 3 - int(_nf[1]) - int(_nf[2])]
 		_n_tutto = false; _nk = 0
 	if _nk == 0 or _n_tutto:
-		var salto := absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.4 or absf(tempesta - _n_tem) > 0.25 or absf(copertura - _n_cop) > 0.25; if salto: _n_tutto = true
-		_n_ora = ora; _n_tem = tempesta; _n_cop = copertura; _nt[_nf[2]] = tt
+		if _balzo: _n_tutto = true
+		if _n_tutto: _n_ult = _t; _balzo = false
+		_svelto = absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.12
+		_n_ora = ora; _nt[_nf[2]] = tt
 		for q in [["dir_sole", dir], ["dir_luna", luna], ["copertura", copertura], ["tempesta", tempesta], ["t", tt], ["fosco", fosco]]: _nm.set_shader_parameter(q[0], q[1])
-	elif absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.4 or absf(copertura - _n_cop) > 0.25: _nk = 0; _n_tutto = true; _nubi_passo(luna); return
-	var p := Vector4(0, 0, 1, 1); if not _n_tutto: var c := 16; var r := n / c; p = Vector4(float(_nk % c) / c, float(_nk / c) / r, 1.0 / c, 1.0 / r)
+	elif _balzo: _nk = 0; _n_tutto = true; _nubi_passo(luna); return
+	elif not _svelto and _nk % 16 == 0 and absf(wrapf(ora - _n_ora, -12.0, 12.0)) > 0.25: _svelto = true
+	var p := Vector4(0, 0, 1, 1); if not _n_tutto: var c := 16; var r := n / c; p = Vector4(0.5 * float(_nk / 8 % 2), float(_nk / c) / r, 0.5, 1.0 / r) if _svelto else Vector4(float(_nk % c) / c, float(_nk / c) / r, 1.0 / c, 1.0 / r)
 	_nm.set_shader_parameter("pezzo", p); _nr.position = Vector2(p.x * float(_nd[0]), (float(_nf[2]) + p.y) * float(_nd[1])); _nr.size = Vector2(p.z * float(_nd[0]), p.w * float(_nd[1]))
-	sky_m.set_shader_parameter("nubi_ab", Vector4(_nf[0], _nf[1], tt - float(_nt[_nf[0]]), tt - float(_nt[_nf[1]]))); sky_m.set_shader_parameter("nubi_f", 1.0 if _n_tutto else float(_nk) / n); _nk += 1
+	sky_m.set_shader_parameter("nubi_ab", Vector4(_nf[0], _nf[1], tt - float(_nt[_nf[0]]), tt - float(_nt[_nf[1]]))); sky_m.set_shader_parameter("nubi_f", 1.0 if _n_tutto else float(_nk) / n); _nk += 8 if _svelto and not _n_tutto else 1
 
 var _sub: Node3D
 func _acqua_viva(v: bool) -> void:
@@ -164,7 +172,7 @@ func _acqua_viva(v: bool) -> void:
 		for q in [["raggi", 40], ["pulviscolo", 460]]:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = QuadMesh.new(); mm.instance_count = q[1]
 			for k in int(q[1]): mm.set_instance_transform(k, Transform3D.IDENTITY); mm.set_instance_custom_data(k, Color(randf(), randf(), randf(), randf()))
-			var m := ShaderMaterial.new(); m.shader = load("res://shaders/%s.gdshader" % q[0]); m.render_priority = 9; var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-6000, -300, -6000), Vector3(12000, 600, 12000)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _sub.add_child(i)
+			var m := ShaderMaterial.new(); m.shader = Mats.sh(q[0]); m.render_priority = 9; var i := MultiMeshInstance3D.new(); i.multimesh = mm; i.material_override = m; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; i.custom_aabb = AABB(Vector3(-6000, -300, -6000), Vector3(12000, 600, 12000)); i.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; _sub.add_child(i)
 	_sub.visible = v; if v: for i in _sub.get_children(): i.material_override.set_shader_parameter("forza", 0.55 + 0.45 * limpido)
 
 func meteo(o: Vector3, freddo: float) -> void:
@@ -180,9 +188,10 @@ func fulmine() -> void:
 		Saetta.colpo(self, b + Vector3(randf_range(-70, 70), randf_range(250, 340), randf_range(-70, 70)), b, Color(0.56, 0.66, 1.0), {"larga": 1.5, "rami": 12, "amp": 0.085, "nasce": 0.2, "dura": 0.5, "energia": 4.6, "minimo": 0.0062})
 	if G.suono: G.suono.tuono(rit)
 
+var _volume := false                # nebbia nell'aria: solo in ultra
 func qualita(q: int) -> void:
 	_nubi_prepara(q)
-	env.ssao_enabled = q >= 1; env.volumetric_fog_enabled = q >= 3; env.volumetric_fog_length = 90; env.volumetric_fog_gi_inject = 0.0; env.volumetric_fog_ambient_inject = 0.35; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_anisotropy = 0.5
+	env.ssao_enabled = q >= 1; _volume = q >= 3; env.volumetric_fog_enabled = _volume; env.volumetric_fog_length = 90; env.volumetric_fog_gi_inject = 0.0; env.volumetric_fog_ambient_inject = 0.35; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_anisotropy = 0.5
 	env.ssil_enabled = q >= 3; env.ssil_intensity = 0.7
 	luce.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	luce.directional_shadow_max_distance = [90, 150, 230, 320][q]

@@ -25,6 +25,7 @@ var coda_r: Array = []
 var indice := {}                  # Vector2i -> [[specie, inizio, quanti], ...]
 var corpi := {}
 var forme := {}
+const OMBRA_ROCCE := 300.0         # fin dove le pareti di roccia fanno ombra, col modello piu' semplice
 var d0 := 42.0                    # passaggio modello pieno -> semplificato
 var d1 := 150.0                   # passaggio semplificato -> sagoma
 var qualita_erba := 1.0
@@ -77,17 +78,18 @@ func _lontani() -> void:
 				var i := _mm(q, int(tab[s].o) + int(v[2]), int(v[3]), Vector2(d1, 99999), false); i.extra_cull_margin = 12.0; i.set_meta("sagoma", true)
 	for s in ["scogliaA", "scogliaB", "scogliaC"]:
 		if tab.has(s):
-			for v in tab[s].l:
-				var i := _mm(Mats.maglia(SPECIE[s][0], s + "_1"), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(ricche, medie), ombre > 90.0); i.visibility_range_end = medie + 215.0
-				_mm(Mats.maglia("natura/scoglie_lontane", s + "_2"), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(medie, 1500), false)
+			for v in tab[s].v:      # il modello di mezzo va a quadri di 64 m, cosi' quelli fuori portata non arrivano nemmeno alla scheda video
+				var i := _mm(Mats.maglia(SPECIE[s][0], s + "_1"), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(ricche, medie), false); i.visibility_range_end = medie + 60.0; i.set_meta("roccia", true)
+				if ombre > 90.0: i = _mm(Mats.maglia("natura/scoglie_lontane", s + "_2"), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(ricche, OMBRA_ROCCE)); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; i.visibility_range_end = OMBRA_ROCCE + 60.0; i.set_meta("roccia", true)
+			for v in tab[s].l: _mm(Mats.maglia("natura/scoglie_lontane", s + "_2"), int(tab[s].o) + int(v[2]), int(v[3]), Vector2(medie, 1500), false).set_meta("roccia", true)
 
 func _crea(k: Vector2i) -> void:
 	var r := []
 	for e in indice.get(k, []):
 		var sp: Array = SPECIE[e[0]]
 		if sp[2] == -2:           # pareti di roccia: qui il modello ricco, da vicino; l'ombra la fa quello semplificato
-			var i := _mm(Mats.maglia(sp[0], String(e[0]) + "_0"), e[1], e[2], Vector2(0, ricche), false); i.visibility_range_end = ricche + 70.0; r.append(i)
-			if ombre > 0.0: i = _mm(Mats.maglia(sp[0], String(e[0]) + "_1"), e[1], e[2], Vector2(0, ricche)); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; i.visibility_range_end = ricche + 70.0; r.append(i)
+			var i := _mm(Mats.maglia(sp[0], String(e[0]) + "_0"), e[1], e[2], Vector2(0, ricche), false); i.visibility_range_end = ricche + 70.0; i.set_meta("roccia", true); r.append(i)
+			if ombre > 0.0: i = _mm(Mats.maglia(sp[0], String(e[0]) + "_1"), e[1], e[2], Vector2(0, ricche)); i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; i.visibility_range_end = ricche + 70.0; i.set_meta("roccia", true); r.append(i)
 			continue
 		var albero: bool = sp[1] == 0 and sp[2] > 0
 		var fine: float = (d1 if albero else float(sp[1]) * scala_dist)

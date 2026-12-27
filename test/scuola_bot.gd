@@ -35,7 +35,9 @@ func vai(l: Vector3, r := 0.6) -> bool:
 	var via: Array = G.scuola.percorso(L(), l); var k := 0
 	while k < via.size() - 1 and via.size() > 1 and Vector2(via[1].x - L().x, via[1].z - L().z).length() < Vector2(via[1].x - via[0].x, via[1].z - via[0].z).length() and absf(via[0].y - L().y) < 0.6 and absf(via[1].y - via[0].y) < 0.1: via.pop_front()
 	if b.opz.has("traccia"): b.log_("  strada %s -> %s: %s" % [L(), l, via])
-	for p in via: if not await passo(G.scuola.to_global(p), r if p == via[-1] else 0.55, 24.0): return false
+	for p in via:
+		var w: Vector3 = G.scuola.to_global(p); var piede: bool = G.scuola.abitanti.any(func(n): return is_instance_valid(n) and n.global_position.distance_to(w) < 0.9)      # se proprio li' c'e' qualcuno fermo, basta passargli accanto
+		if not await passo(w, r if p == via[-1] else (1.35 if piede else 0.55), 24.0): return false
 	return true
 
 func dentro() -> bool:

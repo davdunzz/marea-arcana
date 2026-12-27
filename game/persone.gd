@@ -141,10 +141,17 @@ static func _occhio(b: String) -> ArrayMesh:
 	if not _mc.has(k): var me := ArrayMesh.new(); var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = comune(k + "/p"); a[Mesh.ARRAY_NORMAL] = comune(k + "/n"); a[Mesh.ARRAY_TEX_UV] = comune(k + "/uv"); a[Mesh.ARRAY_INDEX] = comune(k + "/i"); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); _mc[k] = me
 	return _mc[k]
 
+static var _corpi := {}
+static func _scena_corpo(n: String) -> PackedScene:
+	## i corpi restano pronti finche' si resta sulla stessa mappa: rileggerli dal disco ogni volta fa scattare il gioco
+	if not _corpi.has(n): _corpi[n] = load("res://assets/models/corpi/" + n + ".glb")
+	return _corpi[n]
+static func scorda() -> void: _corpi.clear()
+
 static func crea(id: String) -> Node3D:
 	## la persona intera. Metadati: mosse (maglie con le espressioni) e occhi (i due nodi)
 	var d: Dictionary = dati()[id]; if id == "eroe": d = load("res://game/mago.gd").attore(d)
-	var c: Node3D = (load("res://assets/models/corpi/" + String(d.c) + ".glb") as PackedScene).instantiate(); var sk: Skeleton3D = c.find_children("*", "Skeleton3D", true, false)[0]; var co: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
+	var c: Node3D = _scena_corpo(String(d.c)).instantiate(); var sk: Skeleton3D = c.find_children("*", "Skeleton3D", true, false)[0]; var co: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
 	for i in co.mesh.get_surface_count(): var b: Material = co.mesh.surface_get_material(i); co.set_surface_override_material(i, _tinta(b.resource_name, d, b))
 	if not d.has("testa"): return c
 	_capo = sk.find_bone("Head"); var t := _testa(id); var mosse := []; var occhi := []

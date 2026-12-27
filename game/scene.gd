@@ -151,7 +151,7 @@ static func finale_secondo() -> void:
 	var L := func(x: float, y: float, z: float) -> Vector3: return ca.to_global(Vector3(x, y, z))
 	var lan := Fx.emetti(G.regia.palco(), {"n": 260, "vita": 26.0, "m": Fx.mat(0, 2.6, "", Color(1.0, 0.66, 0.32)), "dim": 1.5, "vel": 2.4, "vel2": 4.6, "dir": Vector3.UP, "spread": 9, "turb": 0.5, "box": Vector3(38, 3, 38), "col": [Color(1, 0.75, 0.45, 0), Color(1, 0.75, 0.45, 1), Color(1, 0.6, 0.3, 0.9), Color(1, 0.6, 0.3, 0)], "aabb": 160.0}); lan.preprocess = 9.0; lan.global_position = L.call(0, 8, -5)
 	# tre lumi lontani, sulle isole a sud, che si spengono uno per volta
-	var lumi := []; var ml := StandardMaterial3D.new(); ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ml.disable_fog = true; ml.albedo_color = Color(5.0, 3.6, 1.9); var sl := SphereMesh.new(); sl.radius = 9.0; sl.height = 18.0; sl.radial_segments = 12; sl.rings = 6; sl.material = ml
+	var lumi := []; var ml := StandardMaterial3D.new(); ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ml.disable_fog = true; ml.albedo_color = Color(5.0, 3.6, 1.9); Mats.tieni(ml); var sl := SphereMesh.new(); sl.radius = 9.0; sl.height = 18.0; sl.radial_segments = 12; sl.rings = 6; sl.material = ml
 	for k in 3: var q := MeshInstance3D.new(); q.mesh = sl; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; G.regia.palco().add_child(q); q.global_position = Vector3(-420 + k * 440, 30, 2350 + (k % 2) * 260); lumi.append(q); var al := Fx.quad(Fx.mat(0, 2.2, "", Color(1.0, 0.75, 0.45)), 90.0); var aq := MeshInstance3D.new(); aq.mesh = al; aq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.add_child(aq)
 	var F: Array = load("res://game/testi2.gd").FINALE; var f: Vector3 = P.faro
 	await G.regia.gira([

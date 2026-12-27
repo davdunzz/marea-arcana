@@ -134,7 +134,7 @@ func _dici(r: Array) -> void: for q in r: G.ui.suggerisci("%s: «%s»" % [q[0], 
 
 func _onda_lunga() -> void:
 	## Dondola, lontana, ha mosso una pinna
-	var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 2.2; c.bottom_radius = 6.0; c.height = 420.0; c.radial_segments = 10; var s := StandardMaterial3D.new(); s.albedo_color = Color(0.55, 0.85, 0.88, 0.75); s.roughness = 0.15; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.emission_enabled = true; s.emission = Color(0.05, 0.18, 0.2); c.material = s; m.mesh = c; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; G.magia.add_child(m); m.rotation = Vector3(0, 0, PI / 2); m.global_position = centro + Vector3(0, -1.0, -260)
+	var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.top_radius = 2.2; c.bottom_radius = 6.0; c.height = 420.0; c.radial_segments = 10; var s := StandardMaterial3D.new(); s.albedo_color = Color(0.55, 0.85, 0.88, 0.75); s.roughness = 0.15; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.emission_enabled = true; s.emission = Color(0.05, 0.18, 0.2); c.material = Mats.tieni(s); m.mesh = c; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; G.magia.add_child(m); m.rotation = Vector3(0, 0, PI / 2); m.global_position = centro + Vector3(0, -1.0, -260)
 	var tw := m.create_tween(); tw.tween_property(m, "global_position", centro + Vector3(0, -0.4, 200), 5.0); tw.parallel().tween_property(s, "albedo_color:a", 0.0, 5.0).set_ease(Tween.EASE_IN); tw.tween_callback(m.queue_free); if G.pg.modo == "barca": get_tree().create_timer(2.6).timeout.connect(func(): G.pg.scossa = 0.7; G.suono.fai("s_tuffo", 2, 0.5))
 
 func _nave() -> void:

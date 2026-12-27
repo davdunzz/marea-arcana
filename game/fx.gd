@@ -45,6 +45,11 @@ static func curva(p: Array) -> CurveTexture:
 	for i in p.size(): c.add_point(Vector2(float(i) / maxf(p.size() - 1, 1), p[i]))
 	var t := CurveTexture.new(); t.curve = c; return t
 
+## Il motore butta il programma di un tipo di particelle appena nessuno lo usa piu', e rifarlo ferma il gioco: di ogni tipo se ne tiene sempre uno da parte
+static var _vive := {}
+static func prepara(padre: Node) -> void:
+	for q in [{}, {"forma": 0.5}, {"box": Vector3.ONE}, {"anello": 0.5}, {"forma": 0.5, "orbita": 0.5}]: for t in [{}, {"turb": 1.0}]: emetti(padre, {"una": true, "n": 2, "vita": 0.3, "dim": 0.02}.merged(q).merged(t))
+
 ## Emettitore generico. d: n, vita, m (materiale), dim, vel, vel2, spread, dir, grav, col[], scala[], forma (raggio sfera), box, una (colpo singolo), damp, turb, orbita, loc
 static func emetti(padre: Node, d: Dictionary) -> GPUParticles3D:
 	var p := GPUParticles3D.new(); p.amount = maxi(1, int(d.get("n", 20) * G.opz.get("particelle", 1.0))); p.lifetime = d.get("vita", 1.0); p.one_shot = d.get("una", false); p.explosiveness = d.get("espl", 1.0 if p.one_shot else 0.0); p.local_coords = d.get("loc", false); p.randomness = 0.4; p.fixed_fps = 0; p.interpolate = false
@@ -58,6 +63,7 @@ static func emetti(padre: Node, d: Dictionary) -> GPUParticles3D:
 	if d.has("turb"): m.turbulence_enabled = true; m.turbulence_noise_strength = d.turb; m.turbulence_noise_scale = 2.2; m.turbulence_influence_min = 0.1; m.turbulence_influence_max = 0.3
 	if d.has("orbita"): m.orbit_velocity_min = d.orbita; m.orbit_velocity_max = d.orbita * 1.4
 	if d.has("radiale"): m.radial_accel_min = d.radiale; m.radial_accel_max = d.radiale
+	var tipo := "%d %s %s" % [m.emission_shape, m.turbulence_enabled, d.has("orbita")]; if not _vive.has(tipo): _vive[tipo] = m
 	p.process_material = m; p.draw_pass_1 = quad(d.get("m", mat(0)), d.get("dim", 0.2)); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var r: float = d.get("aabb", 6.0); p.visibility_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2); p.visibility_range_end = d.get("vis", 160.0)
 	if d.has("pos"): p.position = d.pos

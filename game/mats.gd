@@ -13,8 +13,11 @@ static func _tx(n: String) -> Texture2D:
 	if not ResourceLoader.exists(p): p = T + n + ".png"
 	return load(p)
 
+static var _shd := {}
 static func sh(n: String) -> Shader:
-	return load("res://shaders/" + n + ".gdshader")
+	## tenuti stretti: se nessuno li usa per un momento il motore li butta, e al prossimo incantesimo li ricompila fermando il gioco
+	if not _shd.has(n): _shd[n] = load("res://shaders/" + n + ".gdshader")
+	return _shd[n]
 
 static func _std(d: String, n := "", r := "", rug := 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -309,10 +312,30 @@ static func lume_nomi(v: float) -> void:
 	## i nomi incisi nei muri si accendono quando arriva Lux
 	for k in _int: if k.begins_with("nomi"): _int[k].set_shader_parameter("lume", v)
 
-static func applica_interno(n: Node) -> void:
+# Anche i materiali semplici: quando sparisce l'ultimo di un tipo, il motore butta il suo programma e al prossimo lo rifa' da capo. Se ne tiene uno per tipo
+static var _vivi := {}
+static func tieni(m: BaseMaterial3D) -> BaseMaterial3D:
+	var k := "%d %d %d %d %s %s %s %s %s" % [m.shading_mode, m.transparency, m.blend_mode, m.cull_mode, m.disable_fog, m.emission_enabled, m.normal_enabled, m.albedo_texture != null, m.no_depth_test]
+	if not _vivi.has(k): _vivi[k] = m
+	return m
+static func prepara_vivi(padre: Node3D) -> void:
+	## i tipi che nascono con le magie e nelle gare, messi al mondo una volta dietro al nero
+	for q in [[0, 1, 1, 0, true, false, false], [0, 0, 0, 0, false, false, false], [1, 1, 0, 0, false, true, false], [1, 0, 0, 2, false, true, true]]:
+		var m := StandardMaterial3D.new(); m.shading_mode = q[0]; m.transparency = q[1]; m.blend_mode = q[2]; m.cull_mode = q[3]; m.disable_fog = q[4]; m.emission_enabled = q[5]; m.normal_enabled = q[6]
+		if q[6]: m.normal_texture = load("res://assets/tex/increspa.png")
+		var i := MeshInstance3D.new(); var b := QuadMesh.new(); b.size = Vector2(0.02, 0.02); b.material = tieni(m); i.mesh = b; i.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; padre.add_child(i)
+
+static var _tieni := []
+static func prepara_scuola() -> void:
+	## le immagini che servono solo dentro la scuola si leggono durante il caricamento, non davanti alla porta
+	if DisplayServer.get_name() == "headless" or not _tieni.is_empty(): return
+	for n in ["strati", "strati2", "arrediA", "arrediB", "vetrata", "oroP", "soffitto", "tappetoS", "nero", "gonfaloni", "ferro", "piombo", "voltaBlu", "libri", "mappamondo", "vetroC", "nomi", "muto", "pietraCastello", "pietraS", "legnoS", "legnoC", "pietraC"]: _tieni.append(interno(n, null))
+	_tieni.append(_tx("nomi_m"))
+
+static func applica_interno(n: Node, figli := true) -> void:
 	if n is MeshInstance3D and n.mesh:
 		for i in n.mesh.get_surface_count(): var b: Material = n.mesh.surface_get_material(i); n.set_surface_override_material(i, interno(b.resource_name if b else "none", b))
-	for c in n.get_children(): applica_interno(c)
+	if figli: for c in n.get_children(): applica_interno(c)
 
 static var pelo_fin := 30.0         # fin dove si vede il pelo degli animali (0: spento)
 static func applica(n: Node, mappa := {}) -> void:
@@ -326,9 +349,16 @@ static func applica(n: Node, mappa := {}) -> void:
 
 const NAVE := {"Wood": "naveScafo", "LightWood": "navePonte", "DarkWood": "naveAlberi", "Fabric": "naveVele"}
 static func scena(p: String, mappa := {}) -> Node3D:
-	var s: PackedScene = load("res://assets/models/" + p + ".glb")
-	var n: Node3D = s.instantiate()
+	var n: Node3D = _pacco(p).instantiate()
 	applica(n, mappa); _livelli(n); return n
+
+static var _pacchi := {}
+static func _pacco(p: String) -> PackedScene:
+	## gli ultimi modelli usati restano a portata di mano: un lupo che torna non si rilegge dal disco
+	if not _pacchi.has(p):
+		if _pacchi.size() >= 48: _pacchi.erase(_pacchi.keys()[0])
+		_pacchi[p] = load("res://assets/models/" + p + ".glb")
+	return _pacchi[p]
 
 # ---------- due modelli per ogni edificio: quello ricco da vicino, quello semplice da lontano (che fa sempre l'ombra)
 static var vicino := 34.0             # fin dove si vede quello ricco, oltre la meta' della sua misura (cala con la qualita')

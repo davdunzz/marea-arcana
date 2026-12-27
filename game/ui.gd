@@ -361,7 +361,7 @@ func _scritta(m: Control, t: String, p: Vector2, gr: bool, col: Color, su := fal
 	var l := _lab(t, 21 if gr else 16, col, f_tit); l.add_theme_color_override("font_shadow_color", Color(0.95, 0.9, 0.78, 0.8)); l.add_theme_constant_override("shadow_offset_x", 0); l.add_theme_constant_override("shadow_offset_y", 0); l.add_theme_constant_override("shadow_outline_size", 7); m.add_child(l); l.position = p - Vector2(l.get_minimum_size().x / 2, 8 if su else -7); return l
 func _carta_isole(m: TextureRect, P: Callable, me: float) -> void:
 	## la carta comincia bianca: l'inchiostro arriva dove sei stato, i nomi quando li ritrovi
-	var ma := ShaderMaterial.new(); ma.shader = load("res://shaders/carta.gdshader"); ma.set_shader_parameter("piena", m.texture); m.texture = load("res://assets/ui/mappa_vuota.webp"); m.material = ma; var c := PackedVector3Array(); var v := PackedFloat32Array()
+	var ma := ShaderMaterial.new(); ma.shader = load("res://game/mats.gd").sh("carta"); ma.set_shader_parameter("piena", m.texture); m.texture = load("res://assets/ui/mappa_vuota.webp"); m.material = ma; var c := PackedVector3Array(); var v := PackedFloat32Array()
 	for q in G.isole.carta():
 		var a: Vector2 = P.call(q.p) / m.size.x; c.append(Vector3(a.x, a.y, float(q.r) / (2.0 * me))); v.append(1.0 if q.vista else 0.0); if not q.vista: continue
 		_scritta(m, q.nome, P.call(q.p + Vector3(0, 0, float(q.r) * 0.62)), q.vero, Color(0.22, 0.13, 0.08) if q.vero else Color(0.35, 0.27, 0.22, 0.85))

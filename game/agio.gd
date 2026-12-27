@@ -15,7 +15,7 @@ static func _colori(t: int) -> void:
 		if is_instance_valid(_velo): _velo.queue_free()
 		_velo = null; return
 	if not is_instance_valid(_velo):
-		_velo = CanvasLayer.new(); _velo.layer = 90; G.gioco.add_child(_velo); var r := ColorRect.new(); r.name = "r"; r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://shaders/colori.gdshader"); r.material = m; _velo.add_child(r)
+		_velo = CanvasLayer.new(); _velo.layer = 90; G.gioco.add_child(_velo); var r := ColorRect.new(); r.name = "r"; r.set_anchors_preset(Control.PRESET_FULL_RECT); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; var m := ShaderMaterial.new(); m.shader = load("res://game/mats.gd").sh("colori"); r.material = m; _velo.add_child(r)
 	((_velo.get_node("r") as ColorRect).material as ShaderMaterial).set_shader_parameter("tipo", t)
 
 static func _contrasto(si: bool) -> void:

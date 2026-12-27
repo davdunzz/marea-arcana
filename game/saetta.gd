@@ -38,7 +38,7 @@ static func colpo(dove: Node, a: Vector3, b: Vector3, col: Color, opz := {}) -> 
 	## opz: larga, rami, livelli, amp, terra, nasce, dura, energia, minimo
 	if not a.is_finite() or not b.is_finite() or a.distance_to(b) < 0.05: return null
 	_r.seed = hash(b) ^ Time.get_ticks_usec() if not G.prova else hash(b); var larga: float = opz.get("larga", 0.34); var rami: int = opz.get("rami", 14); var li: int = opz.get("livelli", 7); var am: float = opz.get("amp", 0.085); var dura: float = opz.get("dura", 0.42)
-	var n := Node3D.new(); n.top_level = true; dove.add_child(n); n.global_transform = Transform3D.IDENTITY; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/saetta.gdshader"); mat.set_shader_parameter("tinta", col); mat.set_shader_parameter("energia", opz.get("energia", 3.6)); mat.set_shader_parameter("minimo", opz.get("minimo", 0.0022)); var due := []
+	var n := Node3D.new(); n.top_level = true; dove.add_child(n); n.global_transform = Transform3D.IDENTITY; var mat := ShaderMaterial.new(); mat.shader = load("res://game/mats.gd").sh("saetta"); mat.set_shader_parameter("tinta", col); mat.set_shader_parameter("energia", opz.get("energia", 3.6)); mat.set_shader_parameter("minimo", opz.get("minimo", 0.0022)); var due := []
 	for k in 2:
 		var m := MeshInstance3D.new(); m.mesh = _rete(a, b, larga, rami if k == 0 else rami / 3, li, am, opz.get("terra", false) and k == 0, opz.get("nasce", 0.0)); m.material_override = mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.extra_cull_margin = 4.0; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; m.visible = k == 0; n.add_child(m); due.append(m)
 	var tw := n.create_tween(); var vita := func(x: float): mat.set_shader_parameter("vita", x)

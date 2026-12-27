@@ -291,7 +291,7 @@ func _lastra(p: Vector3) -> void:
 	for i in 11:
 		var a: Vector3 = pt[i]; var q: Vector3 = pt[(i + 1) % 11]; var g := Vector3(0, -0.45, 0)
 		for v in [Vector3(0, 0.15, 0), a + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a + Vector3(0, 0.13, 0), a * 0.8 + g, q + Vector3(0, 0.13, 0), q + Vector3(0, 0.13, 0), a * 0.8 + g, q * 0.8 + g]: st.add_vertex(v)
-	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.2; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = m; b.add_child(mi)
+	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.90, 0.98); m.roughness = 0.2; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = Color(0.12, 0.30, 0.40); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.normal_enabled = true; m.normal_texture = load("res://assets/tex/increspa.png"); mi.material_override = Mats.tieni(m); b.add_child(mi)
 	add_child(b); b.position = Vector3(p.x, 0.06, p.z); b.scale = Vector3.ONE * 0.05; b.create_tween().tween_property(b, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); lastre.append({"nodo": b, "t": 30.0}); if lastre.size() > 26: lastre[0].t = minf(lastre[0].t, 1.4)
 
 # ---------- Vis
@@ -364,7 +364,7 @@ func _vento_fx(o: Vector3, d: Vector3) -> void:
 	for i in 3: get_tree().create_timer(i * 0.07).timeout.connect(func(): _anello(o + d * (1.5 + i * 2.0), d, col, 1.0 + i * 0.7))
 
 func _anello(p: Vector3, d: Vector3, c: Color, r: float) -> void:
-	var m := MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 0.9; t.outer_radius = 1.0; t.rings = 32; t.ring_segments = 6; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = Color(c, 0.35); s.disable_fog = true; t.material = s; m.mesh = t; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p
+	var m := MeshInstance3D.new(); var t := TorusMesh.new(); t.inner_radius = 0.9; t.outer_radius = 1.0; t.rings = 32; t.ring_segments = 6; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = Color(c, 0.35); s.disable_fog = true; t.material = Mats.tieni(s); m.mesh = t; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m); m.global_position = p
 	m.global_basis = Basis(Quaternion(Vector3.UP, d.normalized())) if d.normalized().dot(Vector3.UP) > -0.99 else Basis(Vector3.RIGHT, PI); m.scale = Vector3.ONE * r * 0.4; var tw := m.create_tween().set_parallel(); tw.tween_property(m, "scale", Vector3.ONE * r * 1.5, 0.45); tw.tween_property(m, "global_position", p + d * 4.0, 0.45); tw.tween_property(s, "albedo_color:a", 0.0, 0.45); tw.chain().tween_callback(m.queue_free)
 
 # ---------- Nexus

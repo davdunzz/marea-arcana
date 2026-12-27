@@ -80,7 +80,7 @@ func applica_opzioni(k: String) -> void:
 	if k in ["*", "qualita", "scala"]:
 		G.cielo.qualita(q); load("res://game/mats.gd").qualita(q, get_tree()); vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q < 1 else Viewport.SCREEN_SPACE_AA_SMAA; var sc: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = sc; vp.fsr_sharpness = 0.3; vp.mesh_lod_threshold = [6.0, 3.0, 1.5, 0.8][q]; G.opz["particelle"] = [0.55, 0.8, 1.0, 1.0][q]
 		if G.flora:
-			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.ricche = [26.0, 48.0, 80.0, 110.0][q]; G.flora.medie = [110.0, 170.0, 260.0, 380.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.35][q]; G.flora.fili = [5.0, 7.0, 10.0, 14.0][q]
+			G.flora.d0 = [16.0, 28.0, 42.0, 70.0][q]; G.flora.d1 = [58.0, 100.0, 150.0, 230.0][q]; G.flora.ombre = [0.0, 60.0, 95.0, 140.0][q]; G.flora.ricche = [26.0, 48.0, 80.0, 110.0][q]; G.flora.medie = [110.0, 160.0, 210.0, 250.0][q]; G.flora.scala_dist = [0.5, 0.75, 1.0, 1.4][q]; G.flora.qualita_erba = [0.22, 0.6, 1.0, 1.2][q]; G.flora.fili = [5.0, 7.0, 10.0, 14.0][q]
 			if k == "qualita" and in_gioco: G.flora.rifai()
 		if G.mondo: G.mondo.fattore = [2.6, 3.0, 3.0, 3.6][q]; G.mondo.mat.set_shader_parameter("lod_base", G.mondo.foglia * G.mondo.fattore); G.mondo.mat.set_shader_parameter("ombra_bosco", 1.0 if q == 0 else 0.0); G.mondo.ultimo = Vector3(1e9, 0, 0)
 	if k in ["*", "schermo"] and not G.prova: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if int(G.opz.schermo) == 1 else DisplayServer.WINDOW_MODE_WINDOWED)
@@ -170,13 +170,26 @@ func _entra() -> void:
 func _posa(p: Vector3, y: float) -> void:
 	G.mondo.aggiorna(p, true); G.mondo.svuota_collisioni(); G.mondo.collisioni(p, true); G.flora.aggiorna(p, true); G.mare.segui(p); RenderingServer.global_shader_parameter_set("occhio", p + Vector3.UP * 1.6); G.pg.teletrasporta(p, y)
 
+func calma(al_massimo := 1.6) -> void:
+	## dietro al nero: aspetta che i fotogrammi tornino regolari, poi si puo' far vedere il mondo
+	if G.prova: return
+	var buoni := 0; var t0 := Time.get_ticks_msec(); var u := Time.get_ticks_usec(); var soglia := maxf(26.0, 1500.0 / maxf(Engine.get_frames_per_second(), 5.0))
+	while buoni < 4 and Time.get_ticks_msec() - t0 < al_massimo * 1000.0:
+		await get_tree().process_frame; var o := Time.get_ticks_usec(); buoni = buoni + 1 if (o - u) * 0.001 < soglia else 0; u = o
+
+static var _scaldato := {}
 func _scalda() -> void:
 	## fa disegnare una volta tutto dietro al nero, cosi' la grafica non scatta alla prima magia
-	var n := Node3D.new(); add_child(n); G.pg.cam.make_current(); n.global_position = G.pg.cam.global_position + G.pg.guarda() * 6.0
-	if not G.prova:
-		Fx.scoppio(n, Vector3.ZERO, Color(1, 0.5, 0.2), 0.5); Fx.fuoco(n, Vector3.ZERO, 0.5, false); Fx.cerchio(n, Color.WHITE, 0.5); Fx.vortice(n, Color.WHITE, 0.5); Fx.colonna(n, Color.WHITE, 2.0); G.magia.onda(n.global_position, Color.WHITE, 1.0)
+	var vero: bool = not G.prova or bool(G.opz.get("_scalda", false)); var n := Node3D.new(); add_child(n); G.pg.cam.make_current(); n.global_position = G.pg.cam.global_position + G.pg.guarda() * 6.0
+	if vero:
+		Fx.prepara(n); Mats.prepara_vivi(n); Fx.scoppio(n, Vector3.ZERO, Color(1, 0.5, 0.2), 0.5); Fx.fuoco(n, Vector3.ZERO, 0.5, false); Fx.cerchio(n, Color.WHITE, 0.5); Fx.vortice(n, Color.WHITE, 0.5); Fx.colonna(n, Color.WHITE, 2.0); G.magia.onda(n.global_position, Color.WHITE, 1.0)
+		G.magia._vento_fx(n.global_position, G.pg.guarda()); G.magia.Saetta.colpo(n, n.global_position, n.global_position + Vector3.UP, Color(0.7, 0.85, 1.0), {"larga": 0.17, "rami": 5, "livelli": 5, "amp": 0.11, "dura": 0.40})
 		for m in ["corpi/silente", "oggetti/pagina", "oggetti/cristallo1"]: var s := Mats.scena(m); n.add_child(s); s.scale = Vector3.ONE * 0.1
-	for i in (12 if not G.prova else 3): await get_tree().process_frame
+		if G.dati.get("cavallo", false) and G.mondo.nome == "brumaria": var ca := Mats.scena("creature/nuvola"); ca.visible = false; n.add_child(ca)
+		# le creature che compaiono all'improvviso: una volta per mappa si preparano qui, nascoste
+		if not _scaldato.has(G.mondo.nome) and int(G.opz.qualita) > 0: _scaldato[G.mondo.nome] = true; for t in ["lupo", "spaventapasseri", "vespa", "golem", "affogato"]: var e: Node3D = G.nemici.crea(t, n.global_position - Vector3.UP * 60.0); e.process_mode = Node.PROCESS_MODE_DISABLED; e.visible = false; n.tree_exiting.connect(func(): if is_instance_valid(e): e.queue_free())
+	for i in (12 if vero else 3): await get_tree().process_frame
+	if vero: await calma(2.5)
 	n.queue_free()
 
 func _risveglio() -> void:
@@ -196,12 +209,12 @@ func _ripulisci_mappa() -> void:
 	inter.clear(); vicino = {}; guide.clear(); G.incarichi.svuota(); G.pesca.svuota(); segnalino = Vector3.INF; gara = {}; tesori.clear(); G.magia.svuota(); G.nemici.svuota(); G.suono.forzato = ""; if get_node_or_null("fauna"): $fauna.svuota()
 
 func _carica_mappa(nome: String) -> void:
-	_ripulisci_mappa(); G.mondo = null; G.luoghi = null; G.isole = null; G.flora = null; G.scuola = null; G.storia.npc.clear()
+	_ripulisci_mappa(); load("res://game/persone.gd").scorda(); Mats._pacchi.clear(); G.mondo = null; G.luoghi = null; G.isole = null; G.flora = null; G.scuola = null; G.storia.npc.clear()
 	for q in ["mondo", "flora", "luoghi", "fauna", "scuola"]: var v := get_node_or_null(q); if v: remove_child(v); v.queue_free()
 	await get_tree().process_frame
 	var mk := func(p: String) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); return n
 	G.mondo = mk.call("mondo"); G.mondo.carica(nome); G.ui.progresso(0.35); await get_tree().process_frame; G.mare.collega(); G.luoghi = mk.call("luoghi"); G.luoghi.costruisci(nome)
-	if nome == "brumaria": mk.call("scuola").costruisci()
+	if nome == "brumaria": mk.call("scuola").costruisci(); load("res://game/mats.gd").prepara_scuola()
 	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.ui.progresso(1.0); var p: Vector3 = G.luoghi.P[("inizio" if nome == "isola" else "molo")]; _posa(p + Vector3.UP, 0.0)
 
 func viaggia(nome: String, righe: Array) -> void:
@@ -242,6 +255,7 @@ func svieni() -> void:
 	else: _posa(p, G.pg.yaw)
 	if G.mondo.nome == "arcipelago": _barca_vicina(p)
 	for i in 4: await get_tree().process_frame
+	await calma()
 	if G.storia.has_method("svenuto"): G.storia.svenuto()
 	await G.ui.dissolvi(0.0, 1.0); G.pg.fermo = false; G.ui.diario(["Hai perso i sensi. Io no: ho fatto la guardia.", "Riproviamo. Magari stavolta con lo scudo.", "Lux li acceca. Lo dico perché ci tengo a noi."][randi() % 3])
 func _rinascita() -> Vector3:
@@ -268,7 +282,7 @@ func sblocca() -> void:
 	G.pg.modo = "piedi"
 	if G.in_scuola(): G.pg.teletrasporta(_rinascita(), G.pg.yaw)
 	else: var p := _rinascita(); _posa(p, G.pg.yaw); if G.mondo.nome == "arcipelago": _barca_vicina(p)
-	await G.ui.dissolvi(0.0, 0.6); G.pg.fermo = false
+	await calma(); await G.ui.dissolvi(0.0, 0.6); G.pg.fermo = false
 
 # ---------- interazioni
 func interagibile(id: String, n: Variant, r: float, t: String, f: Callable, alto := 0.0) -> void: togli_interagibile(id); inter.append({"id": id, "n": n, "r": r, "t": t, "f": f, "a": alto})
@@ -418,8 +432,9 @@ func _zone(dt: float) -> void:
 	var tw := create_tween(); tw.tween_property(G.cielo, "interno", dentro, 0.45); _entrato(dentro > 0.5)
 	G.cielo.aurora = move_toward(G.cielo.aurora, 0.9 if (o.z < -500.0 and G.mondo.nome == "brumaria") else 0.0, 0.05)
 	# il tempo cambia da solo, tranne nelle scene
-	if G.storia.attuale() not in ["varco"] and G.storia.attuale() != "risveglio": var k := sin(_t_glob * 0.0061 + 1.3) * sin(_t_glob * 0.0023); G.cielo.tempesta_mira = smoothstep(0.62, 0.92, k) * 0.75; G.cielo.copertura = 0.40 + 0.16 * sin(_t_glob * 0.004); G.mare.forza_mira = 1.0 + G.cielo.tempesta_mira * 0.8
+	if G.storia.attuale() not in ["varco", "risveglio", "volo", "stelle", "creature", "festa", "colazione"]: var k := sin(_t_glob * 0.0061 + 1.3) * sin(_t_glob * 0.0023); G.cielo.tempesta_mira = smoothstep(0.62, 0.92, k) * 0.75; G.cielo.copertura = 0.40 + 0.16 * sin(_t_glob * 0.004); G.mare.forza_mira = 1.0 + G.cielo.tempesta_mira * 0.8
 	elif G.storia.attuale() == "risveglio": G.cielo.tempesta_mira = 0.25
+	elif G.storia.attuale() != "varco": G.mare.forza_mira = 1.0
 	if G.mondo.nome == "brumaria" and b.g > 0.5 and G.storia.attuale() not in ["drago", "difesa"]: G.cielo.nebbia_mira = 0.55
 	elif G.cielo.nebbia_mira == 0.55: G.cielo.nebbia_mira = 0.0
 
@@ -513,6 +528,7 @@ func salta_a(g: Dictionary) -> void:
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.fermo = true; G.suono.fai("s_nexus", -2, 0.8); await G.ui.dissolvi(1.0, 0.6); if G.in_scuola(): G.scuola.metti_fuori(g.pos, G.pg.yaw); G.pg.modo = "piedi"; var p: Vector3 = g.pos + Vector3(2.2, 0, 2.2); p.y = G.alt(p.x, p.z) + 0.2; _posa(p, G.pg.yaw); if G.mondo.nome == "arcipelago": _barca_vicina(p)
 	for i in 4: await get_tree().process_frame
+	await calma()
 	G.pg.fermo = false; await G.ui.dissolvi(0.0, 0.8)
 
 # ---------- corsa degli anelli

@@ -242,7 +242,7 @@ func _fine_volo(ok: bool) -> void:
 	if ok: voto("Volo", 0.0 if dif > 60.0 else (1.5 if dif > 15.0 else 3.0), Callable())
 	else: pulisci()
 	G.pg.fermo = true; await G.ui.dissolvi(1.0, 0.5 if not G.prova else 0.02); if G.pg.modo == "scopa": G.pg.scendi_scopa()
-	G.gioco._posa(c.to_global(Vector3(2.0, 0.6, 40)), c.global_rotation.y); await get_tree().process_frame; G.pg.fermo = false; G.ui.dissolvi(0.0, 0.6 if not G.prova else 0.02)
+	G.gioco._posa(c.to_global(Vector3(2.0, 0.6, 40)), c.global_rotation.y); await get_tree().process_frame; await G.gioco.calma(); G.pg.fermo = false; G.ui.dissolvi(0.0, 0.6 if not G.prova else 0.02)
 	if f.is_valid(): f.call(ok)
 
 # ==================== STELLE ====================
@@ -284,7 +284,7 @@ func _spegni() -> void:
 	G.suono.fai("s_vuoto", 0, 0.5); G.suono.fai("s_dissolvi", -4, 0.6); G.pg.scossa = 0.2; await get_tree().create_timer(2.4 if not G.prova else 0.2).timeout
 	if corso == "stelle": voto("Astronomia", err, fine_)
 func _linea(a: Vector3, b: Vector3, c: Color) -> MeshInstance3D:
-	var m := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(0.35, 0.35, a.distance_to(b)); var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = Color(c, 0.55); s.disable_fog = true; q.material = s; m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; G.luoghi.add_child(m); m.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.99 else Vector3.RIGHT); return m
+	var m := MeshInstance3D.new(); var q := BoxMesh.new(); q.size = Vector3(0.35, 0.35, a.distance_to(b)); var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = Color(c, 0.55); s.disable_fog = true; q.material = Mats.tieni(s); m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; G.luoghi.add_child(m); m.look_at_from_position((a + b) * 0.5, b, Vector3.UP if absf((b - a).normalized().y) < 0.99 else Vector3.RIGHT); return m
 func _filo_luce(a: Vector3, b: Vector3, c: Color, t: float) -> void:
 	var m := _linea(a, b, c); (m.mesh as BoxMesh).size = Vector3(0.12, 0.12, a.distance_to(b)); var s: StandardMaterial3D = (m.mesh as BoxMesh).material; var w := m.create_tween(); w.tween_property(s, "albedo_color:a", 0.0, t); w.tween_callback(m.queue_free)
 func meta_stella() -> Variant: return stelle.n[stelle.k] if corso == "stelle" and stelle.k < stelle.n.size() else null
