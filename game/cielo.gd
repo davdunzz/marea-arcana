@@ -25,6 +25,7 @@ var ora := 7.0
 var scorre := true
 var fretta := 1.0                  # seduti su una panca il tempo corre
 var fretta_mira := 1.0
+var fretta_amici := 1.0            # un amico e' seduto ad aspettare: chi ospita fa correre il tempo per tutti
 const MIN_GIORNO := 26.0           # minuti reali per un giorno
 var tempesta := 0.0
 var tempesta_mira := 0.0
@@ -91,7 +92,7 @@ func _gocce(n: int, ex: Vector3, vita: float, dim: Vector3, c: Color, vel: float
 func _process(dt: float) -> void:
 	_t += dt
 	fretta = G.segui(fretta, fretta_mira, 1.4 if fretta_mira > fretta else 6.0, dt)
-	if scorre: var prima := ora; ora = fposmod(ora + dt * fretta / (MIN_GIORNO * 60.0) * 24.0, 24.0); if ora < prima - 12.0: G.dati["giorni"] = int(G.dati.get("giorni", 0)) + 1
+	if scorre: var prima := ora; ora = fposmod(ora + dt * maxf(fretta, fretta_amici) / (MIN_GIORNO * 60.0) * 24.0, 24.0); if ora < prima - 12.0: G.dati["giorni"] = int(G.dati.get("giorni", 0)) + 1
 	if cielo_scena >= 0.0: copertura = cielo_scena; tempesta = 0.0; tempesta_mira = 0.0
 	tempesta = G.segui(tempesta, tempesta_mira, 0.4, dt); nebbia_extra = G.segui(nebbia_extra, nebbia_mira, 0.5, dt)
 	var a := (ora - 6.0) / 12.0 * PI; dir = Vector3(cos(a) * 0.86, sin(a), 0.38 + 0.12 * cos(a)).normalized(); var s := dir.y

@@ -68,6 +68,12 @@ var _sveglio := 0.0                # lo spaventapasseri si muove anche se lo gua
 var _visto := false
 var _scontri := 0
 var _tasso: Array = []
+var padrone := 0                   # 0: mio. Altrimenti e' il nemico di un amico, e questo e' solo il suo riflesso
+var uid := 0
+var _arr: Array = []
+var _ult_v := 0
+var _chi_ult := 0                  # quale amico l'ha colpito per ultimo
+var _preda := 0                    # chi sta inseguendo: 0 me, altrimenti un amico
 
 func _ready() -> void:
 	# chi e' cresciuto trova nemici un po' piu' tosti
@@ -111,14 +117,21 @@ func anima(n: String, vel := 1.0, forza := false) -> void:
 	an = n; anim.play(n, 0.18, vel); if forza: anim.seek(0.0)
 
 # ---------- quello che gli succede addosso
-func gela(t: float) -> void: gelato = maxf(gelato, t * (0.35 if grosso() else 1.0)); brucia = 0.0
-func lega(t: float) -> void: legato = t
+func gela(t: float) -> void:
+	if padrone != 0: G.insieme.al_padrone(self, "gela", [t]); return
+	gelato = maxf(gelato, t * (0.35 if grosso() else 1.0)); brucia = 0.0
+func lega(t: float) -> void:
+	if padrone != 0: G.insieme.al_padrone(self, "lega", [t]); return
+	legato = t
 func accendi(t: float) -> void:
+	if padrone != 0: G.insieme.al_padrone(self, "accendi", [t]); return
 	if tipo in ["golem", "affogato", "drago", "granchio"] or morto or gelato > 0.0: return
 	brucia = maxf(brucia, t); _br_d = 5.0 * G.magia.potenza("ignis") * (1.6 if Arte.grado("ignis") >= 1 else 1.0) * Arte.debole(tipo, "ignis")
 	if _fuoco == null: _fuoco = Fx.emetti(self, {"n": 14, "vita": 0.6, "m": Fx.mat_fiamma(1.25, 0.66), "dim": 0.8 * maxf(raggio, 0.6) / 0.6, "vel": 0.6, "vel2": 1.4, "dir": Vector3.UP, "spread": 14, "forma": 0.4 * raggio / 0.6, "pos": Vector3(0, d.alto * grande, 0), "col": [Color(1, 0.42, 0.08, 0), Color(1, 0.30, 0.05, 0.9), Color(0.5, 0.06, 0.02, 0)], "scala": [0.5, 1.0, 0.4], "anim": true, "vis": 90})
 	_fuoco.emitting = true
-func solleva(t: float) -> void: if not grosso() and tipo != "drago": _su = t; _su0 = t; stordito = maxf(stordito, t + 0.5)
+func solleva(t: float) -> void:
+	if padrone != 0: G.insieme.al_padrone(self, "solleva", [t]); return
+	if not grosso() and tipo != "drago": _su = t; _su0 = t; stordito = maxf(stordito, t + 0.5)
 func risucchia(p: Vector3, dt: float, r: float) -> void:
 	if grosso(): return
 	var v := p - global_position; v.y = 0; travolto = maxf(travolto, 0.6); if v.length() > 0.6: var n := v.normalized(); _spinta = _spinta.lerp(n * 8.0 + n.cross(Vector3.UP) * 5.0, 1.0 - exp(-dt * 6.0))
@@ -149,6 +162,7 @@ func _stati(dt: float) -> void:
 
 func danno(q: float, magia := "", da := Vector3.ZERO) -> void:
 	if morto or invulnerabile: return
+	if padrone != 0: _lam = 1.0; G.suono.combatti = 9.0; G.suono.qui("s_colpo", pos_centro(), -3); G.ui.segno_colpo(false, 1.0); G.insieme.al_padrone(self, "danno", [q, magia, da]); return
 	var m: float = Arte.debole(tipo, magia); var u := ""
 	if Arte.DONI.has(magia):
 		_ult = magia; u = Arte.quale(self, magia); if u != "": m *= Arte.unisci(self, u, magia)
@@ -182,7 +196,9 @@ func _salta_via() -> void:
 	if get_world_3d().direct_space_state.intersect_ray(q): return
 	Fx.scoppio(get_parent(), pos_centro(), Color(0.92, 0.92, 1.0), 0.9); p.y = G.alt(p.x, p.z) if not G.in_scuola() else global_position.y; global_position = p; Fx.scoppio(get_parent(), pos_centro(), Color(0.92, 0.92, 1.0), 0.9); G.suono.qui("s_dissolvi", p, -4, 1.7)
 
-func spingi(f: Vector3) -> void: if tipo != "drago" and tipo != "golem": _spinta += f; arrabbiato = true
+func spingi(f: Vector3) -> void:
+	if padrone != 0: G.insieme.al_padrone(self, "spingi", [f]); return
+	if tipo != "drago" and tipo != "golem": _spinta += f; arrabbiato = true
 
 func svanisci() -> void:
 	if morto: return
@@ -192,6 +208,7 @@ func svanisci() -> void:
 
 func muori() -> void:
 	if morto: return
+	if G.insieme: G.insieme.morto(self, _chi_ult)
 	morto = true; vita = 0.0; G.dati["sconfitti"] = int(G.dati.get("sconfitti", 0)) + 1; Arte.sconfitta(tipo); if _ult != "": Arte.usa(_ult, 3.0)
 	if _fuoco: _fuoco.emitting = false
 	if quando_muore.is_valid(): quando_muore.call()
@@ -213,14 +230,49 @@ func muori() -> void:
 func _osservato() -> bool:
 	var v: Vector3 = pos_centro() - G.pg.cam.global_position; return v.length() < 50.0 and v.normalized().dot(-G.pg.cam.global_basis.z) > 0.64
 
+# ---------- insieme agli amici
+func ritratto() -> Array:
+	## com'e' adesso, per chi lo guarda da un altro computer
+	var a := 0; if anim and an != "": a = anim.get_animation_list().find(an) + 1
+	return [uid, tipo, global_position, _yaw, a, clampf(vita / maxf(vita0, 1.0), 0.0, 1.0), grande, (1 if gelato > 0.0 else 0) | (2 if brucia > 0.0 else 0) | (4 if tempra > 0.0 else 0) | (8 if tipo == "granchio" and mod.sotto > 0.5 else 0) | (16 if fase == "dorme" else 0), nome, float(mod.vel) if tipo == "granchio" else (anim.speed_scale if anim else 1.0)]
+func specchia(q: Array) -> void:
+	_ult_v = Time.get_ticks_msec(); _arr = [q[2], q[3]]; vita = vita0 * clampf(q[5], 0.0, 1.0); var s: int = q[7]; gelato = 0.3 if s & 1 else 0.0; tempra = 0.3 if s & 4 else 0.0; brucia = 0.3 if s & 2 else 0.0
+	if tipo == "granchio": mod.vel = clampf(q[9], 0.0, 1.0); mod.sotto = 1.0 if s & 8 else 0.0
+	elif anim:
+		var l := anim.get_animation_list(); var k: int = q[4] - 1; if k >= 0 and k < l.size(): anima(l[k])
+		anim.speed_scale = clampf(q[9], 0.0, 2.0)
+	if (q[2] as Vector3).distance_to(global_position) > 14.0: global_position = q[2]
+func _riflesso(dt: float) -> void:
+	if Time.get_ticks_msec() - _ult_v > 1600: svanisci(); return
+	if _arr.is_empty(): return
+	global_position = global_position.lerp(_arr[0], 1.0 - exp(-dt * 9.0)); _yaw = lerp_angle(_yaw, _arr[1], 1.0 - exp(-dt * 9.0)); mod.rotation.y = _yaw
+	var k := 1 if gelato > 0.0 else (2 if tempra > 0.0 else (3 if brucia > 0.0 else 0)); if k != _velo: _velo = k; for m in _maglie: if is_instance_valid(m): m.material_overlay = _strato(k)
+	if global_position.distance_to(G.pg.global_position) < 30.0: G.suono.combatti = maxf(G.suono.combatti, 3.0)
+func aiutato(chi: int, cosa: String, a: Array) -> void:
+	## un amico l'ha colpito dal suo computer
+	match cosa:
+		"danno": if a.size() == 3 and a[0] is float and is_finite(a[0]) and a[1] is String and a[2] is Vector3 and (a[2] as Vector3).is_finite(): _chi_ult = chi; danno(clampf(a[0], 0.0, 160.0), a[1], a[2]); _chi_ult = 0
+		"gela", "lega", "accendi", "solleva": if a.size() == 1 and a[0] is float and is_finite(a[0]): _chi_ult = chi; call(cosa, clampf(a[0], 0.0, 12.0))
+		"spingi": if a.size() == 1 and a[0] is Vector3 and (a[0] as Vector3).is_finite(): spingi((a[0] as Vector3).limit_length(24.0))
+func cade(mio: bool) -> void:
+	## il riflesso se ne va come se n'e' andato l'originale; chi l'ha finito ne ha il merito
+	if mio: Arte.sconfitta(tipo); G.dati["sconfitti"] = int(G.dati.get("sconfitti", 0)) + 1; G.pg.mana = minf(G.pg.mana + 18.0, G.pg.mana_max); G.pg.vita = minf(G.pg.vita + 6.0, G.pg.vita_max); G.ui.segno_colpo(true, 1.0); if randf() < 0.45: G.gioco.monete(randi_range(1, 4))
+	if mat_ombra:
+		G.suono.qui("s_dissolvi", pos_centro(), 1); Fx.emetti(get_parent(), {"pos": pos_centro(), "una": true, "espl": 0.5, "n": 60, "vita": 1.7, "m": Fx.mat(3, 3.0), "dim": 0.10, "vel": 0.6, "vel2": 2.2, "forma": 0.6 * d.scala, "grav": Vector3(0, 1.4, 0), "turb": 1.6, "col": [Color(0.8, 0.6, 1, 1), Color(0.5, 0.25, 1, 1), Color(0.3, 0.1, 0.8, 0)]}); svanisci(); return
+	morto = true; if tipo == "granchio": mod.sotto = 1.0; mod.vel = 0.0
+	elif anim: anim.speed_scale = 1.0; _anim(4, 1.0, true)
+	var t := create_tween(); t.tween_interval(2.6); t.tween_property(mod, "position:y", -1.4, 1.5); t.tween_callback(queue_free)
+
 func _process(dt: float) -> void:
+	if padrone != 0 and not morto and G.gioco.in_gioco: _riflesso(dt)
 	if _lam > 0.0: _lam = maxf(_lam - dt * 5.0, 0.0); if mat_ombra: mat_ombra.set_shader_parameter("colpo", _lam * 0.6)
-	if morto or not G.gioco.in_gioco: return
+	if morto or not G.gioco.in_gioco or padrone != 0: return
 	_stati(dt); _att -= dt
 	if morto: return
 	if anim: anim.speed_scale = 0.05 if gelato > 0.0 else 1.0
 	if tipo == "drago": _drago(dt); return
-	var g: Vector3 = G.pg.global_position; var v := g - global_position; var dist := v.length(); var pf: bool = G.pg.fermo or G.pg.vita <= 0.0; var vede: bool = dist < d.vista * (1.6 if arrabbiato else 1.0) and not pf and G.pg.modo != "barca" and G.magia.nascosto <= 0.0
+	_preda = G.insieme.preda(global_position) if G.insieme and not G.insieme.amici.is_empty() else 0; var altri: bool = _preda != 0
+	var g: Vector3 = G.insieme.amici[_preda].nodo.global_position if altri else G.pg.global_position; var v := g - global_position; var dist := v.length(); var pf: bool = not altri and (G.pg.fermo or G.pg.vita <= 0.0); var vede: bool = dist < d.vista * (1.6 if arrabbiato else 1.0) and not pf and (altri or (G.pg.modo != "barca" and G.magia.nascosto <= 0.0))
 	if vede and scena == "" and G.nemici.sicuro(g) and not arrabbiato: vede = false
 	if vede and not _visto and dist < 24.0: _visto = true; Arte.incontra(tipo); _verso_suo(2.0)
 	if nome != "" and tipo != "golem" and vede and dist < 34.0 and G.ui.rivale.is_empty(): _targa()
@@ -282,13 +334,16 @@ func _muri(np: Vector3) -> Vector3:
 func _morsi() -> void:
 	if morto or not is_inside_tree() or gelato > 0.0 or stordito > 0.0 or (tipo == "granchio" and mod.sotto > 0.5): return
 	_verso_suo(-2.0)
+	if _preda != 0:
+		var n = G.insieme.amici.get(_preda, {}).get("nodo"); if is_instance_valid(n) and n.global_position.distance_to(global_position) < (2.9 * maxf(d.scala, 1.0) if d.tiro > 0 else 2.6 * maxf(grande, 1.0)): G.insieme.morso(_preda, d.danno * sqrt(grande), global_position)
+		return
 	if G.pg.global_position.distance_to(global_position) < (2.7 * maxf(d.scala, 1.0) if d.tiro > 0 else 2.4 * maxf(grande, 1.0)):
 		if tipo == "serpente" and G.pg.intoccabile <= 0.0 and not G.magia.scudo_attivo(): G.pg.veleno = 5.0
 		G.pg.colpisci(d.danno * sqrt(grande), global_position)
 
 func _tira() -> void:
 	if morto or not is_inside_tree() or gelato > 0.0 or stordito > 0.0: return
-	var o := pos_centro() + Vector3(0, 0.3, 0); var g: Vector3 = G.pg.global_position + Vector3(0, 1.0, 0) + G.pg.velocity * 0.25; G.suono.qui("s_vis_lancio", o, -3, 0.7); G.magia.dardo_nemico(o, (g - o).normalized(), d.danno * 0.8); if tipo == "signore": for a in [-0.2, 0.2]: G.magia.dardo_nemico(o, (g - o).normalized().rotated(Vector3.UP, a), d.danno * 0.6)
+	var o := pos_centro() + Vector3(0, 0.3, 0); var am = G.insieme.amici.get(_preda, {}).get("nodo") if _preda != 0 else null; var g: Vector3 = (am.global_position + Vector3(0, 1.0, 0) + am.vel * 0.25) if is_instance_valid(am) else (G.pg.global_position + Vector3(0, 1.0, 0) + G.pg.velocity * 0.25); G.suono.qui("s_vis_lancio", o, -3, 0.7); G.magia.dardo_nemico(o, (g - o).normalized(), d.danno * 0.8); if tipo == "signore": for a in [-0.2, 0.2]: G.magia.dardo_nemico(o, (g - o).normalized().rotated(Vector3.UP, a), d.danno * 0.6)
 
 const VERSI := {"affogato": ["s_affogato", 1.0], "spaventapasseri": ["s_paglia", 1.0], "granchio": ["s_granchio", 1.0], "vespa": ["s_vespa", 1.0], "serpente": ["s_serpente", 1.0], "lupo": ["s_lupo", 1.0], "ragno": ["s_ragno", 1.0]}
 var _t_verso := 0

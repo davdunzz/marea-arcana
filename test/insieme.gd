@@ -1,0 +1,142 @@
+extends Node
+## Due giochi veri che si parlano sulla stessa macchina.   -- fa=ospita|entra codice=/percorso/del/codice.txt      (li lancia tools/insieme.py)
+const G = preload("res://game/g.gd")
+var guai := 0
+var chi := ""
+var file := ""
+var letti := 0
+func no(t: String) -> void: guai += 1; print("INSIEME ", chi, " PROBLEMA ", t)
+func ok(t: String) -> void: print("INSIEME ", chi, " ok ", t)
+func s(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
+func fino(f: Callable, t := 12.0) -> bool:
+	var d := Time.get_ticks_msec() + int(t * 1000)
+	while Time.get_ticks_msec() < d:
+		if f.call(): return true
+		await get_tree().process_frame
+	return f.call()
+func segnale(t: String) -> void: G.insieme.di("#" + t)
+func attendi(t: String, quanto := 40.0) -> String:
+	## la parola d'intesa dell'altro; il resto della riga sono numeri
+	var trovata := [""]
+	var cerca := func() -> bool:
+		for i in range(letti, G.insieme.sentite.size()):
+			if String(G.insieme.sentite[i][1]).begins_with("#" + t): trovata[0] = G.insieme.sentite[i][1]; letti = i + 1; return true
+		return false
+	if not await fino(cerca, quanto): no("non arriva «%s»" % t)
+	return trovata[0]
+func lui() -> Dictionary: return G.insieme.amici.values()[0] if not G.insieme.amici.is_empty() else {}
+func lui_id() -> int: return G.insieme.amici.keys()[0] if not G.insieme.amici.is_empty() else 0
+func a(p: Vector3, yaw := 0.0) -> void: G.pg.teletrasporta(Vector3(p.x, maxf(G.alt(p.x, p.z), 0.0) + 0.3, p.z), yaw); G.mondo.collisioni(G.pg.global_position, true)
+
+func _ready() -> void:
+	for x in OS.get_cmdline_user_args():
+		var q := x.split("=")
+		if q[0] == "fa": chi = q[1]
+		elif q[0] == "codice": file = q[1]
+	Engine.max_fps = 60; get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.opz.qualita = 0; G.opz.difficolta = 1
+	G.dati = {"tappa": "eudora", "mappa": "brumaria", "pos": [-250, 6, 1110], "bacchetta": 2 if chi == "entra" else 1, "nome": "Bea [b]" if chi == "entra" else "Aldo", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true, "sveglio2": true, "visti": ["Portolume"], "inc": {}, "incantesimi": G.magia.ORDINE.duplicate(), "mago": {"veste": 4 if chi == "entra" else 1}}
+	await g._carica_mappa("brumaria"); await g._entra(); G.nemici.liberi = false; G.ui.velo.color.a = 0.0; G.pg.vita_max = 100.0; G.pg.vita = 100.0; var prato: Vector3 = G.luoghi.P.portolume + Vector3(420, 0, -330); await s(0.3)
+	if chi == "ospita": await ospita(prato)
+	else: await entra(prato)
+	print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1))
+
+func ospita(P: Vector3) -> void:
+	var I = G.insieme; a(P); I.ospita(); await fino(func(): return I.stato == "ospito"); if I.stato != "ospito": no("non riesco a ospitare: " + I.avviso); return
+	scrivi_codice(I.codice); if not await fino(func(): return not I.amici.is_empty(), 90.0): no("non entra nessuno"); return
+	if lui().nome != "Bea b": no("nome: " + lui().nome)
+	if not await fino(func(): return is_instance_valid(lui().nodo), 10.0): no("l'amico non compare"); return
+	ok("e' entrata " + lui().nome); await attendi("pronta")
+	# si muove, e dice dov'e'
+	for i in 4:
+		for k in 40: a(P + Vector3(i * 6.0 + k * 0.15, 0, i * 4.0)); await get_tree().physics_frame
+		await s(0.5); segnale("sono %.2f %.2f %.2f" % [G.pg.global_position.x, G.pg.global_position.y, G.pg.global_position.z]); await attendi("visto")
+	# i modi di andare in giro
+	G.pg.monta(); await s(0.6); segnale("modo 5"); await attendi("visto"); G.pg.smonta(); G.pg.sali_scopa(); await s(0.6); segnale("modo 3"); await attendi("visto"); G.pg.scendi_scopa(); await s(1.2)
+	var q: Vector3 = G.barca.global_position; G.barca.appari(G.luoghi.P.molo + Vector3(0, 0, 40), 1.0); G.barca.sali(); await s(0.8); segnale("modo 2"); await attendi("visto"); G.barca.scendi() if G.barca.has_method("scendi") else null; G.pg.modo = "piedi"; a(P); await s(0.5)
+	G.magia.fai_lux(); G.magia.fai_scutum(); await s(0.5); segnale("luci"); await attendi("visto"); G.magia.spegni_lux(); G.magia.t_scudo = 0.01
+	# un nemico mio: l'amica lo finisce
+	var prima := int(G.dati.get("sconfitti", 0)); var e = G.nemici.crea("lupo", P + Vector3(0, G.alt(P.x, P.z - 14) - P.y, -14)); e.stordito = 30.0; await s(0.8); segnale("lupo"); if not await fino(func(): return not is_instance_valid(e) or e.morto, 20.0): no("il lupo non cade")
+	await s(0.6); if int(G.dati.get("sconfitti", 0)) != prima + 1: no("la sconfitta non si conta")
+	else: ok("un mio nemico battuto da lei")
+	# un nemico suo: lo finisco io, con un dardo vero
+	await attendi("silente"); await fino(func(): return G.nemici.vivi.any(func(x): return is_instance_valid(x) and x.padrone != 0)); var l: Array = G.nemici.vivi.filter(func(x): return is_instance_valid(x) and x.padrone != 0)
+	if l.is_empty(): no("non vedo il suo nemico")
+	else:
+		var r: Node3D = l[0]; if r.tipo != "silente": no("tipo " + r.tipo)
+		for i in 8:
+			if not is_instance_valid(r) or r.morto: break
+			var o: Vector3 = r.pos_centro() + Vector3(0, 0.4, 6); G.magia._dardo("ignis", 38.0, 60.0, o, (r.pos_centro() - o).normalized()); await s(0.4)
+		if is_instance_valid(r) and not r.morto: no("il suo nemico non cade")
+		else: ok("un suo nemico battuto da me")
+	segnale("fatto silente"); await s(0.5)
+	# il mio nemico insegue lei, se lei e' piu' vicina
+	a(P + Vector3(60, 0, 0)); await attendi("esca"); var z: Vector3 = lui().posto; var w = G.nemici.crea("lupo", Vector3(z.x + 5, G.alt(z.x + 5, z.z), z.z)); w.arrabbiato = true; await attendi("morsa", 25.0); if w._preda != lui_id(): no("il lupo non insegue lei")
+	else: ok("il lupo insegue chi e' piu' vicino")
+	w.queue_free(); await s(0.4); a(P); await s(0.5)
+	# l'ora e' la mia
+	G.cielo.ora = 20.0; await s(3.4); segnale("ora %.2f" % G.cielo.ora); await attendi("visto")
+	# duello: lo vinco io
+	await attendi("davanti"); var v: Vector3 = lui().nodo.centro() - G.pg.cam.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = 0.0; await s(0.2); I.sfida(); if I._sfida.is_empty(): no("la sfida non parte"); return
+	if not await fino(func(): return I.in_duello(), 12.0): no("il duello non comincia"); return
+	for i in 60:
+		if I.duello.is_empty(): break
+		var n = lui().nodo; if is_instance_valid(n): var o: Vector3 = n.centro() + Vector3(3.0, 0.2, 0); G.magia._dardo("ignis", 30.0, 34.0, o, (n.centro() - o).normalized())
+		await s(0.25)
+	if int(G.dati.get("duelli_amici", 0)) != 1: no("il duello non finisce")
+	else: ok("duello vinto")
+	await attendi("lontana"); await attendi("arrivata", 30.0); if lui().posto.distance_to(G.pg.global_position) > 8.0: no("non mi ha raggiunto")
+	# chiudo, poi riapro: il codice vecchio non vale piu'
+	segnale("chiudo"); await s(0.4); I.esci(); await s(0.5); if I.stato != "solo" or not I.amici.is_empty() or get_tree().get_nodes_in_group("x").size() > 0: no("non mi sono staccato")
+	await s(7.0); I.ospita(); await fino(func(): return I.stato == "ospito"); scrivi_codice(I.codice); if not await fino(func(): return not I.amici.is_empty(), 60.0): no("non rientra")
+	else: ok("rientrata"); await s(1.0); await attendi("ciao", 20.0)
+	if not await fino(func(): return I.amici.is_empty(), 15.0): no("se ne va e non me ne accorgo")
+	else: ok("se n'e' andata")
+
+func scrivi_codice(t: String) -> void: var f := FileAccess.open(file + ".tmp", FileAccess.WRITE); f.store_string(t); f.close(); DirAccess.rename_absolute(file + ".tmp", file)
+func codice(prima := "") -> String:
+	if not await fino(func(): return FileAccess.file_exists(file) and FileAccess.get_file_as_string(file) != prima, 90.0): no("nessun codice"); return ""
+	return FileAccess.get_file_as_string(file)
+
+func entra(P: Vector3) -> void:
+	var I = G.insieme; a(P + Vector3(8, 0, 8)); var c: String = await codice(); I.entra("ZZZZ"); if I.stato != "solo" or I.avviso == "": no("un codice storto passa")
+	var L = load("res://game/codice.gd"); var falso: Dictionary = L.leggi(c); falso.segreto = (int(falso.segreto) + 1) & 4095; I.entra(L.scrivi(falso)); await fino(func(): return I.stato == "solo", 20.0); if I.stato != "solo" or not I.amici.is_empty(): no("entra col segreto sbagliato")
+	else: ok("segreto sbagliato: " + I.avviso)
+	await s(0.5); I.entra(c); if not await fino(func(): return I.stato == "dentro" and not I.amici.is_empty(), 20.0): no("non entro: %s %s" % [I.stato, I.avviso]); return
+	if lui().nome != "Aldo": no("nome " + lui().nome)
+	if not await fino(func(): return is_instance_valid(lui().nodo), 10.0): no("non lo vedo"); return
+	ok("dentro"); segnale("pronta")
+	for i in 4:
+		var t: PackedStringArray = (await attendi("sono")).split(" "); if t.size() < 4: return
+		var p := Vector3(float(t[1]), float(t[2]), float(t[3])); await s(0.35); var d: float = lui().nodo.global_position.distance_to(p); if d > 0.5: no("lo vedo a %.2f m da dov'e'" % d)
+		segnale("visto")
+	ok("si muove dove si muove lui")
+	for m in [5, 3, 2]:
+		await attendi("modo"); await s(0.4); var n = lui().nodo; if not is_instance_valid(n) or n.modo != m: no("modo %d, vedo %s" % [m, n.modo if is_instance_valid(n) else "niente"])
+		elif (m == 5 and n.cavallo == null) or (m == 3 and n.scopa == null) or (m == 2 and n.barca == null): no("manca quello che ha sotto")
+		segnale("visto")
+	await attendi("luci"); await s(0.4); if lui().nodo.globo == null or lui().nodo.scudo == null: no("non vedo globo o scudo")
+	else: ok("cavallo, scopa, barca, luce e scudo")
+	segnale("visto"); await attendi("lupo"); await fino(func(): return G.nemici.vivi.any(func(x): return is_instance_valid(x) and x.padrone == 1)); var l: Array = G.nemici.vivi.filter(func(x): return is_instance_valid(x) and x.padrone == 1); var prima := int(G.dati.get("sconfitti", 0))
+	if l.is_empty(): no("non vedo il lupo")
+	else:
+		var w: Node3D = l[0]; for i in 12: if is_instance_valid(w) and not w.morto: G.nemici.area(w.pos_centro(), 2.0, 40.0, "ignis"); await s(0.3)
+		await s(0.6); if int(G.dati.get("sconfitti", 0)) != prima + 1: no("il merito non e' mio")
+		else: ok("un suo nemico battuto da me")
+	var e = G.nemici.crea("silente", Vector3(P.x + 8, G.alt(P.x + 8, P.z - 10), P.z - 10)); e.stordito = 60.0; e.gelato = 60.0; await s(0.8); segnale("silente"); await attendi("fatto silente", 30.0); await s(0.5); if is_instance_valid(e) and not e.morto: no("il mio silente e' ancora in piedi (%.0f)" % e.vita)
+	else: ok("un mio nemico battuto da lui")
+	a(P + Vector3(-40, 0, 0)); await s(0.8); G.pg.vita = 100.0; segnale("esca"); if not await fino(func(): return G.pg.vita < 99.0, 20.0): no("il suo lupo non mi morde")
+	else: ok("morsa dal suo lupo: %.0f" % G.pg.vita)
+	segnale("morsa"); G.pg.vita = 100.0; var o: PackedStringArray = (await attendi("ora")).split(" "); if absf(wrapf(G.cielo.ora - float(o[1]), -12.0, 12.0)) > 0.3: no("ore diverse: %.2f e %s" % [G.cielo.ora, o[1]])
+	else: ok("stessa ora")
+	segnale("visto"); a(P + Vector3(0, 0, -7)); await s(0.8); segnale("davanti"); if not await fino(func(): return int(I._sfida.get("da", 0)) == 1, 12.0): no("la sfida non arriva")
+	else:
+		I.accetta(); await fino(func(): return I.in_duello(), 8.0); var v0: float = G.pg.vita; if not await fino(func(): return I.duello.is_empty(), 40.0): no("il duello non finisce")
+		elif G.pg.vita < v0 - 1.0: no("la vita non torna")
+		else: ok("duello perso, in piedi")
+	await s(0.5); I.gesto(0); a(P + Vector3(300, 0, -200)); await s(1.0); segnale("lontana"); if not I.puo_raggiungere(1): no("non posso raggiungerlo")
+	await I.raggiungi(1); await s(0.8); segnale("arrivata"); await attendi("chiudo"); if not await fino(func(): return I.stato == "solo", 12.0): no("non mi accorgo che ha chiuso")
+	else: ok("ha chiuso: " + I.avviso)
+	await s(0.3); if G.gioco.get_children().any(func(x): return String(x.name).begins_with("amico") and not x.is_queued_for_deletion()): no("resta un fantasma")
+	I.entra(c); await fino(func(): return I.stato == "solo", 30.0); if I.stato != "solo": no("entra in una partita chiusa")
+	var c2: String = await codice(c); I.entra(c2); if not await fino(func(): return I.stato == "dentro" and not I.amici.is_empty(), 20.0): no("non rientro"); return
+	await s(1.0); segnale("ciao"); await s(1.0); I.esci(); ok("fine")

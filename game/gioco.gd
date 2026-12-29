@@ -37,7 +37,7 @@ func _ready() -> void:
 	G.gioco = self; process_mode = Node.PROCESS_MODE_ALWAYS; _carica_opzioni(); Comodi.prepara()
 	var mk := func(p: String, padre: Node) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; padre.add_child(n); return n
 	G.dati = _leggi()
-	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); G.vista = Vector3.INF
+	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); load("res://game/insieme.gd").sveglia(); G.vista = Vector3.INF
 	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
@@ -53,7 +53,7 @@ func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST:
 		if in_gioco and not G.pg.fermo: salva()
 		chiudi()
-	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and in_gioco and not G.prova and G.ui.schermo == null and G.ui.dial.is_empty() and not G.pg.fermo: G.ui.menu_pausa.call_deferred(); get_tree().paused = true
+	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and in_gioco and not G.prova and G.ui.schermo == null and G.ui.dial.is_empty() and not G.pg.fermo: G.ui.menu_pausa.call_deferred(); G.ferma()
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
@@ -341,7 +341,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if s != "":
 			if s in ["opzioni", "comandi", "rapporto"]: G.ui._torna("pausa")
 			else: G.ui.chiudi()
-		elif G.ui.dial.is_empty(): get_tree().paused = true; G.ui.menu_pausa()
+		elif G.ui.dial.is_empty(): G.ferma(); G.ui.menu_pausa()
 		return
 	if s != "":
 		if (e.is_action_pressed("mappa") and s == "mappa") or (e.is_action_pressed("diario") and s == "diario"): G.ui.chiudi()
@@ -361,9 +361,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("schiva"): G.pg.schiva()
 	elif e.is_action_pressed("infuso"): G.pg.bevi()
 	elif e.is_action_pressed("foto"): foto()
-	elif e.is_action_pressed("rapporto"): G.rapporto.scatta(); get_tree().paused = true; G.rapporto.mostra(G.ui, "pausa")
-	elif e.is_action_pressed("mappa"): get_tree().paused = true; G.ui.mostra_mappa()
-	elif e.is_action_pressed("diario"): get_tree().paused = true; G.ui.mostra_diario()
+	elif e.is_action_pressed("rapporto"): G.rapporto.scatta(); G.ferma(); G.rapporto.mostra(G.ui, "pausa")
+	elif e.is_action_pressed("mappa"): G.ferma(); G.ui.mostra_mappa()
+	elif e.is_action_pressed("diario"): G.ferma(); G.ui.mostra_diario()
+	elif e.is_action_pressed("gesti") and G.insieme.vivo(): G.insieme.ui.gesti()
+	elif e.is_action_pressed("parla") and G.insieme.vivo(): G.insieme.ui.scrivi()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: _rotella(1)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _rotella(-1)
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9: G.magia.scegli(G.magia.ORDINE[e.physical_keycode - KEY_1])

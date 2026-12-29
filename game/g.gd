@@ -25,6 +25,11 @@ static var pesca: Node3D
 static var vivo: Node3D           # il mondo da toccare
 static var folla: Node3D          # i passanti
 static var lavori: Node3D         # le bacheche dei paesi
+static var insieme: Node           # gli amici collegati; resta anche cambiando partita
+static func ferma() -> void:
+	## si apre una schermata: da soli il mondo aspetta, con gli amici no
+	if insieme != null and insieme.vivo(): pg.fermo = true
+	else: gioco.get_tree().paused = true
 static var occhio: CanvasLayer     # il cannocchiale
 static var rapporto: Node         # il testo da mandare quando qualcosa non va
 static var vista := Vector3.INF     # durante le scene: dove sta la camera

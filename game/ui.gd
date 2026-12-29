@@ -295,6 +295,7 @@ func _bussola(S: Vector2) -> void:
 	var m: Vector3 = G.storia.meta_attuale(); var se: Vector3 = G.gioco.segnalino; var lista := [[m, ORO, true]]; if se != Vector3.INF: lista.append([se, Color(0.5, 0.85, 1.0), false])
 	var mi: Vector3 = G.incarichi.meta(); if mi != Vector3.INF: lista.append([mi, Color(0.62, 0.92, 1.0), false])
 	var ml: Vector3 = G.lavori.meta() if G.lavori else Vector3.INF; if ml != Vector3.INF: lista.append([ml, Color(0.62, 1.0, 0.55), false])
+	if G.insieme and G.insieme.vivo(): for q in G.insieme.segnali(): lista.append([q.p + Vector3(0, 1.6, 0), q.c, false])
 	for q in lista:
 		if q[0] == Vector3.INF: continue
 		var v: Vector3 = q[0] - G.pg.global_position; var d := clampf(pos.call(atan2(-v.x, -v.z)), -1.13, 1.13); var px := cx + d / 1.15 * w / 2; var p := Vector2(px, y + 24); disegno.draw_colored_polygon([p + Vector2(0, -8), p + Vector2(6.5, 0), p + Vector2(0, 8), p + Vector2(-6.5, 0)], q[1])
@@ -372,7 +373,7 @@ func _esci() -> void:
 func menu_pausa() -> void:
 	var Ri = load("res://game/ricordi.gd"); var in_r: bool = Ri.dentro()
 	if nome_schermo == "" and G.rapporto: G.rapporto.scatta()
-	var r := _sfondo(0.62); var v := _centro(r, 420, 10); v.add_child(_tit("Pausa", 60)); for q in [["Riprendi", chiudi], ["Diario", mostra_diario], ["Mappa", mostra_mappa], ["Modalità foto", func(): chiudi(); G.gioco.foto()], ["Opzioni", func(): opzioni("pausa")], ["Comandi", func(): comandi("pausa")], ["Rapporto di gioco", func(): G.rapporto.mostra(self, "pausa")], ["Sono incastrato", func(): chiudi(); G.gioco.sblocca()], ["Lascia il ricordo" if in_r else "Salva e torna al menu", _esci]]: v.add_child(_bott(q[0], q[1]))
+	var r := _sfondo(0.62); var v := _centro(r, 420, 10); v.add_child(_tit("Pausa", 60)); for q in [["Riprendi", chiudi], ["Diario", mostra_diario], ["Mappa", mostra_mappa], ["Gioca insieme", func(): G.insieme.ui.pannello(self, "pausa")], ["Modalità foto", func(): chiudi(); G.gioco.foto()], ["Opzioni", func(): opzioni("pausa")], ["Comandi", func(): comandi("pausa")], ["Rapporto di gioco", func(): G.rapporto.mostra(self, "pausa")], ["Sono incastrato", func(): chiudi(); G.gioco.sblocca()], ["Lascia il ricordo" if in_r else "Salva e torna al menu", _esci]]: v.add_child(_bott(q[0], q[1]))
 	apri("pausa", r)
 func _tit(t: String, s: int) -> Label: var l := _lab(t, s, Color(1, 0.95, 0.84), f_tit); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; return l
 
@@ -382,6 +383,7 @@ func _torna(da: String) -> void:
 	match da:
 		"menu": G.gioco.mostra_menu()
 		"pausa": menu_pausa()
+		"gioco": chiudi()
 		"partite": Menu.partite(self, "menu")
 		_: chiudi()
 func conferma(t: String, f: Callable, da: String, si := "Sì, da capo") -> void:

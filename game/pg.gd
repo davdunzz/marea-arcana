@@ -104,7 +104,7 @@ func gira(d: Vector2) -> void:
 	yaw -= d.x; pitch = clampf(pitch - d.y, -1.5, 1.5); _giro -= d
 
 func lancia_anim(s := "") -> void:
-	_lancio = 1.0; if s != "": braccia.gesto(s, G.magia.colore(s))
+	_lancio = 1.0; if s != "": braccia.gesto(s, G.magia.colore(s)); G.magia._eco("lancia", [])
 
 func schiva() -> void:
 	## uno scatto breve: per un attimo i colpi ti attraversano
@@ -145,6 +145,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))] * G.rinforzo().y; _dolore = 6.0; scossa = maxf(scossa, 0.35); braccia.urto(Vector3(randf_range(-0.35, 0.35), -0.35, 0.45)); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
 	if da != Vector3.ZERO: velocity += (global_position - da).normalized() * Vector3(4, 0, 4)
 	if vita <= 0.0 and G.lezioni and G.lezioni.in_duello: vita = 1.0; G.lezioni.perso.call_deferred(); return
+	if vita <= 0.0 and G.insieme and G.insieme.in_duello(): vita = 1.0; G.insieme.perso.call_deferred(); return
 	if vita <= 0.0: vita = 0.0; G.gioco.svieni()
 
 func teletrasporta(p: Vector3, y := INF) -> void:
