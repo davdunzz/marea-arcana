@@ -291,7 +291,7 @@ func zona(o: Vector3) -> void:
 		if z != "" and not (z == "sirene" and t == "sirene3"):
 			var q := titolo_di(z); var vi: Array = G.dati.get("visti3", []); if not vi.has(q[0]): vi.append(q[0]); G.dati.visti3 = vi; if G.ui.dial.is_empty(): G.ui.titolo(q[0], q[1], 2.8)
 	if t in ["bonaccia3", "ultima3"]: v = 0.0
-	if t not in ["muta3"]: G.mare.forza_mira = lerpf(0.05, 1.0, v); G.cielo.tempesta_mira = 0.0 if v < 1.0 else smoothstep(0.7, 0.95, sin(Time.get_ticks_msec() * 0.0000061 + 1.3)) * 0.5
+	if t not in ["muta3"]: G.mare.forza_mira = lerpf(0.05, 1.0, v); G.cielo.tempesta_mira = 0.0 if v < 1.0 else smoothstep(0.7, 0.95, sin(int(Engine.get_process_frames() * 41.6667) * 0.0000061 + 1.3)) * 0.5
 	G.cielo.forza_vento = lerpf(0.10, 1.0, v); G.cielo.copertura = lerpf(0.60, 0.42, v)
 	if t not in ["bonaccia3"]: G.barca.vento_c = lerpf(0.72, 1.0, v)
 	if t not in ["sirene3", "olio3"]: G.cielo.nebbia_mira = 0.10 * (1.0 - v) if z != "sirene" else (0.34 if v < 1.0 else 0.0)

@@ -53,7 +53,7 @@ static func tinta(c: Color) -> Color:
 	## la magia prende un poco del colore scelto, ma resta riconoscibile
 	var i := clampi(int(ha("magia")), 0, MAGIE.size() - 1)
 	if i == 0: return c
-	var t: Color = MAGIE[i][2]; if MAGIE[i][0] == "aurora": t = Color.from_hsv(fmod(Time.get_ticks_msec() * 0.00012, 1.0), 0.55, 1.0)
+	var t: Color = MAGIE[i][2]; if MAGIE[i][0] == "aurora": t = Color.from_hsv(fmod(int(Engine.get_process_frames() * 41.6667) * 0.00012, 1.0), 0.55, 1.0)
 	return c.lerp(t, 0.62)
 
 static func pelle() -> Color: return PELLI[clampi(int(ha("pelle", 1)), 0, PELLI.size() - 1)][1]

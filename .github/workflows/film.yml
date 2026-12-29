@@ -1,0 +1,87 @@
+name: Film
+on:
+  push:
+    branches: [film]
+permissions:
+  contents: read
+concurrency:
+  group: film
+  cancel-in-progress: false
+env:
+  GODOT_VERSION: '4.7.2'
+jobs:
+  elenco:
+    runs-on: ubuntu-latest
+    outputs:
+      gruppi: ${{ steps.x.outputs.gruppi }}
+      suoni: ${{ steps.x.outputs.suoni }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: test/film.json
+          sparse-checkout-cone-mode: false
+      - id: x
+        run: |
+          echo "gruppi=$(jq -c .gruppi test/film.json)" >> "$GITHUB_OUTPUT"
+          echo "suoni=$(jq -r .suoni test/film.json)" >> "$GITHUB_OUTPUT"
+  suoni:
+    needs: elenco
+    if: needs.elenco.outputs.suoni != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - run: |
+          sudo apt-get install -y -q ffmpeg > /dev/null
+          bash tools/film_suoni.sh "${{ needs.elenco.outputs.suoni }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: suoni
+          path: suoni
+          retention-days: 3
+  gira:
+    needs: elenco
+    if: needs.elenco.outputs.gruppi != '[]'
+    name: ${{ matrix.g.nome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        g: ${{ fromJson(needs.elenco.outputs.gruppi) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+      - if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL --retry 5 -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d ~/godot && mv ~/godot/Godot_v* ~/godot/godot
+      - run: echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Prepara
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers xvfb ffmpeg) > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
+          python3 tools/pubblica.py prepara
+          rm -f build/prev/*.exe build/prev/base.pck
+          echo '{"base":""}' > boot/base.json
+          godot --headless --path . --import 2>&1 | tail -3
+          godot --headless --path . --script res://tools/arr.gd 2>&1 | grep arr | tail -2
+          free -m | head -2; nproc; df -h / | tail -1
+      - name: Gira
+        run: bash tools/film_ci.sh "${{ matrix.g.scene }}" "${{ matrix.g.foto }}" "${{ matrix.g.q }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.g.nome }}
+          path: fuori
+          retention-days: 5
+          compression-level: 1

@@ -89,7 +89,7 @@ func gira(piani: Array, opz := {}) -> void:
 		while _t < T and not _salta:
 			var k := clampf(_t / T, 0.0, 1.0); if p.get("dolce", true): k = k * k * (3.0 - 2.0 * k)
 			var o := cur.sample_baked(cur.get_baked_length() * k) if cur else (_v(p.da).lerp(_v(p.a), k) if p.has("a") else _v(p.da)); var m := _v(p.guarda); if p.has("guarda_a"): m = m.lerp(_v(p.guarda_a), k)
-			var ms := Time.get_ticks_msec() * 0.001; var mano: float = p.get("mano", 0.012); o += Vector3(sin(ms * 0.9), sin(ms * 1.3 + 1.0), sin(ms * 0.7 + 2.0)) * mano
+			var ms := int(Engine.get_process_frames() * 41.6667) * 0.001; var mano: float = p.get("mano", 0.012); o += Vector3(sin(ms * 0.9), sin(ms * 1.3 + 1.0), sin(ms * 0.7 + 2.0)) * mano
 			if not G.in_scuola() and p.get("terra", true): o.y = maxf(o.y, maxf(G.alt(o.x, o.z), G.mare.livello(o.x, o.z) if G.alt(o.x, o.z) < 0.0 else -99.0) + 0.35)
 			if o.distance_to(m) > 0.05: cam.look_at_from_position(o, m, Vector3.UP if absf((m - o).normalized().y) < 0.99 else Vector3.RIGHT)
 			if p.has("rollio"): cam.rotate_object_local(Vector3.BACK, lerpf(p.rollio[0], p.rollio[1], k))

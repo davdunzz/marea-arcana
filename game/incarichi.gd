@@ -294,7 +294,7 @@ func _guida(id: String, w: Dictionary, s: Dictionary, o: Vector3, dt: float) -> 
 	if v.length() < 0.6:
 		w.i += 1; if w.i >= via.size(): G.suono.fai("s_stella", -6, 1.3); avanza(id)
 		return
-	var p := n.global_position + v.normalized() * ve * dt; p.y = G.segui(n.global_position.y, maxf(G.alt(p.x, p.z), 0.0) + 1.3 + sin(Time.get_ticks_msec() * 0.0021) * 0.3, 4, dt); n.global_position = p
+	var p := n.global_position + v.normalized() * ve * dt; p.y = G.segui(n.global_position.y, maxf(G.alt(p.x, p.z), 0.0) + 1.3 + sin(int(Engine.get_process_frames() * 41.6667) * 0.0021) * 0.3, 4, dt); n.global_position = p
 
 func _corri(id: String, w: Dictionary, s: Dictionary, o: Vector3, dt: float) -> void:
 	var n: Node3D = w.anelli[w.i]

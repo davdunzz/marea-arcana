@@ -198,10 +198,10 @@ func _process(dt: float) -> void:
 	if ospite() and _t_ora <= 0.0 and qui != 0: _t_ora = 2.0; _ora_di.rpc(G.cielo.ora, G.cielo.tempesta_mira)
 	var fr := 1.0
 	for id in amici:
-		var a: Dictionary = amici[id]; var si: bool = qui != 0 and a.luogo == qui and Time.get_ticks_msec() - int(a.visto) < 6000
+		var a: Dictionary = amici[id]; var si: bool = qui != 0 and a.luogo == qui and int(Engine.get_process_frames() * 41.6667) - int(a.visto) < 6000
 		if si and not is_instance_valid(a.nodo): _metti(id)
 		elif not si and is_instance_valid(a.nodo): _togli(id)
-		if Time.get_ticks_msec() - int(a.visto) < 6000: fr = maxf(fr, a.fretta)
+		if int(Engine.get_process_frames() * 41.6667) - int(a.visto) < 6000: fr = maxf(fr, a.fretta)
 	if qui != 0: G.cielo.fretta_amici = fr if ospite() else 1.0
 	_a_bordo(qui)
 	_duella()
@@ -213,15 +213,15 @@ func _togli(id: int) -> void:
 	amici[id].nodo = null
 
 func _manda(qui: int) -> void:
-	var pg = G.pg; if qui == 0 or pg == null: _sono.rpc(0, Time.get_ticks_msec(), Vector3.ZERO, 0.0, 0.0, 0, Vector3.ZERO, 0, 1.0, 0, 0); return
+	var pg = G.pg; if qui == 0 or pg == null: _sono.rpc(0, int(Engine.get_process_frames() * 41.6667), Vector3.ZERO, 0.0, 0.0, 0, Vector3.ZERO, 0, 1.0, 0, 0); return
 	var m: int = 5 if pg.sella else maxi(MODI.find(pg.modo), 0); var p: Vector3 = pg.global_position; var y: float = pg.yaw; var v: Vector3 = pg.get_real_velocity() if m in [0, 1, 3, 5] else Vector3.ZERO
 	if m == 2: p = G.barca.global_position; y = G.barca.rotta; v = G.barca.avanti() * G.barca.vel
-	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0) | (32 if pg.taglia < 0.8 else 0); _sono.rpc(qui, Time.get_ticks_msec(), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta, bordo, sedia)
+	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0) | (32 if pg.taglia < 0.8 else 0); _sono.rpc(qui, int(Engine.get_process_frames() * 41.6667), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta, bordo, sedia)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 2)
 func _sono(l: int, t: int, p: Vector3, y: float, b: float, m: int, v: Vector3, s: int, vi: float, di: int, se: int) -> void:
 	var id := multiplayer.get_remote_sender_id(); if not amici.has(id) or not p.is_finite() or not v.is_finite() or not is_finite(y) or not is_finite(b) or not is_finite(vi): return
-	var a: Dictionary = amici[id]; a.luogo = l; a.visto = Time.get_ticks_msec(); a.posto = p.clamp(Vector3.ONE * -9000.0, Vector3.ONE * 9000.0); a.fretta = clampf(-vi, 1.0, 60.0) if vi < 0.0 else 1.0; a.vita = clampf(vi, 0.0, 1.0) if vi >= 0.0 else a.vita
+	var a: Dictionary = amici[id]; a.luogo = l; a.visto = int(Engine.get_process_frames() * 41.6667); a.posto = p.clamp(Vector3.ONE * -9000.0, Vector3.ONE * 9000.0); a.fretta = clampf(-vi, 1.0, 60.0) if vi < 0.0 else 1.0; a.vita = clampf(vi, 0.0, 1.0) if vi >= 0.0 else a.vita
 	a.bordo = di if m == 6 else 0; a.sedia = clampi(se, 0, Amico.POSTI.size() - 1); a.ultimo = [t, a.posto, y, b, clampi(m, 0, 6), v.limit_length(80.0), s]; if is_instance_valid(a.nodo): a.nodo.ricevi(a.ultimo)
 
 @rpc("authority", "call_remote", "unreliable", 0)
@@ -398,14 +398,14 @@ func _soffio() -> void:
 	var id := multiplayer.get_remote_sender_id(); if amici.has(id) and int(amici[id].bordo) == multiplayer.get_unique_id() and G.pg != null and G.pg.modo == "barca": G.barca.raffica(); G.suono.fai("s_ventus", -4)
 
 # ---------- duelli fra amici
-func in_duello() -> bool: return not duello.is_empty() and Time.get_ticks_msec() >= int(duello.dal)
+func in_duello() -> bool: return not duello.is_empty() and int(Engine.get_process_frames() * 41.6667) >= int(duello.dal)
 func sfida() -> void:
 	## chi ho davanti
 	if not duello.is_empty(): return
 	var o: Vector3 = G.pg.cam.global_position; var m := 0; var k := 0.7
 	for id in amici: var n = amici[id].nodo; if is_instance_valid(n) and amici[id].luogo == _luogo(): var v: Vector3 = n.centro() - o; if v.length() < 25.0 and v.normalized().dot(G.pg.guarda()) > k: k = v.normalized().dot(G.pg.guarda()); m = id
 	if m == 0: G.ui.suggerisci("Per sfidare qualcuno mettiti davanti a lui", 3.0); return
-	_sfida = {"a": m, "t": Time.get_ticks_msec()}; _duello.rpc_id(m, "sfida"); G.ui.notifica(G.Lingua.gia(G.t("Hai sfidato %s") % amici[m].nome))
+	_sfida = {"a": m, "t": int(Engine.get_process_frames() * 41.6667)}; _duello.rpc_id(m, "sfida"); G.ui.notifica(G.Lingua.gia(G.t("Hai sfidato %s") % amici[m].nome))
 func accetta() -> void:
 	var id := int(_sfida.get("da", 0)); if not amici.has(id) or not duello.is_empty(): return
 	_duello.rpc_id(id, "accetta"); _comincia(id)
@@ -414,14 +414,14 @@ func _duello(cosa: String) -> void:
 	var id := multiplayer.get_remote_sender_id(); if not amici.has(id) or _luogo() == 0: return
 	var n: String = amici[id].nome
 	match cosa:
-		"sfida": if duello.is_empty(): _sfida = {"da": id, "t": Time.get_ticks_msec()}; ui.chiede(n)
+		"sfida": if duello.is_empty(): _sfida = {"da": id, "t": int(Engine.get_process_frames() * 41.6667)}; ui.chiede(n)
 		"accetta": if int(_sfida.get("a", 0)) == id and duello.is_empty(): _comincia(id)
 		"perso":
 			var con := int(duello.get("con", 0))
 			if con == id: duello = {}; G.pg.vita = G.pg.vita_max; G.dati["duelli_amici"] = int(G.dati.get("duelli_amici", 0)) + 1; G.ui.titolo("Hai vinto", G.Lingua.gia(G.t("%s si inchina. Quasi volentieri.") % n)); G.suono.fai("s_stella", -2, 0.9); G.suono.fai("s_campana", -8, 1.5)
 		"pari": if int(duello.get("con", 0)) == id: _pari(false)
 func _comincia(id: int) -> void:
-	_sfida = {}; duello = {"con": id, "dal": Time.get_ticks_msec() + 3400}; G.pg.vita = G.pg.vita_max; G.pg.mana = G.pg.mana_max; ui.chiede(""); ui.conto(amici[id].nome)
+	_sfida = {}; duello = {"con": id, "dal": int(Engine.get_process_frames() * 41.6667) + 3400}; G.pg.vita = G.pg.vita_max; G.pg.mana = G.pg.mana_max; ui.chiede(""); ui.conto(amici[id].nome)
 func perso() -> void:
 	## la vita e' finita, ma e' un gioco: si torna in piedi, con un inchino
 	var id := int(duello.get("con", 0)); duello = {}; if not amici.has(id): return
@@ -430,7 +430,7 @@ func _pari(dillo := true) -> void:
 	var id := int(duello.get("con", 0)); duello = {}; if dillo and amici.has(id): _duello.rpc_id(id, "pari")
 	if G.ui: G.ui.notifica("Il duello è finito senza un vincitore")
 func _duella() -> void:
-	if not _sfida.is_empty() and Time.get_ticks_msec() - int(_sfida.t) > 14000: _sfida = {}; ui.chiede("")
+	if not _sfida.is_empty() and int(Engine.get_process_frames() * 41.6667) - int(_sfida.t) > 14000: _sfida = {}; ui.chiede("")
 	if duello.is_empty(): return
 	var a: Dictionary = amici.get(duello.con, {}); if a.is_empty() or a.luogo != _luogo() or (a.posto as Vector3).distance_to(G.pg.global_position) > 90.0: _pari()
 

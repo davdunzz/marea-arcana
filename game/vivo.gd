@@ -136,7 +136,7 @@ func _pensa(t: String) -> void: if not _dette.has(t): _dette[t] = true; G.ui.dia
 
 # ---------- porte
 func _bussa(e: Dictionary) -> void:
-	var p: Vector3 = e.p; var h := absi(hash(e.id)); var adesso := Time.get_ticks_msec(); e.volte = int(e.get("volte", 0)) + 1 if adesso - int(e.get("quando", -99999)) < 45000 else 1; e.quando = adesso; e.fare = "via"; _offri({})
+	var p: Vector3 = e.p; var h := absi(hash(e.id)); var adesso := int(Engine.get_process_frames() * 41.6667); e.volte = int(e.get("volte", 0)) + 1 if adesso - int(e.get("quando", -99999)) < 45000 else 1; e.quando = adesso; e.fare = "via"; _offri({})
 	for k in 3: get_tree().create_timer(0.05 + k * 0.21, false).timeout.connect(func(): G.suono.qui("p_legno%d" % (1 + (k + h) % 4), p, 5, 0.62 + 0.05 * (k % 2), 14))
 	_conta("porte"); await get_tree().create_timer(1.35 + (h % 10) * 0.08, false).timeout
 	if not is_instance_valid(e.n) or not G.gioco.in_gioco: return
@@ -306,11 +306,11 @@ func _torna() -> void:
 	if G.pg == null: return
 	if not _colti.is_empty(): var c := _oggi("colti"); for e in _colti.duplicate(): if not c.has(e.id) and e.p.distance_to(G.pg.global_position) > 60.0: _colti.erase(e); _nascondi(e, false)
 	for e in sciolti.duplicate(): if not is_instance_valid(e.get("rb")) or e.eta > 45.0 and e.rb.global_position.distance_to(G.pg.global_position) > 85.0 and e.casa[1].origin.distance_to(G.pg.global_position) > 85.0: _rimetti(e)
-	for e in rotti.duplicate(): if Time.get_ticks_msec() - int(e.rotto) > 240000 and e.p.distance_to(G.pg.global_position) > 110.0: rotti.erase(e); e.erase("rotto"); _nascondi(e, false)
+	for e in rotti.duplicate(): if int(Engine.get_process_frames() * 41.6667) - int(e.rotto) > 240000 and e.p.distance_to(G.pg.global_position) > 110.0: rotti.erase(e); e.erase("rotto"); _nascondi(e, false)
 
 func rompi(e: Dictionary, v: Vector3) -> void:
 	if e.has("rotto") or not CORPO.has(e.che): return
-	var p := _dove(e); var b := _misura(e.n); var z: Vector3 = b.size * e.n.global_basis.x.length(); e.rotto = Time.get_ticks_msec(); if e.has("rb"): _rimetti(e)
+	var p := _dove(e); var b := _misura(e.n); var z: Vector3 = b.size * e.n.global_basis.x.length(); e.rotto = int(Engine.get_process_frames() * 41.6667); if e.has("rb"): _rimetti(e)
 	_nascondi(e, true); rotti.append(e); var fatto: String = CORPO[e.che][2]
 	match fatto:
 		"legno": G.suono.qui("s_colpo", p, 0, 0.75, 14); G.suono.qui("p_legno%d" % randi_range(1, 4), p, 4, 0.7, 14)

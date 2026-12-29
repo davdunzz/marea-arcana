@@ -14,7 +14,7 @@ class Galleggia extends Node3D:
 	var rull := 1.0
 	var giro := 0.0
 	func _process(dt: float) -> void:
-		base += vel * dt; var h: float = G.mare.livello(base.x, base.z); var n: Vector3 = G.mare.normale(base.x, base.z, 7.0); var t := Time.get_ticks_msec() * 0.001
+		base += vel * dt; var h: float = G.mare.livello(base.x, base.z); var n: Vector3 = G.mare.normale(base.x, base.z, 7.0); var t := int(Engine.get_process_frames() * 41.6667) * 0.001
 		global_position = Vector3(base.x, h + fondo, base.z); var b := Basis(Vector3.UP, giro); global_basis = (Basis(Quaternion(Vector3.UP, n)) * b * Basis(Vector3.BACK, sin(t * 0.8) * 0.10 * rull) * Basis(Vector3.RIGHT, sin(t * 1.05 + 1.0) * 0.06 * rull)).orthonormalized().scaled(scale)
 
 static func _pagine(n: Node3D, p: Vector3, quante := 60, vel := 4.0, vita := 5.0, dir := Vector3(1, 0.4, 0.3)) -> GPUParticles3D:

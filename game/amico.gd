@@ -54,7 +54,7 @@ func _scritta(t: String, s: int, c: Color) -> Label3D:
 
 func ricevi(s: Array) -> void:
 	## un messaggio con la sua posizione: si mette in fila, si mostra fra un attimo
-	var q := float(Time.get_ticks_msec()) - float(s[0]); _scarto = q if _scarto == INF or absf(q - _scarto) > 3000.0 else minf(q, _scarto + 0.25)
+	var q := float(int(Engine.get_process_frames() * 41.6667)) - float(s[0]); _scarto = q if _scarto == INF or absf(q - _scarto) > 3000.0 else minf(q, _scarto + 0.25)
 	if not arrivi.is_empty():
 		if s[0] <= arrivi[-1][0]: return
 		if (s[1] as Vector3).distance_to(arrivi[-1][1]) > 26.0 or s[4] != arrivi[-1][4]: arrivi.clear()
@@ -74,7 +74,7 @@ func centro() -> Vector3: return global_position + Vector3(0, 1.0, 0)
 
 func _process(dt: float) -> void:
 	if arrivi.is_empty(): return
-	var ora := float(Time.get_ticks_msec()) - _scarto - RITARDO
+	var ora := float(int(Engine.get_process_frames() * 41.6667)) - _scarto - RITARDO
 	while arrivi.size() > 2 and float(arrivi[1][0]) <= ora: arrivi.pop_front()
 	var a: Array = arrivi[0]; var p: Vector3 = a[1]; var y: float = a[2]; var u: Array = a
 	if arrivi.size() > 1:
@@ -123,8 +123,8 @@ func _aspetto(dt: float, y: float) -> void:
 		5:
 			if v > 0.6: f = atan2(vel.x, vel.z)
 			var n := "Gallop" if v > 7.0 else ("Walk" if v > 0.6 else "Idle"); if _cav_an.current_animation != "AnimalArmature|" + n: _cav_an.play("AnimalArmature|" + n, 0.25)
-			_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0); alza = 0.86 + (sin(Time.get_ticks_msec() * 0.018) * 0.05 if n == "Gallop" else 0.0); _a("guida")
-		3: if v > 1.0: f = atan2(vel.x, vel.z); _a("seduto"); alza = sin(Time.get_ticks_msec() * 0.0016) * 0.07
+			_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0); alza = 0.86 + (sin(int(Engine.get_process_frames() * 41.6667) * 0.018) * 0.05 if n == "Gallop" else 0.0); _a("guida")
+		3: if v > 1.0: f = atan2(vel.x, vel.z); _a("seduto"); alza = sin(int(Engine.get_process_frames() * 41.6667) * 0.0016) * 0.07
 		2: f = y; _a(_gesto if _gesto != "" else "seduto")
 		6: _a(_gesto if _gesto != "" else "seduto")
 	_yaw = lerp_angle(_yaw, f, 1.0 - exp(-dt * 10.0)); var b := Basis(Vector3.UP, _yaw); mod.transform = Transform3D(b, Vector3(0, alza, 0))
@@ -144,7 +144,7 @@ func _luci(dt: float) -> void:
 	if segni & 2 and globo == null:
 		globo = Node3D.new(); add_child(globo); var c: Color = asp.magia; var l := OmniLight3D.new(); l.light_color = c.lerp(Color(1.0, 0.86, 0.62), 0.6); l.light_energy = 2.0; l.omni_range = 15.0; l.omni_attenuation = 1.1; globo.add_child(l); var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(0, 3.2, "", l.light_color), 0.45); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; globo.add_child(q)
 	elif not segni & 2 and globo != null: globo.queue_free(); globo = null
-	if globo: var t := Time.get_ticks_msec() * 0.001; globo.position = Vector3(cos(t * 0.9) * 0.75, 1.95 + sin(t * 1.7) * 0.08, sin(t * 0.9) * 0.75)
+	if globo: var t := int(Engine.get_process_frames() * 41.6667) * 0.001; globo.position = Vector3(cos(t * 0.9) * 0.75, 1.95 + sin(t * 1.7) * 0.08, sin(t * 0.9) * 0.75)
 	if segni & 4 and scudo == null:
 		scudo = MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 1.35; m.height = 2.7; m.radial_segments = 32; m.rings = 16; var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("tipo", 1); t.set_shader_parameter("sfuma", 0.12); t.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); t.set_shader_parameter("colore", Color(0.45, 0.8, 1.0)); t.set_shader_parameter("vita", 0.5); m.material = t; scudo.mesh = m; scudo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(scudo); scudo.position.y = 1.0
 	elif not segni & 4 and scudo != null: scudo.queue_free(); scudo = null

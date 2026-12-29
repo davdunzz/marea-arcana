@@ -56,7 +56,7 @@ func _process(dt: float) -> void:
 			elif _t <= 0.0: _via("Se n'è andato. Con l'esca, il che è scortese.")
 		"lotta":
 			var q: Dictionary = G.ui.quadrante; if q.is_empty(): return
-			q.a = wrapf(q.a + q.v * dt, -PI, PI); _giu = 0.8 + sin(Time.get_ticks_msec() * 0.012) * 0.4; meta += Vector3(sin(Time.get_ticks_msec() * 0.0031), 0, cos(Time.get_ticks_msec() * 0.0023)) * dt * 0.9; _flette = 0.7 + 0.2 * sin(Time.get_ticks_msec() * 0.009)
+			q.a = wrapf(q.a + q.v * dt, -PI, PI); _giu = 0.8 + sin(int(Engine.get_process_frames() * 41.6667) * 0.012) * 0.4; meta += Vector3(sin(int(Engine.get_process_frames() * 41.6667) * 0.0031), 0, cos(int(Engine.get_process_frames() * 41.6667) * 0.0023)) * dt * 0.9; _flette = 0.7 + 0.2 * sin(int(Engine.get_process_frames() * 41.6667) * 0.009)
 			if auto and absf(wrapf(q.a - q.z, -PI, PI)) < q.l * 0.3: _tira()
 			if randf() < dt * 2.0: _cerchi(meta)
 		"preso": if _pesce: _pesce.rotation.y += dt * 0.7; if auto and _t < 0.0: _posa_pesce()

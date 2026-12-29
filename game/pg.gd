@@ -359,7 +359,7 @@ func _agg_cam(dt: float, subito := false) -> void:
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
 	elif modo == "bordo":
 		var T = G.insieme.sedile(0); if T != null: yaw += G.insieme.gira(); b = Basis().slerp((T as Transform3D).basis * Basis(Vector3.UP, -G.insieme.verso()), 0.45) * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); p = T.origin; _cam_y = p.y + 1.20
-	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
+	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := int(Engine.get_process_frames() * 41.6667) * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
 	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
 	_sed = float(modo == "seduto") if subito else G.segui(_sed, float(modo == "seduto"), 5, dt); var oc := Vector3(p.x, _cam_y, p.z); if _sed > 0.002 and sede != Vector3.INF: oc = oc.lerp(sede + Vector3(0, 0.76, 0), _sed)
 	cam.global_transform = Transform3D(b, oc + b * Vector3(bx, bo, 0) + b * sh)

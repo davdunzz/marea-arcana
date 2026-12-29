@@ -103,7 +103,7 @@ func _process(dt: float) -> void:
 	for k in muti.keys(): muti[k] -= dt; if muti[k] <= 0.0: muti.erase(k); G.ui.agg_incantesimi()
 	attesa = maxf(attesa - dt, 0.0); nascosto = maxf(nascosto - dt, 0.0); _colpi(dt); _tieni(dt); _scudo(dt); _arte(dt)
 	if globo:
-		var t := Time.get_ticks_msec() * 0.001; var c: Camera3D = G.pg.cam; var m := c.global_position + c.global_basis * Vector3(-0.75 + sin(t * 1.1) * 0.08, 0.35 + sin(t * 1.7) * 0.07, -1.5); globo.global_position = G.segui3(globo.global_position, m, 5, dt)
+		var t := int(Engine.get_process_frames() * 41.6667) * 0.001; var c: Camera3D = G.pg.cam; var m := c.global_position + c.global_basis * Vector3(-0.75 + sin(t * 1.1) * 0.08, 0.35 + sin(t * 1.7) * 0.07, -1.5); globo.global_position = G.segui3(globo.global_position, m, 5, dt)
 	for l in lastre.duplicate():
 		l.t -= dt
 		if l.t < 1.5: l.nodo.scale = Vector3.ONE * maxf(l.t / 1.5, 0.01)
@@ -289,7 +289,7 @@ func _legami() -> void:
 	## i fili d'oro tra i nemici legati
 	_fili_im.clear_surfaces(); var l: Array = G.nemici.vivi.filter(func(e): return is_instance_valid(e) and not e.morto and e.legato > 0.0)
 	if l.size() < 2: return
-	var t := Time.get_ticks_msec() * 0.001; var c: Vector3 = G.pg.cam.global_position
+	var t := int(Engine.get_process_frames() * 41.6667) * 0.001; var c: Vector3 = G.pg.cam.global_position
 	for i in l.size() - (1 if l.size() == 2 else 0):
 		var a: Vector3 = l[i].pos_centro(); var b: Vector3 = l[(i + 1) % l.size()].pos_centro(); _fili_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for k in 17: var q := k / 16.0; var v := a.lerp(b, q) + Vector3(0, -sin(q * PI) * 0.35 + sin(q * 14.0 - t * 6.0) * 0.05, 0); var la := (b - a).cross(c - v).normalized() * 0.028; var cc := Color(1.9, 1.4, 0.55, 0.55 + 0.35 * sin(q * 20.0 - t * 9.0)); _fili_im.surface_set_color(cc); _fili_im.surface_add_vertex(v + la); _fili_im.surface_set_color(cc); _fili_im.surface_add_vertex(v - la)
@@ -336,7 +336,7 @@ func _tieni(dt: float) -> void:
 	var c: Camera3D = G.pg.cam; var m := c.global_position - c.global_basis.z * dist_preso; m.y = maxf(m.y, G.alt(m.x, m.z) + 0.55); var v := (m - preso.global_position) * 7.0; preso.linear_velocity = preso.linear_velocity.lerp(v.limit_length(16.0), 1.0 - exp(-dt * 12.0)); preso.angular_velocity = preso.angular_velocity.lerp(Vector3(0.2, 0.7, 0.1), dt * 2.0)
 	if preso.global_position.distance_to(c.global_position) > 26.0: molla(); return
 	# filo di energia tra bacchetta e oggetto
-	var a: Vector3 = G.pg.punta(); var b := preso.global_position; var col := colore("vis"); var t := Time.get_ticks_msec() * 0.001; var lato := (b - a).cross(c.global_position - a).normalized()
+	var a: Vector3 = G.pg.punta(); var b := preso.global_position; var col := colore("vis"); var t := int(Engine.get_process_frames() * 41.6667) * 0.001; var lato := (b - a).cross(c.global_position - a).normalized()
 	for f in 3:
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for i in 25:

@@ -442,7 +442,7 @@ func _aggiorna_stanza(subito: bool) -> void:
 		vic.sort(); _anticipa(vic.map(func(x): return x[1]))
 	if absf(_buio - buio) > 0.001 or subito: for k in stanze: _luci_stanza(k)
 	elif buio < 0.5 and stanze[dentro].has_meta("mesh"):
-		var t := Time.get_ticks_msec() * 0.001; var f: float = LUCE * float(STANZE[dentro].get("k", 1.0)) * (1.0 - _buio * 0.92) * (1.0 + 0.018 * sin(t * 7.0) + 0.014 * sin(t * 11.3))
+		var t := int(Engine.get_process_frames() * 41.6667) * 0.001; var f: float = LUCE * float(STANZE[dentro].get("k", 1.0)) * (1.0 - _buio * 0.92) * (1.0 + 0.018 * sin(t * 7.0) + 0.014 * sin(t * 11.3))
 		for m in stanze[dentro].get_meta("mesh"): (m as MeshInstance3D).set_instance_shader_parameter("luci", Vector4(f, f, f, 0.9 + G.cielo.lampo * 2.0))
 
 func _nome_stanza(s: String) -> void:

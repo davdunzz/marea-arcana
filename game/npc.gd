@@ -121,7 +121,7 @@ func _process(dt: float) -> void:
 	if d > 90.0 or not is_visible_in_tree():
 		if not rotta.is_empty(): _marcia(dt, 9e9)
 		anim.active = false; return
-	_taci -= dt; parla_t = maxf(parla_t - dt, 0.0); segno.position.y = 2.45 * scala + sin(Time.get_ticks_msec() * 0.003) * 0.06; var seduto := gesto.begins_with("seduto")
+	_taci -= dt; parla_t = maxf(parla_t - dt, 0.0); segno.position.y = 2.45 * scala + sin(int(Engine.get_process_frames() * 41.6667) * 0.003) * 0.06; var seduto := gesto.begins_with("seduto")
 	var mira := _yaw0; var cammina := false
 	if _occhi:
 		if _occhi.target_node.is_empty(): _occhi.target_node = _occhi.get_path_to(G.pg.cam)

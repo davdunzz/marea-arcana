@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cenfcg433dsx4"
+path="res://.godot/imported/scia.glsl-00bf9ba1cf8246fe7614041d1dfbc2d8.res"
+
+[deps]
+
+source_file="res://shaders/scia.glsl"
+dest_files=["res://.godot/imported/scia.glsl-00bf9ba1cf8246fe7614041d1dfbc2d8.res"]
+
+[params]
+

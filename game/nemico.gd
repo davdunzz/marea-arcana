@@ -236,14 +236,14 @@ func ritratto() -> Array:
 	var a := 0; if anim and an != "": a = anim.get_animation_list().find(an) + 1
 	return [uid, tipo, global_position, _yaw, a, clampf(vita / maxf(vita0, 1.0), 0.0, 1.0), grande, (1 if gelato > 0.0 else 0) | (2 if brucia > 0.0 else 0) | (4 if tempra > 0.0 else 0) | (8 if tipo == "granchio" and mod.sotto > 0.5 else 0) | (16 if fase == "dorme" else 0), nome, float(mod.vel) if tipo == "granchio" else (anim.speed_scale if anim else 1.0)]
 func specchia(q: Array) -> void:
-	_ult_v = Time.get_ticks_msec(); _arr = [q[2], q[3]]; vita = vita0 * clampf(q[5], 0.0, 1.0); var s: int = q[7]; gelato = 0.3 if s & 1 else 0.0; tempra = 0.3 if s & 4 else 0.0; brucia = 0.3 if s & 2 else 0.0
+	_ult_v = int(Engine.get_process_frames() * 41.6667); _arr = [q[2], q[3]]; vita = vita0 * clampf(q[5], 0.0, 1.0); var s: int = q[7]; gelato = 0.3 if s & 1 else 0.0; tempra = 0.3 if s & 4 else 0.0; brucia = 0.3 if s & 2 else 0.0
 	if tipo == "granchio": mod.vel = clampf(q[9], 0.0, 1.0); mod.sotto = 1.0 if s & 8 else 0.0
 	elif anim:
 		var l := anim.get_animation_list(); var k: int = q[4] - 1; if k >= 0 and k < l.size(): anima(l[k])
 		anim.speed_scale = clampf(q[9], 0.0, 2.0)
 	if (q[2] as Vector3).distance_to(global_position) > 14.0: global_position = q[2]
 func _riflesso(dt: float) -> void:
-	if Time.get_ticks_msec() - _ult_v > 1600: svanisci(); return
+	if int(Engine.get_process_frames() * 41.6667) - _ult_v > 1600: svanisci(); return
 	if _arr.is_empty(): return
 	global_position = global_position.lerp(_arr[0], 1.0 - exp(-dt * 9.0)); _yaw = lerp_angle(_yaw, _arr[1], 1.0 - exp(-dt * 9.0)); mod.rotation.y = _yaw
 	var k := 1 if gelato > 0.0 else (2 if tempra > 0.0 else (3 if brucia > 0.0 else 0)); if k != _velo: _velo = k; for m in _maglie: if is_instance_valid(m): m.material_overlay = _strato(k)
@@ -295,7 +295,7 @@ func _process(dt: float) -> void:
 		elif d.tiro > 0.0 and dist < d.tiro and dist > att * 1.6 and _att <= 0.0 and frena > 0.5:
 			_att = randf_range(2.0, 3.4); _blocca = 0.9; _anim(3, 1.2, true); _carica(); get_tree().create_timer(0.45).timeout.connect(_tira)
 		else: vel = d.vel if dist > att * 0.85 else 0.0
-		if d.tiro > 0.0 and dist < d.tiro * 0.55 and dist > att * 1.3: dir = (dir + dir.cross(Vector3.UP) * sin(_casa.x + Time.get_ticks_msec() * 0.0006) * 0.9).normalized(); vel *= 0.75
+		if d.tiro > 0.0 and dist < d.tiro * 0.55 and dist > att * 1.3: dir = (dir + dir.cross(Vector3.UP) * sin(_casa.x + int(Engine.get_process_frames() * 41.6667) * 0.0006) * 0.9).normalized(); vel *= 0.75
 		if tipo == "affogato": vel *= 1.0 if dist > 7.0 else 1.75
 		if tipo == "serpente" and _att > 1.2: dir = -dir; vel = d.vel
 	else:
@@ -316,7 +316,7 @@ func _sposta(np: Vector3, dt: float, su := 0.0) -> void:
 	if y < (0.05 if tipo not in ["affogato", "granchio"] else -1.1) and G.mondo.bioma(np.x, np.z).g < 0.3: np = global_position; y = G.alt(np.x, np.z)
 	if G.in_scuola(): np = _muri(np); y = np.y
 	var salto := sin(PI * clampf(1.0 - _su / _su0, 0.0, 1.0)) * 2.4 if _su > 0.0 else 0.0
-	np.y = G.segui(global_position.y, maxf(y, -0.1 if tipo not in ["affogato", "granchio"] else -1.1) + su + salto + (0.12 + sin(Time.get_ticks_msec() * 0.002 + _casa.x) * 0.10 if mat_ombra else 0.0), 12, dt); global_position = np
+	np.y = G.segui(global_position.y, maxf(y, -0.1 if tipo not in ["affogato", "granchio"] else -1.1) + su + salto + (0.12 + sin(int(Engine.get_process_frames() * 41.6667) * 0.002 + _casa.x) * 0.10 if mat_ombra else 0.0), 12, dt); global_position = np
 
 func _carica() -> void:
 	## un attimo di luce nella mano prima del colpo: il segnale per schivare
@@ -355,7 +355,7 @@ func _verso_suo(v: float) -> void:
 func _vespa(dt: float, v: Vector3, dist: float, vede: bool) -> void:
 	_tf -= dt; if fase == "": fase = "gira"; _tf = randf_range(1.0, 2.5)
 	if (travolto > 0.0 or gelato > 0.0 or stordito > 0.0) and fase != "terra": _fase("terra", 2.6); G.suono.qui("s_atterra", global_position, -6, 1.5)
-	var mira_y := 1.75 + sin(Time.get_ticks_msec() * 0.004 + _casa.x) * 0.35; var dir := Vector3.ZERO; var vel: float = d.vel; var piano := Vector3(v.x, 0, v.z)
+	var mira_y := 1.75 + sin(int(Engine.get_process_frames() * 41.6667) * 0.004 + _casa.x) * 0.35; var dir := Vector3.ZERO; var vel: float = d.vel; var piano := Vector3(v.x, 0, v.z)
 	match fase:
 		"terra": mira_y = 0.12; vel = 0.0; mod.rotation.z = lerp_angle(mod.rotation.z, 1.3, dt * 6.0); if _tf <= 0.0 and gelato <= 0.0: _fase("gira", 1.6); mod.rotation.z = 0.0
 		"picchia":

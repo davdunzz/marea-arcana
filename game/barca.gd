@@ -143,7 +143,7 @@ func _physics_process(dt: float) -> void:
 	var h: float = G.mare.livello(np.x, np.z); _y = G.segui(_y, h, 4.5, dt); np.y = _y
 	var nn: Vector3 = G.mare.normale(np.x, np.z, 2.6); var fw := a; var r := nn.cross(fw).normalized(); fw = r.cross(nn).normalized(); var b := Basis(r, nn, fw) * Basis(Vector3.BACK, timone * vel * 0.011) * Basis(Vector3.RIGHT, -vel * 0.004); _rn = Basis(Vector3.UP, rotta).inverse() * b; _rn = Basis(Vector3.UP, rotta) * _rn * Basis(Vector3.UP, -rotta)
 	global_transform = Transform3D(global_basis.orthonormalized().slerp(b.orthonormalized(), 1.0 - exp(-dt * 6.0)), np)
-	_gon = G.segui(_gon, 1.0 + sin(Time.get_ticks_msec() * 0.0017) * 0.06 + spinta * 0.5 if mira > 0.5 else 0.28, 1.6, dt); vela.rotation.y = G.segui(vela.rotation.y, timone * 0.22 + 0.10, 2, dt); vela.scale.z = _gon; lume.light_energy = G.cielo.notte * (1.8 if _polena < 0 else 3.0) + (0.8 if _polena >= 0 and G.cielo.nebbia_extra > 0.4 else 0.0)
+	_gon = G.segui(_gon, 1.0 + sin(int(Engine.get_process_frames() * 41.6667) * 0.0017) * 0.06 + spinta * 0.5 if mira > 0.5 else 0.28, 1.6, dt); vela.rotation.y = G.segui(vela.rotation.y, timone * 0.22 + 0.10, 2, dt); vela.scale.z = _gon; lume.light_energy = G.cielo.notte * (1.8 if _polena < 0 else 3.0) + (0.8 if _polena >= 0 and G.cielo.nebbia_extra > 0.4 else 0.0)
 	if G.insieme == null or G.insieme.scafo_mare == null: G.mare.mat.set_shader_parameter("barca", global_transform.affine_inverse()); G.mare.mat.set_shader_parameter("barca_on", 1.0)
 	spruzzi.emitting = vel > 3.5; spruzzi.amount_ratio = clampf(vel / 14.0, 0.05, 1.0)
 	if absf(vel) > 1.0: G.mare.scia(global_position - a * 2.6, absf(vel) / 11.0)
