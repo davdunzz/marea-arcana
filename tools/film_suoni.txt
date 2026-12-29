@@ -1,0 +1,12 @@
+^Strings/(Violin|Viola|Cello) Section/(susVib|susvib|Spic|spic|Trem|trem)/
+^Strings/Solo Contrabass/(SusVib|Spic)/
+^Strings/Harp/
+^Brass/F Horn/(sus|stac)/
+^Brass/Trumpet/(sus|susvib|stac)/
+^Brass/Tenor Trombone/(sus|stac)/
+^Brass/Tuba/(sus|stac)/
+^Woodwinds/Flute/(susvib|expvib|stac)/
+^Woodwinds/Oboe/Vib/
+^Percussion/(BDrumNewhit|cymbal|gong|susCymb1-(cresc|hit)|timp|Snare2|BellTree|Anvil|TB_hit|Timpani/)
+^VSCO 1 Percussion/drums/(bass|other|tenor)
+^VSCO 1 Percussion/varMetal/(Gong|Cymbals)

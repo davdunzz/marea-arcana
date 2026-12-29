@@ -4,9 +4,6 @@ on:
     branches: [film]
 permissions:
   contents: read
-concurrency:
-  group: film
-  cancel-in-progress: false
 env:
   GODOT_VERSION: '4.7.2'
 jobs:
@@ -28,12 +25,13 @@ jobs:
     needs: elenco
     if: needs.elenco.outputs.suoni != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tools
       - run: |
-          sudo apt-get install -y -q ffmpeg > /dev/null
+          (sudo apt-get update -q; sudo apt-get install -y -q ffmpeg) > /tmp/apt.log 2>&1
           bash tools/film_suoni.sh "${{ needs.elenco.outputs.suoni }}"
       - uses: actions/upload-artifact@v4
         with:
