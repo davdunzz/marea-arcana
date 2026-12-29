@@ -17,10 +17,21 @@ class Galleggia extends Node3D:
 		base += vel * dt; var h: float = G.mare.livello(base.x, base.z); var n: Vector3 = G.mare.normale(base.x, base.z, 7.0); var t := int(Engine.get_process_frames() * 41.6667) * 0.001
 		global_position = Vector3(base.x, h + fondo, base.z); var b := Basis(Vector3.UP, giro); global_basis = (Basis(Quaternion(Vector3.UP, n)) * b * Basis(Vector3.BACK, sin(t * 0.8) * 0.10 * rull) * Basis(Vector3.RIGHT, sin(t * 1.05 + 1.0) * 0.06 * rull)).orthonormalized().scaled(scale)
 
+static var _foglio: ArrayMesh
+static func foglio() -> ArrayMesh:
+	## un foglio vero: alto, un po' arricciato, non un quadrato piatto
+	if _foglio: return _foglio
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); const A := 5; const B := 7
+	for j in B + 1:
+		for i in A + 1:
+			var u := float(i) / A; var v := float(j) / B; st.set_uv(Vector2(u, v)); st.add_vertex(Vector3((u - 0.5) * 0.25, (0.5 - v) * 0.34, 0.045 * sin(u * 2.6 + v * 1.7) + 0.05 * (v - 0.5) * (v - 0.5) * 4.0 * (0.4 + u)))
+	for j in B:
+		for i in A: var k := j * (A + 1) + i; for q in [k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1]: st.add_index(q)
+	st.generate_normals(); st.generate_tangents(); _foglio = st.commit(); _foglio.surface_set_material(0, Mats.prendi("pagina_volo")); return _foglio
 static func _pagine(n: Node3D, p: Vector3, quante := 60, vel := 4.0, vita := 5.0, dir := Vector3(1, 0.4, 0.3)) -> GPUParticles3D:
 	## fogli che volano
 	var q := Fx.emetti(n, {"n": quante, "vita": vita, "m": Mats.prendi("pagina"), "dim": 0.34, "vel": vel * 0.6, "vel2": vel * 1.4, "dir": dir.normalized(), "spread": 34, "turb": 2.6, "forma": 0.5, "grav": Vector3(0, -0.25, 0), "col": [Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)], "aabb": 60.0}); q.global_position = p
-	var m: ParticleProcessMaterial = q.process_material; m.angle_min = -180.0; m.angle_max = 180.0; m.angular_velocity_min = -160.0; m.angular_velocity_max = 160.0; q.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY; return q
+	q.draw_pass_1 = foglio(); var m: ParticleProcessMaterial = q.process_material; m.angle_min = -180.0; m.angle_max = 180.0; m.angular_velocity_min = -160.0; m.angular_velocity_max = 160.0; q.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY; return q
 
 static func _nave(p: Vector3, gr: float, sc := 1.0) -> Node3D:
 	var n := Galleggia.new(); n.base = p; n.fondo = -2.3; n.giro = deg_to_rad(gr); G.regia.palco().add_child(n); var m := Mats.scena("oggetti/veliero"); n.add_child(m); m.scale = Vector3.ONE * sc; return n

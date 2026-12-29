@@ -195,6 +195,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"vetroV", "vetroR", "vetroA": return piatto(col, "", 0.08, 0.1, 0.35)
 		"pietraR": var m := piatto(col, "pietra", 0.85, 0.0, 0.0, 0.8); m.set_shader_parameter("grana", _tx("terreno_roccia")) if false else null; return m
 		"stendA", "stendV", "stendO", "arazzo", "cuoio", "carta", "cera", "paglia", "nero", "libroR", "libroB", "libroV", "libroG", "libroP": return piatto(col, "stoffa", 0.9)
+		"pagina_volo": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("pagina"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.9; m.emission_enabled = true; m.emission_texture = _tx("pagina"); m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission = Color(1.0, 0.86, 0.62); m.emission_energy_multiplier = 0.20; m.backlight_enabled = true; m.backlight = Color(0.45, 0.36, 0.22); return m
 		"pagina": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("pagina"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(1.0, 0.85, 0.5); m.emission_energy_multiplier = 0.55; return m
 		"spiga": var m := ShaderMaterial.new(); m.shader = sh("spiga"); return m
 		"gambo": return piatto(Color(0.80, 0.78, 0.66), "", 0.6)
