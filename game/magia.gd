@@ -272,7 +272,7 @@ func _arte(dt: float) -> void:
 		if b.t <= 0.0: braci.erase(b); b.pa.emitting = false; var n: Node3D = b.nodo; n.create_tween().tween_callback(n.queue_free).set_delay(1.0)
 	for t in turbini.duplicate():
 		t.t -= dt; t.s -= dt; var n: Node3D = t.nodo; var p := n.global_position + (t.v as Vector3) * dt; p.y = G.segui(n.global_position.y, maxf(G.alt(p.x, p.z), 0.0) if not G.in_scuola() else n.global_position.y, 10, dt); n.global_position = p; n.scale = Vector3.ONE * clampf(t.t * 2.0, 0.05, 1.0)
-		for e in G.nemici.vicini(p, t.r + 3.5): if e.padrone == 0: e.risucchia(p, dt, t.r)
+		for e in G.nemici.vicini(p, t.r + 3.5): if G.nemici.di_chi(e) <= 0: e.risucchia(p, dt, t.r)
 		if t.s <= 0.0: t.s = 0.5; for e in (G.nemici.vicini(p, t.r + 1.0) if not t.has("finto") else []): e.danno(4.0 * potenza("ventus"), "eco", p)
 		if t.t <= 0.0: turbini.erase(t); n.queue_free()
 	for s in scagliati.duplicate():
@@ -357,6 +357,7 @@ func fai_ventus() -> void:
 	G.suono.fai("s_ventus", -4); var o: Vector3 = G.pg.global_position + Vector3(0, 1.2, 0); var d: Vector3 = G.pg.guarda(); var col := colore("ventus")
 	if G.pg.immerso: G.pg.spinta_sub = G.pg.guarda() * 15.0; G.pg.bolle(o + Vector3(0, 1.2, 0) + G.pg.guarda(), 24, 0.10)
 	if G.pg.modo == "barca": G.barca.raffica(); _vento_fx(o + Vector3(0, 1, 0), G.barca.avanti()); return
+	if G.pg.modo == "bordo": G.insieme.soffia(); _vento_fx(o + Vector3(0, 1, 0), Basis(Vector3.UP, G.insieme.verso()) * Vector3.BACK); return
 	if d.y < -0.62:
 		G.pg.velocity = Vector3(G.pg.velocity.x * 1.25, 12.5 if grado("ventus") < 1 else 14.6, G.pg.velocity.z * 1.25); G.pg.floor_snap_length = 0.0; G.pg._coyote = 0.0; G.pg.global_position.y += 0.1; Fx.emetti(self, {"pos": G.pg.global_position, "una": true, "n": 40, "vita": 0.7, "m": Fx.mat(0, 1.0), "dim": 0.5, "vel": 3.0, "vel2": 7.0, "anello": 0.8, "dir": Vector3.UP, "spread": 60, "damp": 5.0, "col": [Color(col, 0.6), Color(col, 0)]}); _tocca("ventus", G.pg.global_position, 2.0); return
 	if G.vivo and not G.in_scuola(): G.vivo.raffica(o, d, 11.0, 8.0)

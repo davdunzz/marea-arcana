@@ -10,20 +10,24 @@ var quieti: Array = []             # [Vector2, raggio]: zone sicure
 func crea(tipo: String, p: Vector3, scena := "", grande := 1.0, nome := "") -> Node3D:
 	var n := Nemico.new(); n.tipo = tipo; n.scena = scena; n.grande = grande; n.nome = nome; n.uid = G.insieme.numero() if G.insieme else 0; add_child(n); n.metti(p); vivi.append(n); n.tree_exiting.connect(func(): vivi.erase(n)); return n
 
+static func di_chi(e) -> int:
+	## 0 e' mio, un numero e' di quell'amico, -1 non si divide con nessuno (duellanti, Aurelio, la Muta, gli squali)
+	return e.padrone if is_instance_valid(e) and e is Nemico else -1
+
 # ---------- i nemici degli amici: si vedono e si colpiscono, ma li muove chi li ha svegliati
 func ombra(id: int, q: Array) -> void:
 	## q: numero, tipo, posto, verso, animazione, vita, grandezza, stati, nome, extra. Arriva da fuori: si controlla
 	if q.size() != 10 or not q[0] is int or not q[1] is String or not Nemico.DATI.has(q[1]) or not q[2] is Vector3 or not (q[2] as Vector3).is_finite() or not q[3] is float or not q[4] is int or not q[5] is float or not q[6] is float or not q[7] is int or not q[8] is String or not q[9] is float: return
 	var e = null
-	for x in vivi: if is_instance_valid(x) and x.padrone == id and x.uid == q[0]: e = x; break
+	for x in vivi: if di_chi(x) == id and x.uid == q[0]: e = x; break
 	if e == null:
-		if (q[2] as Vector3).distance_to(G.pg.global_position) > 170.0 or vivi.filter(func(x): return is_instance_valid(x) and x.padrone != 0).size() >= 24: return
+		if (q[2] as Vector3).distance_to(G.pg.global_position) > 170.0 or vivi.filter(func(x): return di_chi(x) > 0).size() >= 24: return
 		var n := Nemico.new(); n.tipo = q[1]; n.grande = clampf(q[6], 0.5, 3.0); n.nome = (q[8] as String).substr(0, 30); n.padrone = id; n.uid = q[0]; n.scena = "amici"; add_child(n); n.metti(q[2]); vivi.append(n); n.tree_exiting.connect(func(): vivi.erase(n)); e = n
 	if not e.morto: e.specchia(q)
 func ombra_cade(id: int, uid: int, mio: bool) -> void:
-	for x in vivi: if is_instance_valid(x) and x.padrone == id and x.uid == uid and not x.morto: x.cade(mio); return
+	for x in vivi: if di_chi(x) == id and x.uid == uid and not x.morto: x.cade(mio); return
 func via_ombre(id := 0) -> void:
-	for x in vivi.duplicate(): if is_instance_valid(x) and x.padrone != 0 and (id == 0 or x.padrone == id): x.queue_free()
+	for x in vivi.duplicate(): if di_chi(x) > 0 and (id == 0 or x.padrone == id): x.queue_free()
 	vivi = vivi.filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion())
 func di_scena(s: String) -> int: return vivi.filter(func(e): return e.scena == s and not e.morto).size()
 
@@ -36,8 +40,8 @@ func _process(dt: float) -> void:
 	_t -= dt
 	if _t > 0.0: return
 	_t = 2.5; var o: Vector3 = G.pg.global_position; vivi = vivi.filter(func(e): return is_instance_valid(e))
-	for e in vivi.duplicate(): if e.padrone == 0 and e.scena == "" and (e.global_position.distance_to(o) > 120.0 or (sicuro(e.global_position) and not e.arrabbiato)): e.svanisci()
-	if not liberi or G.mondo.nome != "brumaria" or G.pg.modo in ["barca", "scopa"] or sicuro(o) or G.pg.fermo: return
+	for e in vivi.duplicate(): if di_chi(e) <= 0 and e.scena == "" and (e.global_position.distance_to(o) > 120.0 or (sicuro(e.global_position) and not e.arrabbiato)): e.svanisci()
+	if not liberi or G.mondo.nome != "brumaria" or G.pg.modo in ["barca", "bordo", "scopa"] or sicuro(o) or G.pg.fermo: return
 	var n := vivi.filter(func(e): return e.scena == "" and not e.morto).size(); var notte: float = G.cielo.notte
 	var mx := int(round(lerpf(2.0, 5.0, notte) * [0.6, 1.0, 1.4][int(G.opz.get("difficolta", 1))]))
 	if n >= mx or randf() > lerpf(0.10, 0.34, notte): return

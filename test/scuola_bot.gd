@@ -158,8 +158,8 @@ func duelli() -> bool:
 		await b.aspetta(0.6); var t: float = b.t_sim + 130.0; var base := G.dati.duplicate(true)
 		while G.lezioni.corso in ["schivata", "parata"] and b.t_sim < t:
 			G.pg.auto_mov = Vector2.ZERO
-			if G.lezioni.corso == "schivata": if _pericolo(3.0): G.pg.auto_mov = Vector2(1 if randf() < 0.5 else -1, 0); await b.passo_(); G.pg.schiva()
-			elif _pericolo(3.6) and G.magia.attesa <= 0.0: G.magia.scegli("scutum"); G.magia.premi()
+			if G.lezioni.corso == "schivata" and _pericolo(3.0): G.pg.auto_mov = Vector2(1 if randf() < 0.5 else -1, 0); await b.passo_(); G.pg.schiva()
+			elif G.lezioni.corso != "schivata" and _pericolo(3.6) and G.magia.attesa <= 0.0: G.magia.scegli("scutum"); G.magia.premi()
 			await b.passo_()
 		if G.lezioni.corso == "duello": await duella()
 		if G.lezioni.corso in ["schivata", "parata"]: b.male("addestramento %s senza fine" % G.lezioni.corso); return false

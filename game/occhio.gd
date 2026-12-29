@@ -28,7 +28,7 @@ func _ready() -> void:
 
 func attivo() -> bool: return aperto > 0.02
 func _vale() -> bool:
-	return G.gioco.in_gioco and bool(G.dati.get("cannocchiale", false)) and not G.pg.fermo and G.ui.schermo == null and G.ui.dial.is_empty() and not G.in_scuola() and G.pg.modo in ["piedi", "seduto", "barca", "scopa"] and not G.pg.immerso
+	return G.gioco.in_gioco and bool(G.dati.get("cannocchiale", false)) and not G.pg.fermo and G.ui.schermo == null and G.ui.dial.is_empty() and not G.in_scuola() and G.pg.modo in ["piedi", "seduto", "barca", "bordo", "scopa"] and not G.pg.immerso
 func stringe() -> float: return lerpf(1.0, zoom, smoothstep(0.0, 1.0, aperto))
 func campo(f: float) -> float: return rad_to_deg(2.0 * atan(tan(deg_to_rad(f) * 0.5) / stringe())) if attivo() else f
 func dolce() -> float: return 1.0 / stringe() if attivo() else 1.0

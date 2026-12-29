@@ -65,18 +65,18 @@ func sali() -> void:
 	G.pg.modo = "barca"; G.pg.yaw = rotta + PI; G.pg.pitch = -0.05; G.suono.fai("s_cigolio", -4); corpo.collision_layer = 0; G.ui.suggerisci("{avanti} vela · {indietro} frena · {sinistra} {destra} timone · {usa} scendi", 7.0)
 
 func scendi() -> void:
+	var yw: float = G.pg.yaw; var best := riva(global_transform); G.pg.modo = "piedi"; corpo.collision_layer = 1; vel *= 0.2; G.pg.teletrasporta(best, yw); G.pg._cam_y = best.y + 1.6
+func riva(T: Transform3D) -> Vector3:
 	# cerca terra o molo vicino, altrimenti in acqua accanto alla barca
 	var best := Vector3.INF; var bd := 1e9; var sp := get_world_3d().direct_space_state
 	for r in [2.4, 3.4, 4.6, 6.0, 7.5, 9.0]:
 		for i in 16:
-			var a := i * TAU / 16; var p := global_position + Vector3(cos(a) * r, 0, sin(a) * r); var y: float = G.alt(p.x, p.z); var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 4.5, 0), p - Vector3(0, 1, 0), 1); q.exclude = [corpo.get_rid()]; var h := sp.intersect_ray(q)
+			var a := i * TAU / 16; var p := T.origin + Vector3(cos(a) * r, 0, sin(a) * r); var y: float = G.alt(p.x, p.z); var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 4.5, 0), p - Vector3(0, 1, 0), 1); q.exclude = [corpo.get_rid()]; var h := sp.intersect_ray(q)
 			if h: y = maxf(y, h.position.y)
 			if y > 0.25 and y < 3.4 and r < bd: bd = r; best = Vector3(p.x, y + 0.15, p.z)
 		if best != Vector3.INF: break
-	G.pg.modo = "piedi"; corpo.collision_layer = 1; vel *= 0.2
-	var yw: float = G.pg.yaw
-	if best == Vector3.INF: best = to_global(Vector3(2.2, 0.0, 0)); best.y = -0.6
-	G.pg.teletrasporta(best, yw); G.pg._cam_y = best.y + 1.6
+	if best == Vector3.INF: best = T * Vector3(2.2, 0.0, 0); best.y = -0.6
+	return best
 
 var _qs: PhysicsShapeQueryParameters3D
 func _tocca_a(p: Vector3) -> bool:
@@ -144,7 +144,7 @@ func _physics_process(dt: float) -> void:
 	var nn: Vector3 = G.mare.normale(np.x, np.z, 2.6); var fw := a; var r := nn.cross(fw).normalized(); fw = r.cross(nn).normalized(); var b := Basis(r, nn, fw) * Basis(Vector3.BACK, timone * vel * 0.011) * Basis(Vector3.RIGHT, -vel * 0.004); _rn = Basis(Vector3.UP, rotta).inverse() * b; _rn = Basis(Vector3.UP, rotta) * _rn * Basis(Vector3.UP, -rotta)
 	global_transform = Transform3D(global_basis.orthonormalized().slerp(b.orthonormalized(), 1.0 - exp(-dt * 6.0)), np)
 	_gon = G.segui(_gon, 1.0 + sin(Time.get_ticks_msec() * 0.0017) * 0.06 + spinta * 0.5 if mira > 0.5 else 0.28, 1.6, dt); vela.rotation.y = G.segui(vela.rotation.y, timone * 0.22 + 0.10, 2, dt); vela.scale.z = _gon; lume.light_energy = G.cielo.notte * (1.8 if _polena < 0 else 3.0) + (0.8 if _polena >= 0 and G.cielo.nebbia_extra > 0.4 else 0.0)
-	G.mare.mat.set_shader_parameter("barca", global_transform.affine_inverse()); G.mare.mat.set_shader_parameter("barca_on", 1.0)
+	if G.insieme == null or G.insieme.scafo_mare == null: G.mare.mat.set_shader_parameter("barca", global_transform.affine_inverse()); G.mare.mat.set_shader_parameter("barca_on", 1.0)
 	spruzzi.emitting = vel > 3.5; spruzzi.amount_ratio = clampf(vel / 14.0, 0.05, 1.0)
 	if absf(vel) > 1.0: G.mare.scia(global_position - a * 2.6, absf(vel) / 11.0)
 	_cig -= dt * (0.4 + absf(vel) * 0.1)

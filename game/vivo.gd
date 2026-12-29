@@ -226,9 +226,10 @@ func lume(e: Dictionary, acceso: bool) -> void:
 	if acceso and e.che == "braciere" and not n.get_children().any(func(c): return c.has_meta("fuoco")): Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8)
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		for s in m.mesh.get_surface_count():
-			var mt: Material = m.mesh.surface_get_material(s) if not acceso else null
-			if acceso: if m.has_meta("spenta%d" % s): m.set_surface_override_material(s, m.get_meta("spenta%d" % s)); m.remove_meta("spenta%d" % s)
+			var mt: Material = m.get_active_material(s) if not acceso else null
+			if acceso and m.has_meta("spenta%d" % s): m.set_surface_override_material(s, m.get_meta("spenta%d" % s)); m.remove_meta("spenta%d" % s)
 			elif mt is StandardMaterial3D and mt.emission_enabled: m.set_meta("spenta%d" % s, m.get_surface_override_material(s)); var b: StandardMaterial3D = mt.duplicate(); b.emission_enabled = false; m.set_surface_override_material(s, b)
+			elif mt is ShaderMaterial and float(mt.get_shader_parameter("luminoso") if mt.get_shader_parameter("luminoso") != null else 0.0) > 0.1: m.set_meta("spenta%d" % s, m.get_surface_override_material(s)); var b: ShaderMaterial = mt.duplicate(); b.set_shader_parameter("luminoso", 0.0); m.set_surface_override_material(s, b)
 
 # ---------- quello che fa la magia
 func colpito(tipo: String, p: Vector3, forza := 1.0) -> void:

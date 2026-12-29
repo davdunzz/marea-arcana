@@ -102,8 +102,9 @@ func salva() -> void:
 # ---------- avvio e mappe
 func _menu_iniziale() -> void:
 	G.ui.caricamento("Il mare si alza…"); await get_tree().process_frame; await get_tree().process_frame; await _carica_mappa("isola"); G.cielo.ora = 18.35; G.cielo.scorre = false; G.cielo.copertura = 0.5; G.suono.forzato = "tema"; G.ui.fine_caricamento(); mostra_menu(); await G.ui.dissolvi(0.0, 1.5)
+	var rete := Array(OS.get_cmdline_user_args()).filter(func(x): return x.begins_with("prova-rete="))
 	if "prova-avvio" in OS.get_cmdline_user_args(): _prova_avvio()
-	for x in OS.get_cmdline_user_args(): if x.begins_with("prova-rete="): _prova_rete(x.get_slice("=", 1))
+	elif not rete.is_empty(): _prova_rete(String(rete[0]).get_slice("=", 1))
 	else: _novita()
 
 func _prova_avvio() -> void:
@@ -322,7 +323,8 @@ func _pi(x: Dictionary) -> Vector3: return x.n.global_position if x.n is Node3D 
 
 func _cerca() -> void:
 	vicino = {}; if G.pg.fermo or not in_gioco: G.ui.lab_prompt.text = ""; return
-	if G.pg.modo == "barca": vicino = {"id": "scendi", "t": "Scendi dalla barca" if absf(G.barca.vel) < 2.5 else "", "f": G.barca.scendi}; _rotta()
+	if G.pg.modo == "barca": vicino = {"id": "scendi", "t": "Scendi dalla barca" if absf(G.barca.vel) < 2.5 else "", "f": G.barca.scendi}; _rotta(G.barca.global_position)
+	elif G.pg.modo == "bordo": vicino = {"id": "scendi", "t": "Scendi dalla barca", "f": G.insieme.scendi}; _rotta(G.pg.global_position)
 	else:
 		var o: Vector3 = G.pg.global_position + Vector3(0, 1.0, 0); var d: Vector3 = G.pg.guarda(); var m := -1e9
 		for x in inter:
@@ -331,13 +333,14 @@ func _cerca() -> void:
 			if dist < x.r + 0.6: var s := v.normalized().dot(d) * 5.0 - dist * 0.3; if s > m: m = s; vicino = x
 		if G.barca.pronta and G.barca.global_position.distance_to(G.pg.global_position) < 6.2:      # con qualcuno di fianco sul molo decide lo sguardo
 			var v: Vector3 = G.barca.global_position + Vector3(0, 0.8, 0) - G.pg.cam.global_position; if vicino.is_empty() or v.normalized().dot(d) * 5.0 - Vector2(v.x, v.z).length() * 0.3 > m: vicino = {"id": "sali", "t": "Sali sulla barca", "f": G.barca.sali}
+		if G.insieme.vivo(): var q: Dictionary = G.insieme.invito(); if not q.is_empty(): vicino = q
 	G.ui.lab_prompt.text = "" if vicino.is_empty() or vicino.t == "" else G.tt("[{usa}]  ") + G.tt(vicino.t)
 
-func _rotta() -> void:
+func _rotta(o: Vector3) -> void:
 	## ai bordi del mare si cambia mappa
 	if not G.storia.has_method("rotte"): return
 	var r: Dictionary = G.storia.rotte(); if r.is_empty(): return
-	if Vector2(G.barca.global_position.x - r.p.x, G.barca.global_position.z - r.p.z).length() < 150.0: vicino = {"id": "rotta", "t": "Fai rotta per " + r.nome, "f": func(): viaggia(r.mappa, r.righe)}
+	if Vector2(o.x - r.p.x, o.z - r.p.z).length() < 150.0: vicino = {"id": "rotta", "t": "Fai rotta per " + r.nome, "f": func(): viaggia(r.mappa, r.righe)}
 func usa() -> void: if not vicino.is_empty() and not G.pg.fermo: var x := vicino; vicino = {}; G.suono.fai("s_clic", -10); G.pg.braccia.gesto("prendi"); x.f.call()
 
 func mouse() -> void: if in_gioco and G.ui.schermo == null and not G.prova: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -397,7 +400,7 @@ func brano_zona() -> String:
 	if G.in_scuola(): return {"cripta": "cripta", "muto": "cripta"}.get(G.scuola.dentro, "scuola")
 	if G.isole: return G.isole.brano()
 	if G.cielo.interno > 0.6 or _zona == "astralba": return "astralba"
-	if G.pg.modo == "barca": return "mare"
+	if G.pg.modo in ["barca", "bordo"]: return "mare"
 	return {"isola": "isola", "paese": "villaggio", "borgo": "villaggio", "selva": "selva", "palude": "palude", "monte": "montagna", "rete": "villaggio", "vento": "villaggio", "cenere": "villaggio", "alba": "villaggio"}.get(_zona, "isola")
 
 func _process(dt: float) -> void:
@@ -425,7 +428,7 @@ func _conti(dt: float) -> void:
 	_t_conti += dt; if _t_conti < 0.5: return
 	var p: Vector3 = G.barca.global_position if G.pg.modo == "barca" else G.pg.global_position; var l := Vector2(p.x - _dov.x, p.z - _dov.z).length() if _dov != Vector3.INF else 0.0; _dov = p
 	if l < 45.0:
-		var k := "km_mare" if G.pg.modo == "barca" else ("km_volo" if G.pg.modo == "scopa" else ("km_sella" if G.pg.sella else ""))
+		var k := "km_mare" if G.pg.modo in ["barca", "bordo"] else ("km_volo" if G.pg.modo == "scopa" else ("km_sella" if G.pg.sella else ""))
 		if k != "" and l > 0.05: G.dati[k] = snappedf(float(G.dati.get(k, 0.0)) + l * 0.001, 0.0001)
 	if G.pg.immerso: G.dati["t_fondo"] = snappedf(float(G.dati.get("t_fondo", 0.0)) + _t_conti, 0.1)
 	_t_med += _t_conti; _t_conti = 0.0

@@ -7,7 +7,7 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 **Libro Secondo — La notte che manca.** La scuola da dentro: lezioni di pozioni, duelli, volo, creature e astronomia, le Case e i loro punti, un bambino di cui nessuno si ricorda più e una scala che non porta da nessuna parte. Chi aveva già finito il Libro Primo riprende da qui.
 **Libro Terzo — Le Isole Senza Nome.** Un arcipelago intero a sud di Brumaria, dove il vento si è fermato e nessuno ricorda più come si chiama. Si naviga, ci si tuffa in una città sommersa, si segue una voce nella nebbia, si sveglia un vulcano, e si scopre che cosa succede a un mare quando dimentica il proprio nome. Chi aveva già finito il Libro Secondo salpa da Portolume.
 
-**Insieme agli amici.** Fino a otto maghi nello stesso mondo, ognuno con la sua storia: ci si vede, ci si scrive, si combatte fianco a fianco e ci si sfida a duello. Uno apre la partita e manda un codice agli altri: *Esc → Gioca insieme*.
+**Insieme agli amici.** Fino a otto maghi nello stesso mondo, ognuno con la sua storia: ci si vede, ci si scrive, si combatte fianco a fianco, si naviga sulla stessa barca e ci si sfida a duello. Uno apre la partita e manda un codice agli altri: *Esc → Gioca insieme*.
 
 **Fra un capitolo e l'altro.** Ventisei incarichi in otto paesi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), i lavori in bacheca, le mappe del tesoro, la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
 

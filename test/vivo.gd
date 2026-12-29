@@ -52,6 +52,14 @@ func _ready() -> void:
 			G.vivo.colpito("ignis", e.p + Vector3(0, 0.6, 0)); if e.has("spento"): no("Ignis non riaccende il braciere")
 		if q[0] == "porta": await passa(150)
 		print("  ok %-8s %-10s «%s»" % [q[0], q[1], t])
+	# il lampione: spento, il vetro non fa piu' luce; riacceso, torna com'era
+	var lp := trova("luce", "lampione", 0)
+	if lp.is_empty(): no("nessun lampione")
+	else:
+		var arde := func() -> int:
+			var k := 0; for m in lp.n.find_children("*", "MeshInstance3D", true, false): for i in m.mesh.get_surface_count(): var x: Material = m.get_active_material(i); if (x is StandardMaterial3D and x.emission_enabled) or (x is ShaderMaterial and x.get_shader_parameter("luminoso") != null and float(x.get_shader_parameter("luminoso")) > 0.1): k += 1
+			return k
+		var a0: int = arde.call(); G.vivo.lume(lp, false); await passa(2); var a1: int = arde.call(); G.vivo.lume(lp, true); await passa(2); var a2: int = arde.call(); print("  lampione: vetri accesi %d, spento %d, riacceso %d" % [a0, a1, a2]); if a1 != 0 or a2 != a0: no("il lampione non si spegne per davvero")
 	G.cielo.ora = 11.0; G.pg.vita = 40.0; var po := trova("acqua", "pozzo"); if await davanti(po, 1.9): if G.vivo._testo != "Bevi": no("con poca vita il pozzo dice " + G.vivo._testo)
 	G.gioco._cerca(); G.gioco.usa(); await passa(3); if G.pg.vita < G.pg.vita_max - 1.0: no("bere non cura")
 	# accarezzare
