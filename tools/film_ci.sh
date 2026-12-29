@@ -2,6 +2,7 @@
 # le riprese su un computer di GitHub: film_ci.sh scene foto qualita
 SCENE=$1; FOTO=$2; Q=$3; RIS=${4:-1920x816}; PEZZO=${5:-0/1}; mkdir -p fuori; export LP_NUM_THREADS=4 MESA_VK_WSI_PRESENT_MODE=immediate
 vai() { xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan --audio-driver Dummy --resolution $RIS --fixed-fps 24 "$@" 2>&1 | grep --line-buffered -v -E '^\s*$' ; }
+if [ "$FOTO" = banco ]; then vai res://test/film.tscn -- scene=$SCENE foto=0 q=$Q dove=/tmp/film banco=1 | tee fuori/banco.log | grep "BANCO\|SCRIPT"; exit 0; fi
 if [ "$FOTO" != 0 ]; then
   rm -rf /tmp/film; mkdir -p /tmp/film; vai res://test/film.tscn -- scene=$SCENE foto=$FOTO q=$Q dove=/tmp/film > fuori/diario.log; cp /tmp/film/*.jpg fuori/; grep -E "SCENA|APERTA|FATTA|FINE|MEMORIA|SCIA|ERROR|kill" fuori/diario.log | head -60; exit 0
 fi

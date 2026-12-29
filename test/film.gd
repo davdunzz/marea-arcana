@@ -88,6 +88,7 @@ func gira(d: Dictionary) -> void:
 	scia.forza = d.get("scia", 0.5); t = 0.0; _inquadra(d); var o: Vector3 = (G.pg.cam if fp else cam).global_position; if not fp and d.get("io", true) and not G.in_scuola(): G.pg.global_position = o + Vector3(0, -40.0, 0)
 	if not G.in_scuola(): G.mondo.aggiorna(o, true); G.flora.aggiorna(o, true); G.mare.segui(o)
 	await fr(3); t = -prima; var caldo: float = float(d.get("caldo", 13)) / FPS; var pronto := false; var pz := String(opz.get("pezzo", "0/1")).split("/"); var tot := int(round((T + CODA) * FPS)); var da := float(tot * int(pz[0]) / int(pz[1])) / FPS; var fi := float(tot * (int(pz[0]) + 1) / int(pz[1])) / FPS
+	if opz.has("banco"): await _banco(d); return
 	while t < (fi - 0.25 / FPS if nf == 0 else ist[-1] + 1.5 / FPS):
 		var gi := t >= da - caldo - 0.25 / FPS if nf == 0 else false; for i in ist: if t >= i - 8.0 / FPS and t <= i + 0.5 / FPS: gi = true
 		if vp.disable_3d == gi: vp.disable_3d = not gi; scia.salta()
@@ -100,6 +101,14 @@ func gira(d: Dictionary) -> void:
 		await get_tree().process_frame; t += 1.0 / FPS
 	if nf == 0: print("FINO ", _scritti(), " ", Time.get_ticks_msec())
 	print("MEMORIA ", OS.get_static_memory_usage() / 1048576, " video ", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)); G.pg.set_process(true)
+func _banco(d: Dictionary) -> void:
+	## quanto costa ogni cosa, un fotogramma per volta
+	var vp := get_viewport(); t = 1.0; vp.disable_3d = false; vp.scaling_3d_scale = 1.0; for i in 6: _inquadra(d); await get_tree().process_frame
+	var e: Environment = G.cielo.env; var prove := [["pieno", func(): pass], ["ombre4096", func(): RenderingServer.directional_shadow_atlas_set_size(4096, true)], ["ombre4096+msaa2", func(): vp.msaa_3d = Viewport.MSAA_2X], ["ombre4096+msaa0", func(): vp.msaa_3d = Viewport.MSAA_DISABLED], ["+senza_ssil", func(): e.ssil_enabled = false], ["+senza_nebbia", func(): e.volumetric_fog_enabled = false; G.cielo._volume = false], ["+senza_ombre", func(): G.cielo.luce.shadow_enabled = false], ["+senza_flora", func(): G.flora.visible = false], ["+senza_mare", func(): G.mare.visible = false], ["+senza_ssao", func(): e.ssao_enabled = false], ["+scia0", func(): scia.forza = 0.0]]
+	for q in prove:
+		(q[1] as Callable).call(); for i in 2: _inquadra(d); await get_tree().process_frame
+		var a := Time.get_ticks_msec(); for i in 2: _inquadra(d); await get_tree().process_frame
+		print("BANCO ", d.get("nome", _nome()), " ", q[0], " ", (Time.get_ticks_msec() - a) / 2000.0, " s   oggetti ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " triangoli ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 var _n := ""
 func _nome() -> String: return _n
 func _scritti() -> int: return Array(DirAccess.get_files_at(opz.dove)).filter(func(f): return f.begins_with("f0")).size()
@@ -230,13 +239,17 @@ func s_biblioteca() -> Dictionary:
 	return {"T": 2.6, "mano": 0.4, "libera": true, "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(-16.0, -21.0, k), 9.2, 0.6), L.call(-32, 9.7, 0.6), 56.0]}
 func s_pozioni() -> Dictionary:
 	var L := _aula("pozioni", Vector3(-19, -4, 0))
-	return {"T": 2.6, "mano": 0.4, "libera": true, "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(-17.6, -20.4, k), -2.4, 0.4), L.call(-27, -3.1, -0.6), 54.0]}
+	return {"T": 1.9, "mano": 0.4, "libera": true, "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(-19.4, -21.6, k), -2.6, 0.5), L.call(-27, -3.0, -0.5), 48.0]}
 func s_duello() -> Dictionary:
-	var L := _aula("duelli", Vector3(14, 0, 0)); var a := mago(0); var b := mago(1); a.global_position = L.call(15.5, 0.05, 0); b.global_position = L.call(26.5, 0.05, 0); var ya: float = G.scuola.global_rotation.y + PI / 2; a.mod.rotation.y = ya; b.mod.rotation.y = ya + PI; a._a("inc_fermo"); b._a("inc_fermo"); punta(a, Color(0.35, 0.65, 1.0), 2.5, 7.0); punta(b, Color(1.0, 0.42, 0.18), 2.5, 7.0); var ce := lume(r.palco(), L.call(21, 1.5, 0), Color(1, 0.9, 0.8), 6.0, 10.0)
+	_aula("duelli", Vector3(17, 0, 0)); var pa: Vector3 = G.lezioni._pos("duelli", "pedana_a"); var pb: Vector3 = G.lezioni._pos("duelli", "pedana_b"); var ax := (pb - pa).normalized(); var la := ax.cross(Vector3.UP); var pc := (pa + pb) * 0.5; var a := mago(0); var b := mago(1); a.global_position = pc - ax * 3.7; b.global_position = pc + ax * 3.7
+	a.mod.rotation.y = atan2(ax.x, ax.z); b.mod.rotation.y = atan2(-ax.x, -ax.z); a._a("inc_fermo"); b._a("inc_fermo"); punta(a, Color(0.35, 0.65, 1.0), 2.0, 6.0); punta(b, Color(1.0, 0.42, 0.18), 2.0, 6.0); var ce := lume(r.palco(), Vector3.ZERO, Color(1, 0.9, 0.8), 4.0, 8.0); var gl := MeshInstance3D.new(); gl.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.86, 0.72)), 1.1); r.palco().add_child(gl); var Sa = load("res://game/saetta.gd")
 	var og := func(tt: float):
-		var m: Vector3 = L.call(21.0 + sin(tt * 2.4) * 0.7, 1.45 + sin(tt * 5.0) * 0.06, 0); ce.global_position = m; ce.light_energy = randf_range(4.0, 8.0)
-		G.magia.arco(a._bacc.global_position, m, Color(0.35, 0.65, 1.0)); G.magia.arco(b._bacc.global_position, m, Color(1.0, 0.42, 0.18)); if int(tt * FPS) % 5 == 0: Fx.scoppio(r.palco(), m, Color(1.0, 0.85, 0.7), 0.7)
-	return {"T": 2.8, "mano": 1.2, "libera": true, "prima": 1.0, "ogni": og, "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(13.6, 14.6, k), lerpf(1.15, 1.35, k), lerpf(2.4, 1.6, k)), L.call(21.5, 1.35, 0), 44.0]}
+		var m: Vector3 = pc + ax * sin(tt * 2.4) * 0.7 + Vector3(0, 1.42 + sin(tt * 5.0) * 0.05, 0); ce.global_position = m; gl.global_position = m; ce.light_energy = randf_range(2.5, 5.0); gl.scale = Vector3.ONE * randf_range(0.7, 1.1)
+		if int(round(tt * FPS)) % 3 == 0 and tt > -0.6:
+			for q in [[a, Color(0.35, 0.65, 1.0)], [b, Color(1.0, 0.42, 0.18)]]: Sa.colpo(G.magia, q[0]._bacc.global_position, m, q[1], {"larga": 0.07, "rami": 4, "livelli": 5, "amp": 0.10, "dura": 0.22, "energia": 2.2})
+			Fx.emetti(r.palco(), {"pos": m, "una": true, "n": 14, "vita": 0.5, "m": Fx.mat(3, 2.4), "dim": 0.05, "vel": 1.5, "vel2": 4.0, "grav": Vector3(0, -5, 0), "col": [Color(1, 0.9, 0.75), Color(1, 0.6, 0.35), Color(1, 0.4, 0.2, 0)]})
+		if int(round(tt * FPS)) % 12 == 0: G.suono.fai("s_scarica", -4, randf_range(0.9, 1.1))
+	return {"T": 1.9, "mano": 1.2, "libera": true, "prima": 1.0, "ogni": og, "cam": func(k: float, _t: float) -> Array: return [pc + la * lerpf(6.0, 5.2, k) - ax * lerpf(1.6, 0.4, k) + Vector3(0, 0.75, 0), pc + Vector3(0, 1.22, 0), 36.0]}
 
 # ---------- la notte che brilla
 func s_erbe() -> Dictionary:
@@ -244,8 +257,8 @@ func s_erbe() -> Dictionary:
 	return {"T": 3.4, "mano": 0.5, "prima": 3.0, "campo": 0.35, "diaf": 0.13, "fuoco": func(_t: float): return c + Vector3(0, 0.15, 0), "cam": func(k: float, _t: float) -> Array: return [S(c.x + lerpf(1.5, 0.7, k), 0.42, c.z + 1.5), c + Vector3(0, 0.16, 0), 40.0]}
 func s_calderone() -> Dictionary:
 	ore(20.6, 0.2); var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/dati/calderoni.json")); var q: Array = j.cenerbosco; var c := S(q[0], 0, q[1]); var gr := deg_to_rad(q[2]); var av := Vector3(sin(gr), 0, cos(gr)); var la := av.cross(Vector3.UP); var u := mago(3); u.global_position = c - av * 1.05; u.global_position.y = G.alt(u.global_position.x, u.global_position.z); u.mod.rotation.y = atan2(av.x, av.z); u._a("interagisce"); u.anim.get_animation("interagisce").loop_mode = Animation.LOOP_LINEAR
-	lume(r.palco(), Vector3.ZERO, Color(0.35, 1.0, 0.62), 2.6, 4.0, true).global_position = c + Vector3(0, 1.0, 0); Fx.emetti(r.palco(), {"n": 40, "vita": 2.4, "m": Fx.mat(3, 2.0), "dim": 0.10, "vel": 0.4, "vel2": 1.1, "dir": Vector3(0, 1, 0), "spread": 20, "grav": Vector3(0, 0.2, 0), "turb": 0.8, "box": Vector3(0.25, 0.02, 0.25), "col": [Color(0.4, 1, 0.65, 0), Color(0.4, 1, 0.65, 1), Color(0.8, 1, 0.6, 0)], "vis": 60}).global_position = c + Vector3(0, 0.85, 0)
-	return {"T": 3.2, "mano": 0.5, "prima": 2.4, "campo": 0.3, "diaf": 0.10, "fuoco": func(_t: float): return c + Vector3(0, 0.9, 0), "cam": func(k: float, _t: float) -> Array: var o: Vector3 = c + av * lerpf(2.5, 2.0, k) + la * lerpf(1.3, 0.5, k); return [S(o.x, lerpf(1.25, 1.35, k), o.z), c + Vector3(0, 1.1, 0) - av * 0.5, 42.0]}
+	lume(r.palco(), Vector3.ZERO, Color(0.35, 1.0, 0.62), 5.0, 5.0, true).global_position = c + Vector3(0, 1.0, 0); Fx.emetti(r.palco(), {"n": 40, "vita": 2.4, "m": Fx.mat(3, 2.0), "dim": 0.10, "vel": 0.4, "vel2": 1.1, "dir": Vector3(0, 1, 0), "spread": 20, "grav": Vector3(0, 0.2, 0), "turb": 0.8, "box": Vector3(0.25, 0.02, 0.25), "col": [Color(0.4, 1, 0.65, 0), Color(0.4, 1, 0.65, 1), Color(0.8, 1, 0.6, 0)], "vis": 60}).global_position = c + Vector3(0, 0.85, 0)
+	return {"T": 1.9, "mano": 0.5, "prima": 2.4, "caldo": 40, "campo": 0.3, "diaf": 0.10, "fuoco": func(_t: float): return c + Vector3(0, 1.1, 0) - av * 0.7, "cam": func(k: float, _t: float) -> Array: var o: Vector3 = c + av * lerpf(2.7, 2.2, k) + la * lerpf(1.5, 0.8, k); return [S(o.x, lerpf(1.95, 1.80, k), o.z), c + Vector3(0, 1.22, 0) - av * 0.9, 34.0]}
 func s_insieme() -> Dictionary:
 	ore(20.9, 0.12, 0.18); G.cielo.aurora = 0.8; var b := scafo(Vector3(-200, 0, 700), 0.4, 2.2); equipaggio(b); var la := Mats.scena("oggetti/lanterna"); b.add_child(la); la.position = Vector3(0, 1.02, 2.55); Fx.fuoco(la, Vector3(0, 0.16, 0), 0.14, false, Color(1.0, 0.75, 0.42)); lume(la, Vector3(0, 0.5, -0.5), Color(1.0, 0.66, 0.34), 2.6, 8.0, true); var f := con(b)
 	return {"T": 4.4, "mano": 0.8, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [f.call(lerpf(6.2, 4.6, k), lerpf(1.3, 1.7, k), lerpf(7.2, 5.4, k)), f.call(0, 1.0, 0.2), 38.0], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.25)}
