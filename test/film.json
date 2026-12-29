@@ -2,64 +2,48 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "tarta3-vulcano",
-"scene": "tarta3,vulcano",
+"nome": "lux",
+"scene": "lux",
 "foto": "0",
 "q": "1",
 "ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "aurora",
-"scene": "aurora",
+"nome": "volo1",
+"scene": "volo1",
 "foto": "0",
 "q": "1",
 "ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "titolo",
-"scene": "titolo",
+"nome": "mulini",
+"scene": "mulini",
 "foto": "0",
 "q": "1",
 "ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "porto",
-"scene": "porto",
+"nome": "silenti",
+"scene": "silenti",
 "foto": "0",
 "q": "1",
 "ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "nave2-duello",
-"scene": "nave2,duello",
+"nome": "insieme",
+"scene": "insieme",
 "foto": "0",
 "q": "1",
 "ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "calderone",
-"scene": "calderone",
-"foto": "0",
-"q": "1",
-"ris": "960x408",
-"pezzo": "0/1"
-},
-{
-"nome": "muta1-muta2",
-"scene": "muta1,muta2",
-"foto": "0",
-"q": "1",
-"ris": "960x408",
-"pezzo": "0/1"
-},
-{
-"nome": "sfida",
-"scene": "sfida",
+"nome": "cavallo",
+"scene": "cavallo",
 "foto": "0",
 "q": "1",
 "ris": "960x408",

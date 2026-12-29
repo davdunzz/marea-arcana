@@ -94,10 +94,41 @@ func _process(dt: float) -> void:
 	_tf -= dt; if _tf <= 0.0: fumetto.visible = false
 	targa.visible = d > (3.4 if modo in [2, 6] else 1.2); _sede = T; _aspetto(dt, y); _luci(dt)
 
+static var _corti := {}
+static func _accorcia(m: Mesh) -> Mesh:
+	## a cavallo la veste si apre: la parte che penderebbe dentro e sotto l'animale non c'e'
+	if _corti.has(m): return _corti[m]
+	var n := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var a := m.surface_get_arrays(i); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var x: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var y := PackedInt32Array(); var stoffa: bool = m.surface_get_material(i) != null and String(m.surface_get_material(i).resource_name).begins_with("vell")
+		for k in range(0, x.size(), 3):
+			var c := (v[x[k]] + v[x[k + 1]] + v[x[k + 2]]) / 3.0
+			if not stoffa or c.y > 0.86 or c.z > 0.015 and c.y > 0.56: y.append(x[k]); y.append(x[k + 1]); y.append(x[k + 2])
+		if y.is_empty(): y.append_array([0, 0, 0])
+		a[Mesh.ARRAY_INDEX] = y; n.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, m.surface_get_format(i) & (Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)); n.surface_set_material(i, m.surface_get_material(i))
+	_corti[m] = n; return n
+class Sella extends SkeletonModifier3D:
+	## in sella le gambe si aprono attorno all'animale
+	func _process_modification_with_delta(_dt: float) -> void:
+		var sk := get_skeleton(); if sk == null: return
+		for q in [["thigh_l", 1.0], ["thigh_r", -1.0]]:
+			var b := sk.find_bone(q[0]); if b < 0: continue
+			var g := sk.get_bone_global_pose(b); g.basis = Basis(Vector3(0, 0, 1), 0.62 * q[1]) * Basis(Vector3(1, 0, 0), 0.30) * g.basis; sk.set_bone_global_pose(b, g)
+var _lunga: Mesh
+var _sella: Node
+func _veste(corta: bool) -> void:
+	if corta and _sella == null: _sella = Sella.new(); mod.find_children("*", "Skeleton3D", true, false)[0].add_child(_sella)
+	if _sella: _sella.active = corta
+	var co: MeshInstance3D = mod.find_children("*", "MeshInstance3D", true, false)[0]; if _lunga == null: _lunga = co.mesh
+	var ma := []; for i in co.mesh.get_surface_count(): ma.append(co.get_surface_override_material(i))
+	co.mesh = _accorcia(_lunga) if corta else _lunga
+	for i in ma.size(): co.set_surface_override_material(i, ma[i])
+
 func _cambia() -> void:
 	## sale in sella, in barca, sulla scopa: quello che ha sotto
 	for n in [cavallo, scopa, barca]: if is_instance_valid(n): n.queue_free()
 	cavallo = null; scopa = null; barca = null; _spruzzi = null; _yb = INF; process_priority = -4 if modo == 6 else -5; mod.transform = Transform3D(); _gesto = ""; _an = ""
+	_veste(modo == 5)
 	match modo:
 		5: cavallo = Mats.scena("creature/nuvola"); add_child(cavallo); cavallo.scale = Vector3.ONE * 0.47; _cav_an = cavallo.find_children("*", "AnimationPlayer", true, false)[0]
 		3: scopa = Mats.scena("oggetti/scopa"); add_child(scopa); Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18)
@@ -123,14 +154,14 @@ func _aspetto(dt: float, y: float) -> void:
 		5:
 			if v > 0.6: f = atan2(vel.x, vel.z)
 			var n := "Gallop" if v > 7.0 else ("Walk" if v > 0.6 else "Idle"); if _cav_an.current_animation != "AnimalArmature|" + n: _cav_an.play("AnimalArmature|" + n, 0.25)
-			_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0); alza = 0.86 + (sin(int(Engine.get_process_frames() * 41.6667) * 0.018) * 0.05 if n == "Gallop" else 0.0); _a("guida")
+			_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0); alza = 1.00 + (sin(int(Engine.get_process_frames() * 41.6667) * 0.018) * 0.05 if n == "Gallop" else 0.0); _a("guida")
 		3: if v > 1.0: f = atan2(vel.x, vel.z); _a("seduto"); alza = sin(int(Engine.get_process_frames() * 41.6667) * 0.0016) * 0.07
 		2: f = y; _a(_gesto if _gesto != "" else "seduto")
 		6: _a(_gesto if _gesto != "" else "seduto")
 	_yaw = lerp_angle(_yaw, f, 1.0 - exp(-dt * 10.0)); var b := Basis(Vector3.UP, _yaw); mod.transform = Transform3D(b, Vector3(0, alza, 0))
 	if cavallo:
 		var av := Vector3(sin(_yaw), 0, cos(_yaw)); var g := global_position; var t := atan2(G.alt(g.x + av.x * 1.2, g.z + av.z * 1.2) - G.alt(g.x - av.x * 1.2, g.z - av.z * 1.2), 2.4) if absf(g.y - G.alt(g.x, g.z)) < 0.8 else 0.0
-		cavallo.transform = Transform3D(b * Basis(Vector3.RIGHT, -clampf(t, -0.6, 0.6)) * Basis.from_scale(Vector3.ONE * 0.47), av * 0.42); mod.position += av * 0.30
+		cavallo.transform = Transform3D(b * Basis(Vector3.RIGHT, -clampf(t, -0.6, 0.6)) * Basis.from_scale(Vector3.ONE * 0.47), av * 0.42); mod.position += av * 0.56
 	if scopa:
 		var inc := clampf(-vel.y * 0.05, -0.5, 0.5); var bb := b * Basis(Vector3.RIGHT, inc); scopa.transform = Transform3D(bb * Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(1.7, 1.7, 1.25)), Vector3(0, 0.40 + alza, 0)); mod.basis = bb
 	if barca:
