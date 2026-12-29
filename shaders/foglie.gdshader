@@ -16,7 +16,7 @@ void vertex(){
 	w=ondeggia(w,b,max(w.y-b.y,0.)*chioma,ampiezza);
 	dcam_=distance(b,occhio);VERTEX=nascosto(dcam_)?vec3(0.):(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;
 }
-void fragment(){if(scarta(FRAGCOORD.xy))discard;
+void fragment(){if(scarta(FRAGCOORD.xy+5.588238*floor(mod(TIME*24.,32.))))discard;
 	vec4 t=texture(tex,UV);float a=t.a;
 	vec2 sz=vec2(textureSize(tex,0));vec2 dx=dFdx(UV)*sz,dy=dFdy(UV)*sz;float mip=max(0.,.5*log2(max(dot(dx,dx),dot(dy,dy))));a*=1.+mip*.26;
 	ALPHA=a;ALPHA_SCISSOR_THRESHOLD=soglia;ALPHA_ANTIALIASING_EDGE=.18;ALPHA_TEXTURE_COORDINATE=UV*sz;

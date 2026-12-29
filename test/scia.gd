@@ -27,4 +27,4 @@ func _render_callback(_tipo: int, dati: RenderData) -> void:
 	var pc := PackedFloat32Array(); for i in 4: for v in [ri[i].x, ri[i].y, ri[i].z, ri[i].w]: pc.append(v)
 	pc.append_array([float(s.x), float(s.y), forza, 1.0 if ha and ve.is_valid() else 0.0]); var by := pc.to_byte_array()
 	var ins := UniformSetCacheRD.get_cache(sh, 0, u); var l := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(l, pipe); rd.compute_list_bind_uniform_set(l, ins, 0); rd.compute_list_set_push_constant(l, by, by.size()); rd.compute_list_dispatch(l, (s.x - 1) / 8 + 1, (s.y - 1) / 8 + 1, 1); rd.compute_list_end()
-	rd.texture_copy(copia, col, Vector3.ZERO, Vector3.ZERO, Vector3(s.x, s.y, 0), 0, 0, 0, 0)
+	rd.texture_copy(copia, col, Vector3.ZERO, Vector3.ZERO, Vector3(s.x, s.y, 1), 0, 0, 0, 0)

@@ -87,15 +87,15 @@ func gira(d: Dictionary) -> void:
 	else: G.pg.set_process(false); G.pg.fermo = true; G.pg.braccia.visible = false; cam.current = true
 	scia.forza = d.get("scia", 0.5); t = 0.0; _inquadra(d); var o: Vector3 = (G.pg.cam if fp else cam).global_position; if not fp and d.get("io", true) and not G.in_scuola(): G.pg.global_position = o + Vector3(0, -40.0, 0)
 	if not G.in_scuola(): G.mondo.aggiorna(o, true); G.flora.aggiorna(o, true); G.mare.segui(o)
-	await fr(3); t = -prima; var caldo := 13.0 / FPS; var pronto := false
-	while t < (T + CODA if nf == 0 else ist[-1] + 1.5 / FPS):
-		var gi := t >= -caldo if nf == 0 else false; for i in ist: if t >= i - 8.0 / FPS and t <= i + 0.5 / FPS: gi = true
+	await fr(3); t = -prima; var caldo: float = float(d.get("caldo", 13)) / FPS; var pronto := false; var pz := String(opz.get("pezzo", "0/1")).split("/"); var tot := int(round((T + CODA) * FPS)); var da := float(tot * int(pz[0]) / int(pz[1])) / FPS; var fi := float(tot * (int(pz[0]) + 1) / int(pz[1])) / FPS
+	while t < (fi - 0.25 / FPS if nf == 0 else ist[-1] + 1.5 / FPS):
+		var gi := t >= da - caldo - 0.25 / FPS if nf == 0 else false; for i in ist: if t >= i - 8.0 / FPS and t <= i + 0.5 / FPS: gi = true
 		if vp.disable_3d == gi: vp.disable_3d = not gi; scia.salta()
-		vp.scaling_3d_scale = 1.0 if (t >= -2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)) else 0.3
+		var pieno: bool = (t >= da - 2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)); vp.scaling_3d_scale = 1.0 if pieno else 0.25; G.cielo.luce.shadow_enabled = pieno
 		while not ev.is_empty() and t >= float(ev[0][0]) - 0.5 / FPS: var e: Array = ev.pop_front(); (e[1] as Callable).call()
 		if d.has("ogni"): (d.ogni as Callable).call(t)
 		_inquadra(d)
-		if not pronto and t > -0.5 / FPS: pronto = true; print("PIANO ", _scritti(), " ", T, " ", Time.get_ticks_msec())
+		if not pronto and t > da - 0.5 / FPS: pronto = true; print("PIANO ", _scritti(), " ", T, " ", Time.get_ticks_msec())
 		if nf > 0: for i in nf: if absf(t - float(ist[i])) < 0.5 / FPS: await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_jpg("%s/%s_%d.jpg" % [opz.dove, d.get("nome", _nome()), i], 0.93)
 		await get_tree().process_frame; t += 1.0 / FPS
 	if nf == 0: print("FINO ", _scritti(), " ", Time.get_ticks_msec())
@@ -260,7 +260,7 @@ func s_silenti() -> void: scelta = {"i": 1, "T": 3.4, "prima": 4.0, "mano": 0.9}
 func s_dragoatt() -> void: await _drago(0, {"T": 4.0, "prima": 1.2, "mano": 1.2})
 func s_ruggito() -> void: await _drago(2, {"T": 2.8, "prima": 7.0, "mano": 1.0})
 func _drago(i: int, piu: Dictionary) -> void:
-	ore(17.2, 0.45); var c: Vector3 = G.luoghi.P.drago; G.pg.teletrasporta(c + Vector3(12, 1, 20)); var dr = G.nemici.crea("drago", c + Vector3(0, 0, -8), "tappa"); dr.fase = "attesa"; scelta = {"i": i}; scelta.merge(piu, true); await Scene.drago(dr); dr.queue_free()
+	ore(17.7, 0.45); var c: Vector3 = G.luoghi.P.drago; G.pg.teletrasporta(c + Vector3(12, 1, 20)); var dr = G.nemici.crea("drago", c + Vector3(0, 0, -8), "tappa"); dr.fase = "attesa"; scelta = {"i": i}; scelta.merge(piu, true); await Scene.drago(dr); dr.queue_free()
 func s_soffio() -> Dictionary:
 	ore(18.1, 0.45); var c: Vector3 = G.luoghi.P.drago; var q := c + Vector3(0, 0, -8); q.y = G.alt(q.x, q.z); var p := Vector3(c.x + 5, 0, c.z + 8); G.pg.teletrasporta(Vector3(p.x, G.alt(p.x, p.z) + 0.1, p.z)); var dr = G.nemici.crea("drago", q, "tappa"); dr.fase = "attesa"; dr._yaw = atan2(p.x - q.x, p.z - q.z); await fr(4); dr.process_mode = Node.PROCESS_MODE_DISABLED
 	return _fp(3.2, p, func(): return dr.global_position + Vector3(0, 4.2, 0), [[0.05, func(): dr.process_mode = Node.PROCESS_MODE_INHERIT; dr._fase("soffio", 3.4)], [0.55, "scutum"], [2.7, "fulgur"]])
@@ -275,8 +275,16 @@ func s_fulgur() -> Dictionary:
 	return _fp(2.4, p, func(): return _vivo(l, b.k), [[0.45, "fulgur"], [1.15, func(): b.k = 2], [1.55, "fulgur"]])
 func s_tarta1() -> void: scelta = {"i": 1, "T": 4.0, "prima": 1.0, "mano": 0.9}; ore(17.3, 0.4); await Scene3.tartaruga()
 func s_tarta3() -> void:
-	ore(17.3, 0.4); G.regia.scena = null; scelta = {"i": 3, "T": 4.0, "prima": 1.5}; var tt: Node3D = G.isole.tart; tt.metti(0.3); tt.svegliati(3.0); await Scene3.tartaruga()
-func s_vulcano() -> void: scelta = {"i": 1, "T": 3.6, "prima": 0.6, "mano": 0.8}; await Scene3.vulcano()
+	ore(17.86, 0.4); G.regia.scena = null; var tt: Node3D = G.isole.tart; var c: Vector3 = G.luoghi.P.tartaruga; var a: Vector3 = tt.ASSE; var la := a.cross(Vector3.UP)
+	scelta = {"i": 3, "T": 2.4, "prima": 0.8, "mano": 0.8, "dolce": 0.0, "caldo": 24, "da": c + a * 205 + la * 118 + Vector3(0, 15, 0), "a": c + a * 222 + la * 96 + Vector3(0, 11, 0), "guarda": c + a * 108 + Vector3(0, 13, 0), "fov": [50, 46], "ev": [[-0.75, func(): tt.metti(0.35); tt.svegliati(2.6); for k in 9: Fx.spruzzo(G.magia, Vector3(c.x, 0, c.z) + a * (120 + randf_range(20, 50)) + la * randf_range(-16, 16), randf_range(1.8, 2.6), Vector3.UP, 700.0)], [0.4, func(): G.suono.fai("s_golem", 4, 0.4); G.pg.scossa = 0.5]]}; await Scene3.tartaruga()
+func s_vulcano() -> Dictionary:
+	ore(19.05, 0.30); var c: Vector3 = G.luoghi.P.cratere; G.isole.sveglia_vulcano(true); var o := c + Vector3(-118, 0, 104); o.y = maxf(G.alt(o.x, o.z), 0.0) + 5.0
+	return {"T": 2.0, "mano": 1.6, "prima": 3.6, "caldo": 60, "ev": [[-2.4, func(): G.isole.erutta(1.25)], [-1.2, func(): G.isole.erutta(1.1)], [0.15, func(): G.isole.erutta(1.3); G.suono.fai("s_scoppio", 6, 0.4); G.pg.scossa = 0.7], [1.1, func(): G.isole.erutta(1.1); G.suono.fai("s_scoppio", 4, 0.5)]], "cam": func(k: float, _t: float) -> Array: return [o + Vector3(6 * k, 1.5 * k, -5 * k), c + Vector3(0, lerpf(30, 36, k), 0), 52.0]}
+func s_sorvolo() -> Dictionary:
+	## la dragonessa passa bassa sopra la cinepresa
+	ore(17.65, 0.45); var c: Vector3 = G.luoghi.P.drago; var d := Vector3(-0.35, 0, -1).normalized(); var o := S(c.x + 6, 1.2, c.z + 24); var m: Node3D = Mats.scena("creature/drago"); r.palco().add_child(m); m.scale = Vector3.ONE * 3.0; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var an: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]; an.get_animation("vola").loop_mode = Animation.LOOP_LINEAR; an.play("vola", -1, 1.15); m.rotation.y = atan2(-d.x, -d.z)
+	var p := func(tt: float) -> Vector3: return o + d * (62.0 - 30.0 * tt) + Vector3(sin(tt * 0.8) * 2.0, lerpf(17.0, 8.2, clampf(tt / 1.9, 0, 1)) + maxf(tt - 1.9, 0.0) * 4.0, 0)
+	return {"T": 2.3, "mano": 1.5, "prima": 1.5, "scia": 0.6, "ev": [[0.2, func(): G.suono.fai("s_ali", 4, 0.7)], [0.9, func(): G.suono.fai("s_ruggito", 2, 0.9)], [1.5, func(): G.pg.scossa = 0.8; G.suono.fai("s_ali", 6, 0.6)]], "ogni": func(tt: float): m.global_position = p.call(tt); m.rotation.x = -0.10, "cam": func(_k: float, tt: float) -> Array: var q: Vector3 = p.call(minf(tt, 1.75)); return [o, q + Vector3(0, 0.6, 0), 50.0, sin(tt * 2.0) * 1.5]}
 func s_muta1() -> void: ore(18.6, 0.5, 1.6); scelta = {"i": 1, "T": 5.0, "prima": 0.3, "mano": 1.2}; await Scene3.muta_arriva()
 func s_muta2() -> void: ore(18.9, 0.5, 1.2); scelta = {"i": 2, "T": 4.4, "prima": 7.0, "mano": 0.4}; await Scene3.muta_arriva()
 func s_sfida() -> Dictionary:

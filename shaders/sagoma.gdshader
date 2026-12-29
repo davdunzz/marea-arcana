@@ -17,7 +17,7 @@ void vertex(){
 	u2=UV;VERTEX=nascosto(dcam_)?vec3(0.):(inverse(MODEL_MATRIX)*vec4(w,1.)).xyz;NORMAL=vec3(0.,1.,0.);
 }
 void fragment(){
-	float q=retino(FRAGCOORD.xy);if(q>=smoothstep(vista.x-6.,vista.x+6.,dcam_))discard;
+	float q=retino(FRAGCOORD.xy+5.588238*floor(mod(TIME*24.,32.)));if(q>=smoothstep(vista.x-6.,vista.x+6.,dcam_))discard;
 	float v=mod(floor(va+smoothstep(.30,.70,fract(q*7.13+.31))),8.);vec2 u=vec2((u2.x+v)/8.,(u2.y+float(riga))/float(righe));
 	vec2 gx=vec2(dFdx(u2.x)/8.,dFdx(u2.y)/float(righe)),gy=vec2(dFdy(u2.x)/8.,dFdy(u2.y)/float(righe));
 	vec4 t=textureGrad(tex,u,gx,gy);if(t.a<.40)discard;vec2 n=textureGrad(nor,u,gx,gy).rg*2.-1.;

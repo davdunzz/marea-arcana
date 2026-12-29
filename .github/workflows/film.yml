@@ -75,7 +75,7 @@ jobs:
           godot --headless --path . --script res://tools/arr.gd 2>&1 | grep arr | tail -2
           free -m | head -2; nproc; df -h / | tail -1
       - name: Gira
-        run: bash tools/film_ci.sh "${{ matrix.g.scene }}" "${{ matrix.g.foto }}" "${{ matrix.g.q }}"
+        run: bash tools/film_ci.sh "${{ matrix.g.scene }}" "${{ matrix.g.foto }}" "${{ matrix.g.q }}" "${{ matrix.g.ris }}" "${{ matrix.g.pezzo }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

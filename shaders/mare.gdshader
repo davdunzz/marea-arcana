@@ -43,14 +43,14 @@ void vertex(){
 void fragment(){
 	if(barca_on>.5&&dentro_scafo(wp))discard;
 	vec2 p=wp.xz;float dist=length(wp-occhio);float terra=alt(p);float prof=max(wp.y-terra,0.);
-	vec2 g;float h=onda(p,6,g);g*=amp;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
+	vec2 g;float h=onda(p,6,g);g*=amp;float lo_=smoothstep(160.,850.,dist);g*=1.-.90*lo_;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
 	float fd=1.-smoothstep(60.,700.,dist);
 	vec2 q=p+vec2(orologio*.35,orologio*.22);
 	// tre misure della stessa superficie, girate e col loro tempo: non si vede mai la ripetizione
 	float tz=orologio/6.;vec2 q2=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829),q3=vec2(p.x*.342+p.y*.940,-p.x*.940+p.y*.342);
 	vec4 m1=texture(moto,vec3(p/24.,tz)),m2=texture(moto,vec3(q2/6.9,tz*1.86+.31)),m3=texture(moto,vec3(q3/97.,tz*.50+.62));
 	vec2 s1=(m1.rg*2.-1.)*.7,s2=(m2.rg*2.-1.)*.7,s3=(m3.rg*2.-1.)*.7;s2=vec2(s2.x*.829+s2.y*.559,-s2.x*.559+s2.y*.829);s3=vec2(s3.x*.342-s3.y*.940,s3.x*.940+s3.y*.342);
-	float calmo=mix(.30,1.,amp)*mix(.45,1.,smoothstep(0.,1.6,prof));vec2 dn=(s1*.95+s2*.62*fd+s3*.70)*calmo;
+	float calmo=mix(.30,1.,amp)*mix(.45,1.,smoothstep(0.,1.6,prof));vec2 dn=(s1*.95*(1.-.62*lo_)+s2*.62*fd+s3*.70*(1.-.25*lo_))*calmo;
 	// scia della barca
 	float sc=0.;for(int i=0;i<16;i++){if(scia[i].w>0.){float dd=length(p-scia[i].xy);sc=max(sc,scia[i].w*(1.-smoothstep(scia[i].z*.35,scia[i].z,dd))*(.55+.45*sin(dd*3.-orologio*4.)));}}
 	vec3 wn=normalize(vec3(-g.x-dn.x,1.,-g.y-dn.y));if(!FRONT_FACING)wn=-wn;

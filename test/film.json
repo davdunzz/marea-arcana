@@ -1,1 +1,165 @@
-{"suoni": "campioni", "gruppi": []}
+{
+"suoni": "",
+"gruppi": [
+{
+"nome": "alba-erbe",
+"scene": "alba,erbe",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "nave1-nave2",
+"scene": "nave1,nave2",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "affonda-spiaggia",
+"scene": "affonda,spiaggia",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "lux-ruggito",
+"scene": "lux,ruggito",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "vela-porto",
+"scene": "vela,porto",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "mulini-cavallo",
+"scene": "mulini,cavallo",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "astralba-astralba2",
+"scene": "astralba,astralba2",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "scale-biblioteca",
+"scene": "scale,biblioteca",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "pozioni-duello",
+"scene": "pozioni,duello",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "scope-calderone",
+"scene": "scope,calderone",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "insieme-silenti",
+"scene": "insieme,silenti",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "ignis-gelum",
+"scene": "ignis,gelum",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "fulgur-soffio",
+"scene": "fulgur,soffio",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "sorvolo-dragoatt",
+"scene": "sorvolo,dragoatt",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "tarta3-vulcano",
+"scene": "tarta3,vulcano",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "muta1-muta2",
+"scene": "muta1,muta2",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "sfida-lanterne",
+"scene": "sfida,lanterne",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "volo1-volo2",
+"scene": "volo1,volo2",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "aurora-titolo",
+"scene": "aurora,titolo",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "fari-sommersa",
+"scene": "fari,sommersa",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+}
+]
+}
