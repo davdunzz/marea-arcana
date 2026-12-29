@@ -429,6 +429,7 @@ func _conti(dt: float) -> void:
 	_t_conti += dt; if _t_conti < 0.5: return
 	var p: Vector3 = G.barca.global_position if G.pg.modo == "barca" else G.pg.global_position; var l := Vector2(p.x - _dov.x, p.z - _dov.z).length() if _dov != Vector3.INF else 0.0; _dov = p
 	if l < 45.0:
+		if G.pg.modo == "bordo": G.dati["km_bordo"] = float(G.dati.get("km_bordo", 0.0)) + l / 1000.0
 		var k := "km_mare" if G.pg.modo in ["barca", "bordo"] else ("km_volo" if G.pg.modo == "scopa" else ("km_sella" if G.pg.sella else ""))
 		if k != "" and l > 0.05: G.dati[k] = snappedf(float(G.dati.get(k, 0.0)) + l * 0.001, 0.0001)
 	if G.pg.immerso: G.dati["t_fondo"] = snappedf(float(G.dati.get("t_fondo", 0.0)) + _t_conti, 0.1)
@@ -566,9 +567,13 @@ func negozio(id: String) -> void:
 	var tubo := func(costo: int) -> Array: return ["Cannocchiale", -1 if G.dati.get("cannocchiale", false) else costo, func(): compra.call(costo, func(): G.dati.cannocchiale = true; G.ui.notifica("Cannocchiale: tieni premuto {cannocchiale}, e segna sulla carta quello che vedi")), "Per vedere i guai prima che loro vedano te. Quello che inquadri si può segnare sulla carta."]
 	if id == "merc": v = [["Stivali del viandante", -1 if G.dati.get("stivali", false) else 18, func(): compra.call(18, func(): G.dati.stivali = true; G.ui.notifica("Stivali del viandante: corri il 12% più veloce")), "Camminano volentieri. Corrono anche di più."], ["Cuore di corallo", 14 + vi * 6 if vi < 6 else -1, func(): compra.call(14 + vi * 6, func(): G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+10 vita")), "Dieci punti vita in più, per sempre."], tubo.call(22), ["Mappa del tesoro", 16 if posto else -1, func(): compra.call(16, func(): G.lavori.nuova_mappa()), "Usata. La X, però, è ancora buona.", "prima finisci le tue"]]
 	elif id == "mappe": v = [["Mappa del tesoro", 12 if posto else -1, func(): compra.call(12, func(): G.lavori.nuova_mappa()), "Segna una X vera su un posto vero. Il resto tocca a te. Al massimo tre per volta.", "prima finisci le tue"], ["Una soffiata", 8 if not _mancante().is_empty() else -1, func(): compra.call(8, func(): _soffiata()), "Il forziere, la stella o il messaggio più vicino che ti manca: una croce sulla carta, e nessuna domanda.", "hai già trovato tutto"], tubo.call(15)]
+	elif id == "erbe":
+		var nuove: Array = G.erbario.T.POZIONI.keys().filter(func(p): return not G.erbario.dati().ricette.has(p))
+		v = [["Un mazzetto misto", 9, func(): compra.call(9, func(): for i in 3: G.erbario.metti(G.erbario.T.ORDINE[randi() % 7], 1)), "Tre erbe pescate a caso dal grembiule. Il grembiule ha buon gusto."], ["Un cesto di erbe scomode", 18, func(): compra.call(18, func(): for q in ["brina", "luna", "radice"]: G.erbario.metti(q, 1)), "Una foglia di brina, un sasso di luna, una radice brontolona. Le ho prese io, tu non hai le ginocchia adatte."],
+			["Una ricetta macchiata di tè", 26 if not nuove.is_empty() else -1, func(): compra.call(26, func(): G.dati.ricette.append(nuove[0]); G.ui.notifica(G.Lingua.gia(G.t("Ricetta imparata: %s") % G.t(G.erbario.T.POZIONI[nuove[0]].n)))), "Una pozione che ancora non sai, scritta con la mia calligrafia migliore. È la peggiore del paese.", "le sai già tutte"]]
 	else: v = [["Cera per bacchette", 20 + po * 12 if po < 4 else -1, func(): compra.call(20 + po * 12, func(): G.dati.potere = po + 1; G.ui.notifica("Incantesimi più potenti: +10%")), "Lucida il legno e il carattere."], ["Cristallo di marea", 16, func(): compra.call(16, func(): G.pg.mana_max += 5; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("+5 mana")), "Cinque punti mana in più, per sempre."]]
 	if amico: for q in v: if int(q[1]) > 0: q[1] = int(ceil(int(q[1]) * 0.85))
-	G.pg.fermo = true; G.ui.negozio({"merc": "La bancarella di Zeno", "mappe": "Le mappe di Nonno Bussola"}.get(id, "Zolfanella & Figlie, articoli magici"), v)
+	G.pg.fermo = true; G.ui.negozio({"merc": "La bancarella di Zeno", "mappe": "Le mappe di Nonno Bussola", "erbe": "Il grembiule di Nonna Ghianda"}.get(id, "Zolfanella & Figlie, articoli magici"), v)
 
 func _mancante() -> Dictionary:
 	## il tesoro piu' vicino che ancora manca, e che non ha gia' una croce sulla carta

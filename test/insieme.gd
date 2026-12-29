@@ -114,6 +114,7 @@ func ospita(P: Vector3) -> void:
 	# i modi di andare in giro
 	G.pg.monta(); await s(0.6); segnale("modo 5"); await attendi("visto"); G.pg.smonta(); G.pg.sali_scopa(); await s(0.6); segnale("modo 3"); await attendi("visto"); G.pg.scendi_scopa(); await s(1.2)
 	var q: Vector3 = G.barca.global_position; G.barca.appari(G.luoghi.P.molo + Vector3(0, 0, 40), 1.0); G.barca.sali(); await s(0.8); segnale("modo 2"); await attendi("visto"); G.barca.scendi() if G.barca.has_method("scendi") else null; G.pg.modo = "piedi"; a(P); await s(0.5)
+	G.lezioni.effetti["piccolo"] = 60.0; await s(1.4); segnale("piccolo"); await attendi("visto"); G.lezioni.effetti.erase("piccolo"); await s(0.4)
 	G.magia.fai_lux(); G.magia.fai_scutum(); await s(0.5); segnale("luci"); await attendi("visto"); G.magia.spegni_lux(); G.magia.t_scudo = 0.01
 	# un nemico mio: l'amica lo finisce
 	var prima := int(G.dati.get("sconfitti", 0)); var e = G.nemici.crea("lupo", P + Vector3(0, G.alt(P.x, P.z - 14) - P.y, -14)); e.stordito = 30.0; await s(0.8); segnale("lupo"); if not await fino(func(): return not is_instance_valid(e) or e.morto, 20.0): no("il lupo non cade")
@@ -260,6 +261,8 @@ func entra(P: Vector3) -> void:
 		await attendi("modo"); await s(0.4); var n = lui().nodo; if not is_instance_valid(n) or n.modo != m: no("modo %d, vedo %s" % [m, n.modo if is_instance_valid(n) else "niente"])
 		elif (m == 5 and n.cavallo == null) or (m == 3 and n.scopa == null) or (m == 2 and n.barca == null): no("manca quello che ha sotto")
 		segnale("visto")
+	await attendi("piccolo"); await s(1.6); if lui().nodo._piccolo > 0.6: no("ha bevuto la Taglia Tascabile ma lo vedo grande (%.2f)" % lui().nodo._piccolo)
+	segnale("visto")
 	await attendi("luci"); await s(0.4); if lui().nodo.globo == null or lui().nodo.scudo == null: no("non vedo globo o scudo")
 	else: ok("cavallo, scopa, barca, luce e scudo")
 	segnale("visto"); await attendi("lupo"); await fino(func(): return G.nemici.vivi.any(func(x): return is_instance_valid(x) and x.padrone == 1)); var l: Array = G.nemici.vivi.filter(func(x): return is_instance_valid(x) and x.padrone == 1); var prima := int(G.dati.get("sconfitti", 0))

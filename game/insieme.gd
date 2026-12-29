@@ -172,6 +172,7 @@ func _ciao(n: String, a: Dictionary) -> void:
 	if nuovo: amici[id] = {"nome": n, "asp": b, "nodo": null, "luogo": 0, "visto": 0, "colore": COLORI[(id - 1) % COLORI.size()] if id > 1 else COLORI[1], "posto": Vector3.INF, "fretta": 1.0, "vita": 1.0, "bordo": 0, "sedia": 0}
 	else: _togli(id); amici[id].nome = n; amici[id].asp = b
 	if nuovo:
+		if G.dati != null: G.dati["amici_visti"] = int(G.dati.get("amici_visti", 0)) + 1
 		if G.ui: G.ui.notifica(G.Lingua.gia(G.t("%s è qui") % n)); G.suono.fai("s_campana", -10, 1.4)
 	for k in _spinte.keys(): _spinte.erase(k)
 	cambiato.emit()

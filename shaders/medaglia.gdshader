@@ -8,7 +8,7 @@ uniform float lampo=-1.;
 float alt(vec2 p){
 	float r=length(p);float h=.55*smoothstep(.76,.81,r)*(1.-smoothstep(.90,.96,r));
 	float a=atan(p.y,p.x);float g=length(vec2(r-.70,(fract(a*36./6.2831853)-.5)*.122));h+=.22*smoothstep(.030,.012,g);
-	vec2 q=p*.86*.5/.60+.5;if(q.x>.02&&q.x<.98&&q.y>.02&&q.y<.98)h+=.62*textureLod(segni,(cella+q)/6.,1.2).a;
+	vec2 q=p*.86*.5/.60+.5;if(q.x>.02&&q.x<.98&&q.y>.02&&q.y<.98)h+=.62*textureLod(segni,(cella+q)/vec2(6.,7.),1.2).a;
 	return h-.10*(1.-r*r);
 }
 void fragment(){

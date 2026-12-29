@@ -24,7 +24,7 @@ func _ready() -> void:
 	var visti := {}; for gi in 40: G.dati.giorni = gi; for k in L.bacheche: for q in L.offerte(k): visti[q.tipo] = visti.get(q.tipo, 0) + 1
 	G.dati.giorni = 0; print("avvisi in quaranta giorni: ", visti)
 	for k in L.bacheche:
-		for tipo in ["pacco", "lumi", "bestia", "orto", "botti", "tetti", "nascondino"]:
+		for tipo in ["pacco", "lumi", "bestia", "orto", "erbe", "botti", "tetti", "nascondino"]:
 			for s in 2:
 				var mon := int(G.dati.monete); var fa: int = L.fama(k); a(L._centro(k), 2.0); await passa(10); G.pg.vita = G.pg.vita_max; G.pg.fermo = false
 				L.comincia({"k": k, "tipo": tipo, "seme": 137 * (s + 1) + hash(k + tipo) % 1000, "i": s}); if L.cor.is_empty(): no("%s a %s non comincia" % [tipo, k]); continue
@@ -39,6 +39,9 @@ func _ready() -> void:
 					"botti":
 						nota = "%d s" % L.cor.tempo; for e in L.cor.botti.duplicate(): a(e.p, 2.0); await passa(3); G.vivo.colpito("ignis", G.vivo._dove(e)); await passa(18)
 						await passa(30)
+					"erbe":
+						G.erbario.dati().erbe = {}; await passa(70); if L.meta() == Vector3.INF or L.meta().distance_to(L._davanti_bacheca()) < 1.0: no("erbe: la bussola tace")
+						G.dati.erbe = {L.cor.che: 4}; await passa(70); if L.meta().distance_to(L._davanti_bacheca()) > 1.0: no("erbe: la bussola non riporta alla bacheca")
 					"orto":
 						G.dati.dispensa = {}; await passa(70); if L.meta() == Vector3.INF or L.meta().distance_to(L._davanti_bacheca()) < 1.0: no("orto: la bussola tace")
 						G.dati.dispensa = {L.cor.che: 7}; await passa(70); if L.meta().distance_to(L._davanti_bacheca()) > 1.0: no("orto: la bussola non riporta alla bacheca")
@@ -61,7 +64,7 @@ func _ready() -> void:
 						if not pr: no("bestia non accarezzabile: %s a %s" % [b.t, k])
 						await passa(500); var via: Vector3 = L._davanti_bacheca(); var o: Vector3 = G.pg.global_position; var n := int(o.distance_to(via) / 4.0)
 						for i in n + 40: var q := o.lerp(via, clampf(float(i) / n, 0, 1)); q.y = G.alt(q.x, q.z) + 0.1; G.pg.global_position = q; G.pg.velocity = Vector3.ZERO; await passa(60); if L.cor.is_empty(): break
-				if tipo == "orto": L.leggi(k); await passa(5)
+				if tipo in ["orto", "erbe"]: L.leggi(k); await passa(5)
 				if not L.cor.is_empty(): no("%s a %s non finisce (%s) fase %s" % [tipo, k, nota, L.cor.get("fase", L.cor.get("n", "-"))]); L._molla()
 				elif L.fama(k) != fa + 1 or int(G.dati.monete) <= mon: no("%s a %s non paga" % [tipo, k])
 				else: print("  ok %-10s %-12s %s  +%d monete" % [tipo, k, nota, int(G.dati.monete) - mon])
@@ -108,7 +111,7 @@ func _ready() -> void:
 	if quante < 12: no("col cannocchiale si vede poco: %d" % quante)
 	print("  ok cannocchiale: %d punti, %s" % [quante, nomi.keys().slice(0, 7)])
 	G.dati.erase("cannocchiale"); G.dati.monete = 200; G.dati.mappe = []
-	for b in ["merc", "mappe"]:
+	for b in ["merc", "mappe", "erbe"]:
 		for j in 6:
 			G.gioco.negozio(b); await passa(3); var bb: Array = G.ui.schermo.find_children("*", "Button", true, false).filter(func(x): return not x.disabled and x.text != "A presto" and x.text != G.t("A presto")); if j >= bb.size(): G.ui.chiudi(); await passa(2); continue
 			var m0 := int(G.dati.monete); bb[j].pressed.emit(); await passa(6); if int(G.dati.monete) >= m0: no("%s vende gratis: %s" % [b, bb[j].text if is_instance_valid(bb[j]) else j])

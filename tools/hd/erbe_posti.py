@@ -36,7 +36,7 @@ REGOLE={      # nome: (condizione, distanza minima fra due, quante)
  'muschio':((sl<.8)&(cr<.3)&(bb<.15)&(droc<3.4)&(droc>1.1)&((nalb>=3)|(bg>.4))&(Y>1.2),85,48),
  'radice':(prato&(sl<.5)&(nalb>=7)&(dalb>1.4)&(dstr>28)&(dpae>60)&(Y>3),110,32),
  'brina':((bb>.55)&(sl<.5)&(cg<.6),75,46),
- 'luna':((sl<.55)&(Y>70)&((cg>.35)|(Y>150))&(dpae>25),85,34),
+ 'luna':((sl<.55)&(Y>70)&((cg>.35)|(Y>150))&(dpae>25)&(vic('astralba','cancello')>170),85,34),
  'conchiglia':((sl<.22)&(Y>.35)&(Y<1.5)&(dma<14)&(dac>40)&(bg<.2),90,64),
  'fungo':((sl<.6)&(nalb>=3)&(dalb>1.1)&(dalb<3.2)&(bb<.2)&(Y>2)&(dpae>5),90,60)}
 occ=[];U={}

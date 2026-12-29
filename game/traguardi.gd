@@ -46,7 +46,11 @@ const LISTA := [
 	["lavori", 1, "Mani fidate", "Finisci trenta lavori delle bacheche"],
 	["chiavi", 2, "Le chiavi del paese", "Ottieni la cittadinanza onoraria di un paese"],
 	["allarme", 1, "Non suonava le ore", "Difendi tre volte un paese nella notte"],
-	["zuppa", 0, "Zuppa di refurtiva", "Cucina dieci zuppe con le verdure degli altri"]]
+	["zuppa", 0, "Zuppa di refurtiva", "Cucina dieci zuppe con le verdure degli altri"],
+	["erbe", 1, "Pollice verde", "Trova tutte e dodici le erbe da pozione"],
+	["pozioni", 2, "Chimica, più o meno", "Scopri tutte le pozioni"],
+	["amici", 0, "In buona compagnia", "Gioca nella stessa partita di un amico"],
+	["ciurma", 1, "Tutti a bordo", "Naviga per due chilometri sulla barca di un amico"]]
 static var _presi := {}
 static var _letto := false
 static var _coda: Array = []
@@ -107,6 +111,10 @@ static func conta(id: String, d: Dictionary = G.dati) -> Array:
 		"lavori": return [int((d.get("lavori", {}) as Dictionary).get("n", 0)), 30]
 		"allarme": return [int((d.get("lavori", {}) as Dictionary).get("difese", 0)), 3]
 		"chiavi": return [mini(int(((d.get("lavori", {}) as Dictionary).get("fama", {}) as Dictionary).values().reduce(func(a, b): return maxi(int(a), int(b)), 0)), 25), 25]
+		"erbe": return [_n(d, "erbe_viste"), 12]
+		"pozioni": return [_n(d, "pozioni_sapute"), 10]
+		"amici": return [int(d.get("amici_visti", 0)), 1]
+		"ciurma": return [int(float(d.get("km_bordo", 0.0))), 2]
 	return [0, 1]
 
 static func _maestri(d: Dictionary) -> int:

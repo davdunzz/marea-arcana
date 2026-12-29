@@ -1,18 +1,19 @@
 extends RefCounted
 ## Le parole dei lavori: gli avvisi delle bacheche, chi riceve il pacco, chi si nasconde, chi ringrazia.
-const NOMI := {"pacco": "Un pacco da consegnare", "lumi": "Lampioni addormentati", "bestia": "Una bestia a spasso", "orto": "Verdure cercasi", "botti": "Botti stregate", "tetti": "Il giro dei tetti", "nascondino": "Nascondino"}
+const NOMI := {"pacco": "Un pacco da consegnare", "lumi": "Lampioni addormentati", "bestia": "Una bestia a spasso", "orto": "Verdure cercasi", "erbe": "Cercasi erbe", "botti": "Botti stregate", "tetti": "Il giro dei tetti", "nascondino": "Nascondino"}
 const AVVISI := {
 	"pacco": ["Pacco da portare a casa di %s. È fragile. È anche in ritardo.", "Per %s: consegnare di corsa, bussare forte, non aprire. Dentro si muove.", "Cercasi gambe veloci. Le mie sono finite. Il pacco è per %s."],
 	"lumi": ["I lampioni del quartiere si sono addormentati tutti insieme. Vanno accesi in fila, svelti, prima che si riaddormentino.", "Il lampionaio ha il raffreddore e starnutendo ha spento mezza via. Si cerca qualcuno col fuoco facile."],
 	"bestia": ["Se n'è andata di nuovo. %s, buon carattere, pessimo senso dell'orientamento. Riportarla qui, con le buone.", "Smarrita: %s. Segni particolari: mastica. Chi la trova la accarezzi: poi viene da sola."],
 	"orto": ["Stasera zuppa per tutto il vicolo e in dispensa c'è solo l'eco. Servono sei %s. Non chiediamo da dove arrivano.", "Gara di torte. Servono sei %s, belle. Il mio orto partecipa alla protesta."],
+	"erbe": ["Il dottore è a letto e la medicina non si fa da sola. Servono tre di: %s. Fresche, e possibilmente zitte.", "Tisana per tutto il paese, stasera. Mancano tre di: %s. E qualcuno che assaggi per primo."],
 	"botti": ["Dieci fra botti e casse si sono messe a borbottare di notte. Sono stregate. Sfasciarle, per favore, prima che imparino a cantare.", "Partita di botti difettosa: ridono. Chi le rompe tutte in fretta fa un favore al sonno del paese."],
 	"tetti": ["Sfida! Il giro dei tetti, in scopa, dieci cerchi. Il campione in carica è un piccione.", "Dicono che fra questi camini non si può volare. Lo dicono quelli senza scopa."],
 	"nascondino": ["Giochiamo a nascondino. Siamo in quattro. Conta fino a dieci e non guardare. HAI GUARDATO.", "I bambini si sono nascosti così bene che le mamme cominciano a preoccuparsi. Ritrovarli tutti prima di cena."]}
 const GENTE := ["Donna Ersilia", "Mastro Gelindo", "la vedova Papavero", "il signor Quinto", "zia Ombretta", "Gaspare il lungo", "Gaspare il corto", "la sarta Isolina", "nonno Attilio", "Pia dei gerani", "il notaio Bruma", "Rosa la sorda"]
 const BESTIE := {"cane": "un cane", "asino": "un asino", "mucca": "una mucca", "cavallo": "un cavallo"}
 const VERDURE := {"zucca": "zucche", "cavolo": "cavoli", "mais": "pannocchie"}
-const VIA := {"pacco": "Consegna il pacco a %s, prima che scada il tempo", "lumi": "Accendi tutti i lampioni spenti, prima che si riaddormentino", "bestia": "Trova %s, accarezza la bestia e riportala alla bacheca", "orto": "Porta alla bacheca sei %s", "botti": "Rompi tutte le botti stregate", "tetti": "Vola attraverso i cerchi", "nascondino": "Trova i quattro bambini"}
+const VIA := {"pacco": "Consegna il pacco a %s, prima che scada il tempo", "lumi": "Accendi tutti i lampioni spenti, prima che si riaddormentino", "bestia": "Trova %s, accarezza la bestia e riportala alla bacheca", "orto": "Porta alla bacheca sei %s", "erbe": "Porta alla bacheca tre di: %s. La bussola ti accompagna", "botti": "Rompi tutte le botti stregate", "tetti": "Vola attraverso i cerchi", "nascondino": "Trova i quattro bambini"}
 const GRAZIE := {      # da dietro la porta, quando arriva il pacco
 	"paesano1": "Il mio pacco! Ed è tutto intero! …Be', quasi tutto.", "paesano2": "Di già? L'altro corriere ci metteva una settimana e due scuse.", "paesano3": "Mettilo lì. No, più in là. No, com'era prima. Perfetto.",
 	"paesana1": "Che gambe! Se avessi vent'anni di meno ti farei portare anche il divano.", "paesana2": "Grazie! È il regalo per mio marito. Tu non hai visto niente.", "paesana3": "Finalmente! Se si muove, è normale. Se smette, dimmelo.",

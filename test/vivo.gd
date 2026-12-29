@@ -34,7 +34,11 @@ func _ready() -> void:
 		if not ok: no("non si riesce a usare: %s %s (%s)" % [q[0], q[1], "manca" if e.is_empty() else str(e.p)]); continue
 		if q[0] == "cucina": G.dati.dispensa = {"zucca": 2, "cavolo": 1, "mais": 1}; await passa(8)
 		var prima: Dictionary = (G.dati.get("vivo", {}) as Dictionary).duplicate(true); var inf := int(G.dati.infusi); var t := String(G.vivo._testo); G.gioco._cerca(); if G.gioco.vicino.get("id", "") != "vivo": no("offerta ma non raggiungibile: %s %s" % [q[0], str(G.gioco.vicino.get("id", ""))]); continue
-		G.gioco.usa(); await passa(4); var k: String = {"porta": "porte", "campana": "campane", "siedi": "panche", "acqua": "desideri", "fruga": "casse", "cogli": "raccolti", "cucina": "zuppe", "luce": ""}[q[0]]
+		G.gioco.usa(); await passa(4)
+		if q[0] == "cucina":      # si apre il calderone: la zuppa e' un bottone
+			var z: Array = G.ui.schermo.find_children("*", "Button", true, false).filter(func(x): return x.text == G.t("Zuppa di tre verdure")) if G.ui.schermo else []; if z.is_empty(): no("il calderone non offre la zuppa")
+			else: z[0].pressed.emit(); await passa(4)
+		var k: String = {"porta": "porte", "campana": "campane", "siedi": "panche", "acqua": "desideri", "fruga": "casse", "cogli": "raccolti", "cucina": "zuppe", "luce": ""}[q[0]]
 		if k != "" and str(G.dati.vivo.get(k, 0)) == str(prima.get(k, 0)): no("%s %s non ha fatto niente" % q)
 		if q[0] == "siedi":
 			if G.pg.modo != "seduto": no("non si e' seduto"); continue

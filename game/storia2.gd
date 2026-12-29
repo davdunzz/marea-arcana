@@ -112,7 +112,7 @@ func _resta(id: String, modello: String, st: String, l: Vector3, gr: float, q: D
 func _su(id: String, st: String, posto: String, o := {}) -> Node3D: var p: Array = G.scuola.posto(st, posto); return _metti(id, st, Vector3(p[0], p[1], p[2]), p[3], o)
 
 func _chiacchiera(n: Node3D) -> void:
-	if n.has_meta("dialogo") and n.id not in ["merc", "emp"]: (n.get_meta("dialogo") as Callable).call()
+	if n.has_meta("dialogo") and n.id not in ["merc", "emp", "ghianda"]: (n.get_meta("dialogo") as Callable).call()
 	elif n.has_meta("fisso") and G.lezioni.corso == "": (n.get_meta("fisso") as Callable).call()
 	elif not G.in_scuola() and G.incarichi.parla(n.id): pass
 	elif n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()

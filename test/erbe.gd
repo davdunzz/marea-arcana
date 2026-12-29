@@ -8,6 +8,7 @@ func _ready() -> void:
 	var pulisci := "pulisci" in OS.get_cmdline_user_args(); get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.opz.qualita = 0; G.opz.difficolta = 1; G.ui.auto_avanza = true
 	G.dati = {"tappa": "eudora", "mappa": "brumaria", "pos": [-250, 6, 1110], "bacchetta": 1, "nome": "Prova", "casa": 1, "monete": 50, "ora": 10.0, "cavallo": true, "sveglio2": true, "infusi": 1, "incantesimi": G.magia.ORDINE.duplicate(), "visti": ["Portolume"], "inc": {}}
 	await g._carica_mappa("brumaria"); await g._entra(); G.nemici.liberi = false; G.cielo.scorre = false; await fr(10); var B = G.erbario; var T = B.T; print("erbe piantate: ", B.punti.size()); if B.punti.size() < 500: no("troppo poche erbe")
+	if "calderoni" in OS.get_cmdline_user_args(): await cerca_calderoni(); get_tree().quit(); return
 	# 1. ognuna al suo posto
 	var sp := G.pg.get_world_3d().direct_space_state as PhysicsDirectSpaceState3D; var q := PhysicsShapeQueryParameters3D.new(); q.shape = CylinderShape3D.new(); q.shape.radius = 0.42; q.shape.height = 1.2; q.collision_mask = 1; q.exclude = [G.pg.get_rid()]; var male := {}; var chi := {}
 	G.pg.set_physics_process(false); G.erbario.set_process(false)
@@ -25,6 +26,9 @@ func _ready() -> void:
 		j.brumaria = o; var f := FileAccess.open("res://assets/dati/erbe.json", FileAccess.WRITE); f.store_string(JSON.stringify(j)); f.close(); print("ripulito: ", o.keys().map(func(k): return [k, o[k].size()])); get_tree().quit(); return
 	if male.size() > 0: no("%d erbe finite dentro qualcosa" % male.size())
 	G.pg.set_physics_process(true); G.erbario.set_process(true)
+	# il diario promette un calderone in ogni paese
+	var senza := []; for k in G.lavori.PAESI: if not G.vivo.cose.any(func(e): return e.che == "calderone" and G.lavori.paese_di(e.p, 30.0) == k): senza.append(k)
+	if not senza.is_empty(): no("paesi senza calderone: %s" % [senza])
 	# 2. si raccolgono, ognuna alla sua ora
 	for id in T.ORDINE:
 		var i := -1; for k in B.punti.size(): if B.punti[k][0] == id and not B._colta(k): i = k; break
@@ -84,6 +88,28 @@ func _ready() -> void:
 	for k in G.dati.erbe: if int(G.dati.erbe[k]) < 0: no("erbe sotto zero: " + k)
 	for k in G.dati.boccette: if int(G.dati.boccette[k]) < 0 or int(G.dati.boccette[k]) > B.SPAZIO: no("boccette: %s %d" % [k, int(G.dati.boccette[k])])
 	print("schermate: %d clic, schermo aperto %s" % [n, G.ui.schermo != null]); print("ERBE problemi: ", guai); get_tree().quit(mini(guai, 1))
+func cerca_calderoni() -> void:
+	## un posto libero per il calderone, il piu' vicino possibile alla piazza: niente muri, niente passanti, niente porte
+	var sp := G.pg.get_world_3d().direct_space_state as PhysicsDirectSpaceState3D; var q := PhysicsShapeQueryParameters3D.new(); q.shape = CylinderShape3D.new(); q.shape.radius = 1.9; q.shape.height = 2.2; q.collision_mask = 1; q.exclude = [G.pg.get_rid()]; var out := {}
+	for k in G.lavori.PAESI:
+		if k == "borgosalice": continue
+		var R: Dictionary = G.folla.reti[k]; var c: Vector2 = R.c; var tr := []; G.pg.set_physics_process(false); G.pg.global_position = Vector3(c.x, G.alt(c.x, c.y) + 1.0, c.y); G.mondo.collisioni(G.pg.global_position, true); await fr(4)
+		for r in range(7, 40):
+			for i in 40:
+				var a := i * TAU / 40.0; var p := c + Vector2(cos(a), sin(a)) * float(r); var y: float = G.alt(p.x, p.y); if y < 1.0 or absf(G.alt(p.x + 1.4, p.y) - G.alt(p.x - 1.4, p.y)) > 0.4 or absf(G.alt(p.x, p.y + 1.4) - G.alt(p.x, p.y - 1.4)) > 0.4: continue
+				q.transform.origin = Vector3(p.x, y + 1.35, p.y); if not sp.intersect_shape(q, 1).is_empty(): continue
+				var via := 1e9
+				for x in R.v: for z in R.v[x]: if z > x: var u: Array = R.p[x]; var w: Array = R.p[z]; via = minf(via, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(u[0], u[1]), Vector2(w[0], w[1]))))
+				if via < 2.7: continue
+				if G.vivo.cose.any(func(e): return Vector2(e.p.x, e.p.z).distance_to(p) < (4.5 if e.fare == "porta" else 3.0)): continue
+				if G.lavori.bacheche.has(k) and Vector2(G.lavori.bacheche[k].global_position.x, G.lavori.bacheche[k].global_position.z).distance_to(p) < 5.0: continue
+				if G.storia.npc.values().any(func(n): return is_instance_valid(n) and Vector2(n.global_position.x, n.global_position.z).distance_to(p) < 4.0): continue
+				var pi := 1e9; for id in G.incarichi.INC: for z in G.incarichi.punti(id) if G.incarichi.has_method("punti") and G.incarichi.lav.has(id) else []: pi = minf(pi, Vector2(z.x, z.z).distance_to(p))
+				if pi < 4.0: continue
+				tr = [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(rad_to_deg(atan2(c.x - p.x, c.y - p.y)), 0.1)]; break
+			if not tr.is_empty(): break
+		out[k] = tr; print(k, " ", tr, " a ", snappedf(Vector2(tr[0], tr[1]).distance_to(c), 0.1) if not tr.is_empty() else -1)
+	var f := FileAccess.open("res://assets/dati/calderoni.json", FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 func is_sorted(a: Array) -> bool: var b := a.duplicate(); b.sort(); return a == b
 func vai(p: Vector3) -> void: G.pg.teletrasporta(p + Vector3(0.9, 0.3, 0.4), 0.0); G.mondo.collisioni(p, true); await fr(6); var v: Vector3 = p + Vector3(0, 0.15, 0) - G.pg.cam.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = atan2(v.y, Vector2(v.x, v.z).length()); await fr(30)
 func calma() -> void:

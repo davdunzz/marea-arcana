@@ -49,12 +49,15 @@ func _sgombra() -> void:
 	vive.clear(); _lascia()
 func _lascia() -> void: _vicina = -1; if G.gioco and G.gioco.ha_interagibile("erba"): G.gioco.togli_interagibile("erba")
 func _colta(i: int) -> bool: var c: Dictionary = G.dati.get("erbe_colte", {}); return c.has(str(i)) and int(G.dati.get("giorni", 0)) - int(c[str(i)]) < RICRESCE
+func piu_vicina(id: String, o: Vector3) -> Vector3:
+	var m := 1e18; var b := Vector3.INF; for i in punti.size(): if punti[i][0] == id and not _colta(i): var d := (punti[i][1] as Vector3).distance_squared_to(o); if d < m: m = d; b = punti[i][1]
+	return b
 static func buio() -> bool: return G.cielo.notte > 0.45
 
 func _process(dt: float) -> void:
 	if not G.gioco.in_gioco or G.pg == null or G.mondo == null: return
 	_effetti(dt); _t -= dt; if _t > 0.0: return
-	for q in [["e_luna", 0.10, 0.75], ["e_cappello", 0.05, 0.95], ["e_lamelle", 0.1, 2.6]]: Mats.prendi(q[0]).emission_energy_multiplier = lerpf(q[1], q[2], G.cielo.notte)      # al buio si accendono
+	for q in [["e_luna", 0.08, 0.42], ["e_cappello", 0.04, 0.50], ["e_lamelle", 0.1, 2.2]]: Mats.prendi(q[0]).emission_energy_multiplier = lerpf(q[1], q[2], G.cielo.notte)      # al buio si accendono
 	_t = 0.3; if G.in_scuola() or punti.is_empty(): if not vive.is_empty(): _sgombra()
 	if G.in_scuola() or punti.is_empty(): return
 	var o: Vector3 = G.pg.global_position; var gufo := ha("gufo"); var lungo := 110.0 if gufo else 58.0; var c := Vector2i(floori(o.x / CELLA), floori(o.z / CELLA)); var r := 2 if gufo else 1; var m := -1; var md := 2.5
@@ -80,14 +83,16 @@ func _voce(id: String, p: Vector3) -> void:
 
 func _pianta(i: int) -> Node3D:
 	var id: String = punti[i][0]; var p: Vector3 = punti[i][1]; if not _modelli.has(id): _modelli[id] = Mats.scena("erbe/" + id)
-	var n: Node3D = _modelli[id].duplicate(); add_child(n); var s: float = {"soffione": 1.75, "acetosella": 2.5, "pervinca": 1.9, "gazania": 1.7, "eliofila": 1.6, "ortica": 1.8, "muschio": 1.7, "radice": 1.3, "brina": 1.35, "luna": 1.35, "conchiglia": 1.15, "fungo": 1.9}[id] * (0.9 + fposmod(i * 0.377, 0.25)); var su: Vector3 = Vector3.UP.lerp(G.mondo.normale(p.x, p.z), 0.8 if id in ["conchiglia", "luna", "muschio", "brina", "radice"] else 0.35).normalized()
-	n.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, su)) * Basis(Vector3.UP, fposmod(i * 2.399, TAU)) * Basis.from_scale(Vector3.ONE * s), p + Vector3(0, {"radice": -0.10, "luna": -0.05}.get(id, -0.02), 0))
+	var n: Node3D = _modelli[id].duplicate(); add_child(n); var s: float = {"soffione": 1.75, "acetosella": 2.5, "pervinca": 1.9, "gazania": 1.7, "eliofila": 1.6, "ortica": 1.8, "muschio": 1.7, "radice": 1.8, "brina": 1.35, "luna": 1.35, "conchiglia": 2.4, "fungo": 1.9}[id] * (0.9 + fposmod(i * 0.377, 0.25)); var su: Vector3 = Vector3.UP.lerp(G.mondo.normale(p.x, p.z), 0.8 if id in ["conchiglia", "luna", "muschio", "brina", "radice"] else 0.35).normalized()
+	n.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, su)) * Basis(Vector3.UP, fposmod(i * 2.399, TAU)) * Basis.from_scale(Vector3.ONE * s), p + Vector3(0, {"radice": -0.20, "luna": -0.05}.get(id, -0.02), 0))
 	for m in n.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 125.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if id in ["fungo", "luna"]: var l := OmniLight3D.new(); l.name = "lume"; l.light_color = T.ERBE[id].col; l.omni_range = 3.2; l.omni_attenuation = 1.4; l.light_energy = 0.0; l.distance_fade_enabled = true; l.distance_fade_begin = 22.0; l.distance_fade_length = 10.0; l.position = Vector3(0, 0.28, 0); n.add_child(l)
 	return n
 func _brilla(gufo: bool, o: Vector3) -> void:
 	## da vicino un po' di pulviscolo; con gli occhi di gufo si vede da lontano
 	for i in vive:
 		var n: Node3D = vive[i]; if not is_instance_valid(n) or n.has_meta("via"): continue
+		if n.has_node("lume"): var lu: OmniLight3D = n.get_node("lume"); lu.light_energy = G.cielo.notte * 0.9; lu.visible = G.cielo.notte > 0.05
 		var d := n.global_position.distance_to(o); var si := d < (110.0 if gufo else 15.0); var c: Color = T.ERBE[punti[i][0]].col
 		if si and not n.has_meta("polvere"): n.set_meta("polvere", Fx.emetti(n, {"n": 14 if gufo else 6, "vita": 2.4, "m": Fx.mat(3, 3.2 if gufo else 2.2), "dim": 0.10 if gufo else 0.045, "vel": 0.08, "vel2": 0.25, "grav": Vector3(0, 0.18, 0), "forma": 0.28, "pos": Vector3(0, 0.25, 0), "turb": 0.5, "col": [Color(c, 0), Color(c, 0.9), Color(c, 0)], "prima": 1.5, "vis": 120 if gufo else 30}))
 		elif not si and n.has_meta("polvere"): if is_instance_valid(n.get_meta("polvere")): n.get_meta("polvere").queue_free()
@@ -160,9 +165,12 @@ func _riga(u, w: Container, p: String, zuppa: Callable) -> void:
 	if sa:
 		var puo := true; for k in q.r: h.add_child(icona(k, 36.0, d.erbe_viste.has(k))); if quante(k) < q.r.count(k): puo = false
 		var x: Button = u._bott("Prepara", func(): cuoci(q.r); pentola.clear(); _pannello(zuppa), 17); x.disabled = not puo or (p != "infuso" and ha_ >= SPAZIO); x.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(x)
+static var _sagoma: ShaderMaterial
 static func icona(id: String, lato: float, vista := true) -> TextureRect:
-	var a := AtlasTexture.new(); a.atlas = load("res://assets/tex/erbe_icone.webp"); var k: int = T.ORDINE.find(id); a.region = Rect2((k % 4) * 200, (k / 4) * 200, 200, 200); var t := TextureRect.new(); t.texture = a; t.custom_minimum_size = Vector2(lato, lato); t.size = Vector2(lato, lato); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	if not vista: t.modulate = Color(0.10, 0.12, 0.17, 0.9)
+	var a := AtlasTexture.new(); a.atlas = load("res://assets/tex/erbe_icone.webp"); var k: int = T.ORDINE.find(id); a.region = Rect2((k % 4) * 200, (k / 4) * 200, 200, 200); var t := TextureRect.new(); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture = a; t.custom_minimum_size = Vector2(lato, lato); t.size = Vector2(lato, lato); t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; t.mouse_filter = Control.MOUSE_FILTER_IGNORE; t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if not vista:      # solo la sagoma
+		if _sagoma == null: _sagoma = ShaderMaterial.new(); _sagoma.shader = Shader.new(); _sagoma.shader.code = "shader_type canvas_item;void fragment(){COLOR=vec4(.27,.31,.40,texture(TEXTURE,UV).a*.8);}"
+		t.material = _sagoma
 	return t
 
 # ---------- bere
@@ -196,7 +204,7 @@ static func pagina(u, c: Container) -> void:
 		var si: bool = d.erbe_viste.has(id); var q: Dictionary = T.ERBE[id]; var r: VBoxContainer = D.riquadro(u, g, 385.0, si); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); r.add_child(h); h.add_child(icona(id, 88.0, si)); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 1); h.add_child(v)
 		var t: Label = u._lab("", 19, Color.WHITE if si else Color(1, 1, 1, 0.5), u.f_bold); t.text = (G.t(q.n) + ("   ×%d" % quante(id) if quante(id) > 0 else "")) if si else "???"; v.add_child(t); if si: v.add_child(D.testo(u, q.d, 15, Color(1, 1, 1, 0.8), u.f_testo, 245))
 		v.add_child(D.testo(u, q.dove, 15, Color(u.CARTA, 0.75 if si else 0.6), u.f_cors, 245))
-	var b: VBoxContainer = D._col(c, 500.0, 8); b.add_child(u._lab("Pozioni", 24, u.ORO, u.f_tit)); b.add_child(D.testo(u, G.tt("Si preparano in tre erbe nei calderoni dei paesi e a scuola. {pozioni} per bere."), 16, Color(1, 1, 1, 0.65), u.f_cors, 490))
+	var b: VBoxContainer = D._col(c, 500.0, 8); b.add_child(u._lab("Pozioni", 24, u.ORO, u.f_tit)); b.add_child(D.testo(u, G.tt("Tre erbe, un calderone: ce n'è uno in ogni paese, e uno a scuola. {pozioni} per bere."), 16, Color(1, 1, 1, 0.65), u.f_cors, 490))
 	for p in T.POZIONI:
 		var sa: bool = d.ricette.has(p); var q: Dictionary = T.POZIONI[p]; var r: VBoxContainer = D.riquadro(u, b, 490.0, sa); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); r.add_child(h); var bo := Boccetta.new(); bo.col = q.col if sa else Color(0.3, 0.32, 0.38); bo.custom_minimum_size = Vector2(26, 44); h.add_child(bo); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(v)
 		var t: Label = u._lab("", 18, Color.WHITE if sa else Color(1, 1, 1, 0.5), u.f_bold); t.text = G.t(q.n) if sa else "???"; v.add_child(t); v.add_child(D.testo(u, q.fa if sa else q.ind, 15, Color(1, 1, 1, 0.75 if sa else 0.6), u.f_testo if sa else u.f_cors, 260)); if sa: for k in q.r: h.add_child(icona(k, 38.0, d.erbe_viste.has(k)))

@@ -175,6 +175,7 @@ func _scuola() -> void:
 			if randf() < 0.4: G.pg.auto_salta = true
 			if randf() < 0.3: G.pg.schiva()
 			if randf() < 0.1: G.pg.bevi()
+			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): _pozione()
 			if randf() < 0.65: G.pg.mana = 100; G.magia.attesa = 0.0; G.magia.scegli(G.magia.ORDINE[randi() % 9]); G.magia.auto_tieni = randf() < 0.5; G.magia.premi()
 			if randf() < 0.08: G.nemici.crea(["silente", "cancellatore", "armatura"][randi() % 3], G.pg.global_position + Vector3(randf_range(-4, 4), 0.2, randf_range(-4, 4)))
 			if randf() < 0.35: g._cerca(); if not g.vicino.is_empty(): g.usa()
@@ -189,6 +190,14 @@ func _scuola() -> void:
 		if randf() < 0.02 and not G.pg.fermo: g.sblocca(); await fr(80); await _ctrl_s(che + " sbloccato")
 		G.nemici.svuota("")
 	print("FUZZ scuola %s: %d prove, %d problemi %s" % [tp, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
+func _pozione() -> void:
+	## una boccetta a caso, o un calderone dove si preme a caso
+	var B = G.erbario; var d: Dictionary = B.dati(); for id in B.T.ORDINE: d.erbe[id] = 9
+	for p in B.T.POZIONI: d.boccette[p] = 2
+	if randf() < 0.6: B.bevi(["vento", "brace", "respiro", "gufo", "scoglio", "gatto", "mare", "fortuna", "piccolo"].pick_random()); return
+	if randf() < 0.5: B.calderone()
+	else: B.borsa()
+	await fr(2); for i in 5: _premi_a_caso(); await fr(2)
 func _ind(n: String) -> int:
 	for i in G.storia.tappe.size(): if G.storia.tappe[i][0] == n: return i
 	return -1

@@ -56,7 +56,7 @@ func svuota() -> void: _fine_lavoro(); cor = {}; _assalto = {}; bacheche.clear()
 
 func offerte(k: String) -> Array:
 	## tre avvisi al giorno, sempre gli stessi per tutto il giorno
-	var r := RandomNumberGenerator.new(); r.seed = hash("%s %d %s" % [k, giorno(), String(G.dati.get("nome", ""))]); var l := ["pacco", "bestia", "orto", "nascondino", "pacco"]
+	var r := RandomNumberGenerator.new(); r.seed = hash("%s %d %s" % [k, giorno(), String(G.dati.get("nome", ""))]); var l := ["pacco", "bestia", "orto", "erbe", "nascondino", "pacco"]
 	if G.magia.conosce("ignis"): l.append_array(["lumi", "botti"])
 	if G.dati.get("scopa", false) or G.magia.conosce("volatus"): l.append("tetti")
 	var out := []; var gia: Array = dati().fatti.get(k, [-1, []])[1] if int(dati().fatti.get(k, [-1, []])[0]) == giorno() else []
@@ -67,6 +67,7 @@ func offerte(k: String) -> Array:
 func leggi(k: String) -> void:
 	if not cor.is_empty():
 		if cor.tipo == "orto" and cor.paese == k: _consegna_orto(); return
+		if cor.tipo == "erbe" and cor.paese == k: _consegna_erbe(); return
 		G.ui.dialogo(null, [["Avviso", "Hai già un lavoro in corso."], {"scelte": [["Lo finisco", Callable()], ["Lascio perdere", func(): _molla()]]}], Callable()); return
 	var l := offerte(k).filter(func(q): return not q.fatto); var g := grado(fama(k)); var intesta: String = "Lavori del giorno." if g == 0 else G.Lingua.gia(G.t("Lavori del giorno. A %s il tuo nome vale: %s.") % [PAESI[k], G.t(Testi.FAMA[g - 1][1])])
 	if l.is_empty(): G.ui.dialogo(null, [["Avviso", "Per oggi è tutto fatto. Avvisi nuovi a mezzanotte, o dopo un buon riposo su una panca."]], Callable()); return
@@ -77,6 +78,7 @@ func _nome(q: Dictionary) -> String:
 		"pacco": return Testi.GENTE[q.seme % Testi.GENTE.size()]
 		"bestia": return Testi.BESTIE[Testi.BESTIE.keys()[q.seme % 4]]
 		"orto": return Testi.VERDURE[Testi.VERDURE.keys()[q.seme % 3]]
+		"erbe": return G.erbario.T.ERBE[ERBE[q.seme % ERBE.size()]].n
 	return ""
 func _con(t: String, q: Dictionary) -> String: var n := _nome(q); return G.Lingua.gia(G.t(t) % G.t(n)) if t.contains("%s") else t
 func _proponi(q: Dictionary) -> void:
@@ -102,7 +104,7 @@ func fatto(extra := 0) -> void:
 	## pagamento e buon nome
 	var k: String = cor.paese; var q: Dictionary = cor.q; var d := dati(); var l: Array = d.fatti.get(k, [-1, []]); if int(l[0]) != giorno(): l = [giorno(), []]
 	l[1].append(int(cor.i)); d.fatti[k] = l; var g0 := grado(fama(k)); d.fama[k] = fama(k) + 1; d.n = int(d.n) + 1; var g1 := grado(fama(k)); _fine_lavoro(); cor = {}
-	G.suono.fai("m_j_missione", -8, 1.05); G.ui.titolo(Testi.NOMI[q.tipo], "Lavoro finito", 2.4); G.gioco.monete(int({"pacco": 8, "lumi": 9, "bestia": 10, "orto": 7, "botti": 8, "tetti": 10, "nascondino": 9}[q.tipo] * (1.0 + 0.15 * g0)) + extra)
+	G.suono.fai("m_j_missione", -8, 1.05); G.ui.titolo(Testi.NOMI[q.tipo], "Lavoro finito", 2.4); G.gioco.monete(int({"pacco": 8, "lumi": 9, "bestia": 10, "orto": 7, "erbe": 12, "botti": 8, "tetti": 10, "nascondino": 9}[q.tipo] * (1.0 + 0.15 * g0)) + extra)
 	if g1 > g0: var f: Array = Testi.FAMA[g1 - 1]; await get_tree().create_timer(2.6 if not G.prova else 0.05).timeout; G.ui.titolo(f[1], PAESI[k], 3.0); G.ui.diario(f[2]); G.gioco.monete(15 * g1)
 	G.gioco.salva()
 
@@ -153,6 +155,14 @@ func _consegna_orto() -> void:
 	var d: Dictionary = G.dati.get("dispensa", {}); var n := int(d.get(cor.che, 0))
 	if n < 6: G.ui.dialogo(null, [["Avviso", G.Lingua.gia(G.t("Ne hai %d. Ne servono 6.") % n)], {"scelte": [["Torno presto", Callable()], ["Lascio perdere", func(): _molla()]]}], Callable()); return
 	d[cor.che] = n - 6; fatto()
+
+# ---------- le erbe
+const ERBE := ["soffione", "acetosella", "pervinca", "gazania", "muschio", "conchiglia"]
+func _via_erbe(_r: RandomNumberGenerator) -> void: cor.che = ERBE[int(cor.seme) % ERBE.size()]; cor.tot = 3; cor.pp = []
+func _consegna_erbe() -> void:
+	var n: int = G.erbario.quante(cor.che)
+	if n < 3: G.ui.dialogo(null, [["Avviso", G.Lingua.gia(G.t("Ne hai %d. Ne servono 3.") % n)], {"scelte": [["Torno presto", Callable()], ["Lascio perdere", func(): _molla()]]}], Callable()); return
+	G.dati.erbe[cor.che] = n - 3; fatto()
 
 # ---------- le botti stregate
 func _via_botti(r: RandomNumberGenerator) -> void:
@@ -216,6 +226,10 @@ func _process(dt: float) -> void:
 			cor.giri = 1.0
 			if int(G.dati.get("dispensa", {}).get(cor.che, 0)) >= 6: cor.pp = [_davanti_bacheca()]
 			else: var m := 1e18; for e in G.vivo.cose: if e.che == cor.che and e.fare == "cogli" and e.n.visible and not G.vivo._oggi("colti").has(e.id): var d: float = e.p.distance_squared_to(o); if d < m: m = d; cor.pp = [e.p]
+		"erbe":
+			cor.giri = cor.get("giri", 0.0) - dt; if cor.giri > 0.0: return
+			cor.giri = 1.0; cor.pp = [_davanti_bacheca()]
+			if G.erbario.quante(cor.che) < 3: var p: Vector3 = G.erbario.piu_vicina(cor.che, o); if p != Vector3.INF: cor.pp = [p]
 		"pacco": if ogni and cor.t > 0.0: G.ui.suggerisci(G.Lingua.gia(G.t("Pacco per %s · %d secondi") % [G.t(_nome(cor.q)), int(ceil(cor.t))]), 0.6)
 		"lumi":
 			if not ogni: return
