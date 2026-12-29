@@ -144,7 +144,7 @@ func _pannello(zuppa: Callable) -> void:
 	var s := VBoxContainer.new(); s.custom_minimum_size.x = 600; s.add_theme_constant_override("separation", 8); h.add_child(s); s.add_child(u._lab("Le tue erbe", 25, u.ORO, u.f_tit)); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 8); s.add_child(g)
 	for id in T.ORDINE:
 		var q := quante(id) - pentola.count(id); var b: Button = u._bott("", func(): _metti_dentro(id, zuppa), 16); b.custom_minimum_size = Vector2(143, 118); b.disabled = q <= 0 or pentola.size() >= 3; g.add_child(b); var vista: bool = d.erbe_viste.has(id); var i := icona(id, 84.0, vista); i.position = Vector2(29, 4); i.modulate.a = 1.0 if q > 0 else 0.35; b.add_child(i)
-		var l: Label = u._lab(T.ERBE[id].n if vista else "?", 14, Color(1, 1, 1, 0.9 if q > 0 else 0.45), u.f_sans); l.position = Vector2(4, 90); l.size = Vector2(135, 24); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.clip_text = true; b.add_child(l); b.tooltip_text = G.t(T.ERBE[id].dove) if vista else ""
+		var l: Label = u._lab(T.ERBE[id].n if vista else "?", 14, Color(1, 1, 1, 0.9 if q > 0 else 0.45), u.f_sans); l.position = Vector2(4, 90); l.size = Vector2(135, 24); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.clip_text = true; b.add_child(l); b.tooltip_text = G.t(T.ERBE[id].dove) if vista else ""; _stringi(l, 131.0)
 		if q > 0: var k: Label = u._lab("", 19, u.ORO, u.f_bold); k.text = str(q); k.position = Vector2(116, 2); b.add_child(k)
 	var pe := HBoxContainer.new(); pe.add_theme_constant_override("separation", 10); s.add_child(pe)
 	for k in 3:
@@ -154,6 +154,9 @@ func _pannello(zuppa: Callable) -> void:
 	var w := VBoxContainer.new(); w.custom_minimum_size.x = 600; w.add_theme_constant_override("separation", 7); h.add_child(w); w.add_child(u._lab("Ricette", 25, u.ORO, u.f_tit)); for p in T.POZIONI: _riga(u, w, p, zuppa)
 	var fo := HBoxContainer.new(); fo.alignment = BoxContainer.ALIGNMENT_CENTER; fo.add_theme_constant_override("separation", 16); v.add_child(fo); if zuppa.is_valid(): fo.add_child(u._bott("Zuppa di tre verdure", func(): u.chiudi(); zuppa.call(), 21))
 	fo.add_child(u._bott("Chiudi", u.chiudi, 21)); G.pg.fermo = true; u.apri("calderone", r)
+static func _stringi(l: Label, largo: float) -> void:
+	## un nome lungo si scrive un po' piu' piccolo, invece di finire tagliato
+	var g := l.get_theme_font_size("font_size"); var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, g).x; if w > largo: l.add_theme_font_size_override("font_size", maxi(int(g * largo / w), 9))
 func _metti_dentro(id: String, zuppa: Callable) -> void:
 	if pentola.size() < 3 and quante(id) > pentola.count(id): pentola.append(id); G.suono.fai("s_tuffo", -18, 1.9)
 	_pannello(zuppa)
