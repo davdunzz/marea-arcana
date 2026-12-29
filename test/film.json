@@ -2,27 +2,67 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "banco-volo1",
-"scene": "volo1",
-"foto": "banco",
-"q": "3",
-"ris": "1920x816",
+"nome": "tarta3-vulcano",
+"scene": "tarta3,vulcano",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "banco-cavallo",
-"scene": "cavallo",
-"foto": "banco",
-"q": "3",
-"ris": "1920x816",
+"nome": "aurora",
+"scene": "aurora",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
 "pezzo": "0/1"
 },
 {
-"nome": "banco-nave1",
-"scene": "nave1",
-"foto": "banco",
-"q": "3",
-"ris": "1920x816",
+"nome": "titolo",
+"scene": "titolo",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "porto",
+"scene": "porto",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "nave2-duello",
+"scene": "nave2,duello",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "calderone",
+"scene": "calderone",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "muta1-muta2",
+"scene": "muta1,muta2",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
+"pezzo": "0/1"
+},
+{
+"nome": "sfida",
+"scene": "sfida",
+"foto": "0",
+"q": "1",
+"ris": "960x408",
 "pezzo": "0/1"
 }
 ]
