@@ -98,6 +98,14 @@ func calpesta(l: Array) -> void:
 				var p := img_ctrl.get_pixel(i, j); w *= 1.0 - p.g * 0.9; p.r = maxf(p.r, w * 0.92); p.a *= 1.0 - w; p.b *= 1.0 - w; img_ctrl.set_pixel(i, j, p)
 	var im: Image = img_ctrl.duplicate(); im.generate_mipmaps(); tex_ctrl = ImageTexture.create_from_image(im); mat.set_shader_parameter("controllo", tex_ctrl)
 
+func radure(l: Array) -> void:
+	## attorno alle erbe da raccogliere l'erba alta si fa da parte: [x, z]
+	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()
+	for q in l:
+		for j in range(maxi(0, int((q[1] - 3.2 + meta) / px)), mini(n - 1, int((q[1] + 3.2 + meta) / px)) + 1):
+			for i in range(maxi(0, int((q[0] - 3.2 + meta) / px)), mini(n - 1, int((q[0] + 3.2 + meta) / px)) + 1):
+				var w := 1.0 - smoothstep(1.3, 3.0, Vector2((i + 0.5) * px - meta - q[0], (j + 0.5) * px - meta - q[1]).length()); if w <= 0.01: continue
+				var p := img_ctrl.get_pixel(i, j); p.a *= 1.0 - w * 0.96; p.r = maxf(p.r, w * 0.38); img_ctrl.set_pixel(i, j, p)
 func lastrica(paesi: Dictionary) -> void:
 	## le strade nuove dei paesi: selciato (verde) o terra battuta (rosso), coi bordi irregolari
 	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()

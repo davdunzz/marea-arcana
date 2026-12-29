@@ -272,7 +272,7 @@ func _process(dt: float) -> void:
 	if anim: anim.speed_scale = 0.05 if gelato > 0.0 else 1.0
 	if tipo == "drago": _drago(dt); return
 	_preda = G.insieme.preda(global_position) if G.insieme and not G.insieme.amici.is_empty() else 0; var altri: bool = _preda != 0
-	var g: Vector3 = G.insieme.amici[_preda].nodo.global_position if altri else G.pg.global_position; var v := g - global_position; var dist := v.length(); var pf: bool = not altri and (G.pg.fermo or G.pg.vita <= 0.0); var vede: bool = dist < d.vista * (1.6 if arrabbiato else 1.0) and not pf and (altri or (not G.pg.modo in ["barca", "bordo"] and G.magia.nascosto <= 0.0))
+	var g: Vector3 = G.insieme.amici[_preda].nodo.global_position if altri else G.pg.global_position; var v := g - global_position; var dist := v.length(); var pf: bool = not altri and (G.pg.fermo or G.pg.vita <= 0.0); var vede: bool = dist < d.vista * (1.6 if arrabbiato else (0.5 if not altri and G.erbario.ha("gatto") else 1.0)) and not pf and (altri or (not G.pg.modo in ["barca", "bordo"] and G.magia.nascosto <= 0.0))
 	if vede and scena == "" and G.nemici.sicuro(g) and not arrabbiato: vede = false
 	if vede and not _visto and dist < 24.0: _visto = true; Arte.incontra(tipo); _verso_suo(2.0)
 	if nome != "" and tipo != "golem" and vede and dist < 34.0 and G.ui.rivale.is_empty(): _targa()

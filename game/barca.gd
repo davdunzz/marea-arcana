@@ -110,7 +110,7 @@ func _physics_process(dt: float) -> void:
 	spinta = maxf(spinta - dt * 0.22, 0.0); var mira := 0.0
 	_riposo -= dt; if _riposo <= 0.0: scafo = minf(scafo + dt * 5.0, scafo_max())
 	presa = maxf(presa - dt, 0.0)
-	if su: mira = maxf(-i.y, 0.0) * velocita_max * bolina * vento_c * (1.35 if Input.is_action_pressed("corri") or G.pg.auto_corri else 1.0) + spinta * 9.0 - maxf(i.y, 0.0) * 3.0 * maxf(vento_c, 0.4)
+	if su: mira = maxf(-i.y, 0.0) * velocita_max * (1.35 if G.erbario.ha("mare") else 1.0) * bolina * vento_c * (1.35 if Input.is_action_pressed("corri") or G.pg.auto_corri else 1.0) + spinta * 9.0 - maxf(i.y, 0.0) * 3.0 * maxf(vento_c, 0.4)
 	if presa > 0.0: mira = 0.0; vel = G.segui(vel, 0.0, 3.0, dt)
 	vel = G.segui(vel, mira, 0.55 if mira > vel else 0.9, dt); timone = G.segui(timone, -i.x, 3.0, dt); var gir := timone * dt * clampf(absf(vel) / 4.0, 0.22, 1.0) * 0.62 * (1.0 if vel >= -0.1 else -1.0); rotta += gir
 	if su: G.pg.yaw += gir

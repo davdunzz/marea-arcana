@@ -135,7 +135,7 @@ func _pozione_fatta() -> void:
 
 func _menu_calderone() -> void:
 	if not G.dati.has("infusi"): G.ui.suggerisci("Il calderone grande. Borbotta tra sé.", 3.0); return
-	G.ui.dialogo(null, [["Calderone", "Blub?"], {"scelte": [["Infuso di Marea (cura, tre boccette)", func(): _rifai("infuso")], ["Filo di Vento (velocità)", func(): _rifai("vento")], ["Inchiostro di Brace (potenza)", func(): _rifai("brace")]]}], Callable())
+	G.ui.dialogo(null, [["Calderone", "Blub?"], {"scelte": [["Infuso di Marea (cura, tre boccette)", func(): _rifai("infuso")], ["Filo di Vento (velocità)", func(): _rifai("vento")], ["Inchiostro di Brace (potenza)", func(): _rifai("brace")], ["Con le erbe che ho raccolto", func(): get_tree().create_timer(0.1).timeout.connect(func(): G.erbario.calderone({"p": cald.global_position}))]]}], Callable())
 func _rifai(r: String) -> void: get_tree().create_timer(0.1).timeout.connect(func(): pozione(r, Callable()))
 
 # ==================== PEDANA: schivata, parata, duelli ====================
@@ -299,7 +299,7 @@ func interroga(n: Node3D, f: Callable) -> void:
 # ==================== tempo ====================
 func _process(dt: float) -> void:
 	if G.gioco == null or not G.gioco.in_gioco or get_tree().paused: return
-	for k in effetti.keys(): effetti[k] -= dt; if effetti[k] <= 0.0: effetti.erase(k); G.ui.notifica("Finito l'effetto della pozione")
+	for k in effetti.keys(): effetti[k] -= dt; if effetti[k] <= 0.0: effetti.erase(k); G.ui.notifica(G.Lingua.gia(G.t("Finito l'effetto: %s") % G.t(G.erbario.T.POZIONI[k].n)))
 	match corso:
 		"pozioni":
 			var q: Dictionary = G.ui.quadrante; if not q.is_empty(): q.a = wrapf(q.a + q.v * dt, -PI, PI)

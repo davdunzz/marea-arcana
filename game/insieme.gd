@@ -215,7 +215,7 @@ func _manda(qui: int) -> void:
 	var pg = G.pg; if qui == 0 or pg == null: _sono.rpc(0, Time.get_ticks_msec(), Vector3.ZERO, 0.0, 0.0, 0, Vector3.ZERO, 0, 1.0, 0, 0); return
 	var m: int = 5 if pg.sella else maxi(MODI.find(pg.modo), 0); var p: Vector3 = pg.global_position; var y: float = pg.yaw; var v: Vector3 = pg.get_real_velocity() if m in [0, 1, 3, 5] else Vector3.ZERO
 	if m == 2: p = G.barca.global_position; y = G.barca.rotta; v = G.barca.avanti() * G.barca.vel
-	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0); _sono.rpc(qui, Time.get_ticks_msec(), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta, bordo, sedia)
+	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0) | (32 if pg.taglia < 0.8 else 0); _sono.rpc(qui, Time.get_ticks_msec(), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta, bordo, sedia)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 2)
 func _sono(l: int, t: int, p: Vector3, y: float, b: float, m: int, v: Vector3, s: int, vi: float, di: int, se: int) -> void:

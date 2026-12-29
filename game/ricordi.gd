@@ -54,7 +54,7 @@ static func lascia() -> void:
 static func nuovo_giro() -> void:
 	## restano incantesimi, gradi, raccolte e aspetto; la storia ricomincia e i nemici crescono
 	var v := G.dati; var d := {"tappa": "risveglio", "mappa": "isola", "giro": int(v.get("giro", 0)) + 1, "incantesimi": (v.get("incantesimi", []) as Array).filter(func(s): return s != "volatus")}
-	for k in PASSANO + ["mago", "potere", "monete", "infusi", "canna", "pesci", "pescati", "pescatore", "pescatore3", "stelle", "forzieri", "forzieri3", "bottiglie", "bottiglie3", "figurine", "voti", "record", "stivali", "ricordi", "duro", "circolo", "km_sella", "cavallo", "volpe"]: if v.has(k): d[k] = v[k]
+	for k in PASSANO + ["mago", "potere", "monete", "infusi", "erbe", "erbe_viste", "ricette", "boccette", "pozioni_sapute", "erbe_tot", "pozioni_fatte", "canna", "pesci", "pescati", "pescatore", "pescatore3", "stelle", "forzieri", "forzieri3", "bottiglie", "bottiglie3", "figurine", "voti", "record", "stivali", "ricordi", "duro", "circolo", "km_sella", "cavallo", "volpe"]: if v.has(k): d[k] = v[k]
 	d.mana_max = 100.0 + (float(v.get("mana_max", 100.0)) - 100.0) * 0.5; d.vita_max = 100.0 + (float(v.get("vita_max", 100.0)) - 100.0) * 0.5; var f := {}; var inc := load("res://game/testi_inc.gd"); for k in v.get("inc", {}): if inc.INC.has(k) and int(v.inc[k]) >= 99: f[k] = 99
 	if not f.is_empty(): d.inc = f
 	var n: int = G.gioco.Comodi.libero(); if n > 0: G.opz.posto = n; G.gioco.salva_opzioni()

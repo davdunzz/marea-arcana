@@ -260,7 +260,13 @@ func _disegna() -> void:
 	# scafo e fiato: solo quando contano
 	var yb := y - 44.0
 	if G.isole and G.pg.modo == "barca" and (G.barca.scafo < G.barca.scafo_max() - 0.5 or G.storia.attuale() == "muta3"): _barra(Vector2(x, yb), 270, 9, G.barca.scafo / G.barca.scafo_max(), Color(0.72, 0.48, 0.24), Color(1.0, 0.78, 0.48)); disegno.draw_string(f_sans, Vector2(x + 280, yb + 10), G.t("Barca"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.92, 0.7, 0.8)); yb -= 22.0
-	if G.pg.immerso and not G.dati.get("bolla", false): _barra(Vector2(x, yb), 270, 9, G.pg.fiato / 100.0, Color(0.30, 0.75, 0.80), Color(0.65, 1.0, 1.0)); disegno.draw_string(f_sans, Vector2(x + 280, yb + 10), G.t("Fiato"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.8, 1, 1, 0.8))
+	if G.pg.immerso and not G.dati.get("bolla", false): _barra(Vector2(x, yb), 270, 9, G.pg.fiato / 100.0, Color(0.30, 0.75, 0.80), Color(0.65, 1.0, 1.0)); disegno.draw_string(f_sans, Vector2(x + 280, yb + 10), G.t("Fiato"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.8, 1, 1, 0.8)); yb -= 22.0
+	# le pozioni che stanno lavorando
+	for k in G.lezioni.effetti:
+		if not G.erbario.T.POZIONI.has(k): continue
+		var po: Dictionary = G.erbario.T.POZIONI[k]; var res: float = G.lezioni.effetti[k]; var lampa: float = 1.0 if res > 12.0 else 0.55 + 0.45 * sin(res * 6.0)
+		disegno.draw_circle(Vector2(x + 7, yb + 3), 6.0, Color(po.col, lampa), true, -1, true); disegno.draw_arc(Vector2(x + 7, yb + 3), 9.0, -PI / 2, -PI / 2 + TAU * clampf(res / maxf(float(po.t), 1.0), 0.0, 1.0), 24, Color(po.col, 0.8 * lampa), 1.6, true)
+		disegno.draw_string(f_sans, Vector2(x + 24, yb + 9), "%s  %d:%02d" % [G.t(po.n), int(res) / 60, int(res) % 60], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.96, 0.86, 0.85 * lampa)); yb -= 24.0
 	# incantesimi
 	var l: Array = G.magia.ORDINE.filter(G.magia.conosce); var w := 58.0; var x0 := c.x - (l.size() * (w + 9) - 9) * 0.5      # al centro: a destra c'e' la mano
 	for i in l.size():
