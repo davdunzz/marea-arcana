@@ -25,6 +25,7 @@ var barca: Node3D
 var globo: Node3D
 var scudo: MeshInstance3D
 var _an := ""
+var _vero := Vector3.INF; var _passo := Vector3.ZERO; var _resto := Vector3.ZERO      # dove sarebbe, quanto corre, quanto manca per arrivarci senza strappi
 var _scarto := INF                  # dal suo orologio al mio
 var _gesto := ""
 var _tg := 0.0
@@ -75,6 +76,11 @@ func _process(dt: float) -> void:
 		var b: Array = arrivi[1]; var k := clampf((ora - float(a[0])) / maxf(float(b[0]) - float(a[0]), 1.0), 0.0, 2.2); p = (a[1] as Vector3).lerp(b[1], k); y = lerp_angle(a[2], b[2], minf(k, 1.0)); u = b if k > 0.5 else a; vel = (a[5] as Vector3).lerp(b[5], minf(k, 1.0))
 	else: vel = vel.lerp(Vector3.ZERO, 1.0 - exp(-dt * 6.0))
 	segni = u[6]; if modo != int(u[4]): modo = int(u[4]); _cambia()
+	# se la strada cambia di colpo (un messaggio perso, un salto in sella) la differenza si riassorbe in un paio di decimi
+	if _vero != Vector3.INF and dt > 0.0:
+		var salto := p - (_vero + _passo * dt); var q := salto.length(); if q > 0.05 + _passo.length() * dt * 0.5: _resto = _resto - salto if q < 14.0 else Vector3.ZERO
+		var pa := (p - _vero) / dt; _passo = _passo.lerp(pa, 0.35) if pa.length() < 60.0 else vel
+	_vero = p; _resto = _resto.limit_length(14.0) * exp(-dt * 7.0); p += _resto
 	global_position = p; var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; var d := o.distance_to(p); visible = d < 420.0; if not visible: return
 	anim.active = d < 140.0; _tg -= dt; if _tg <= 0.0: _gesto = ""
 	_tf -= dt; if _tf <= 0.0: fumetto.visible = false

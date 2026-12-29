@@ -98,7 +98,7 @@ func pannello(u, da: String) -> void:
 			v.add_child(u._bott("Chiudi la partita agli amici", func(): I.esci()))
 		"dentro": testo.call("Sei nella partita del tuo amico."); _elenco(u, v); v.add_child(u._bott("Esci dalla partita", func(): I.esci()))
 	if I.stato == "solo" and I.avviso != "": testo.call(I.avviso, 22, u.ORO)
-	if I.difficile: testo.call("La rete di casa non lascia passare i collegamenti diretti. Accendi UPnP nel router; oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.", 19, Color(1.0, 0.86, 0.66))
+	if I.difficile: testo.call("La rete di casa non lascia passare i collegamenti diretti. Provate a far aprire la partita a un altro di voi; se non basta, accendi UPnP nel router, oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.", 19, Color(1.0, 0.86, 0.66))
 	v.add_child(u._bott("Indietro", func(): u._torna(da))); u.apri("insieme", r)
 func _elenco(u, v: VBoxContainer) -> void:
 	var I = G.insieme; if I.amici.is_empty(): return

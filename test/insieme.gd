@@ -5,6 +5,8 @@ var guai := 0
 var chi := ""
 var file := ""
 var letti := 0
+var breve := false
+var rete := false                   # due case diverse, ognuna col suo router: tools/due_case.py
 func no(t: String) -> void: guai += 1; print("INSIEME ", chi, " PROBLEMA ", t)
 func ok(t: String) -> void: print("INSIEME ", chi, " ok ", t)
 func s(t: float) -> void: await get_tree().create_timer(t, true, false, true).timeout
@@ -33,12 +35,45 @@ func _ready() -> void:
 		var q := x.split("=")
 		if q[0] == "fa": chi = q[1]
 		elif q[0] == "codice": file = q[1]
+		elif q[0] == "rete": rete = true; breve = q[1] == "breve"
 	Engine.max_fps = 60; get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.opz.qualita = 0; G.opz.difficolta = 1
 	G.dati = {"tappa": "eudora", "mappa": "brumaria", "pos": [-250, 6, 1110], "bacchetta": 2 if chi == "entra" else 1, "nome": "Bea [b]" if chi == "entra" else "Aldo", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true, "sveglio2": true, "visti": ["Portolume"], "inc": {}, "incantesimi": G.magia.ORDINE.duplicate(), "mago": {"veste": 4 if chi == "entra" else 1}}
 	await g._carica_mappa("brumaria"); await g._entra(); G.nemici.liberi = false; G.ui.velo.color.a = 0.0; G.pg.vita_max = 100.0; G.pg.vita = 100.0; var prato: Vector3 = G.luoghi.P.portolume + Vector3(420, 0, -330); await s(0.3)
+	if rete: G.insieme.rete_vera = true; await due_case(prato); print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1)); return
 	if chi == "ospita": await ospita(prato)
 	else: await entra(prato)
 	print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1))
+
+func due_case(P: Vector3) -> void:
+	## chi ospita e chi entra stanno dietro due router: da soli non si trovano, col codice di ritorno si'
+	var I = G.insieme; a(P + (Vector3.ZERO if chi == "ospita" else Vector3(8, 0, 8))); var t0 := Time.get_ticks_msec()
+	if chi == "ospita":
+		I.ospita(); await fino(func(): return I.stato == "ospito", 25.0); if I.stato != "ospito": no("non ospito: " + I.avviso); return
+		ok("ospito dopo %.1f s, da fuori %s:%d, difficile %s" % [(Time.get_ticks_msec() - t0) / 1000.0, I._dove.ip, I._dove.porta, I.difficile]); scrivi_codice(I.codice)
+		if await fino(func(): return FileAccess.file_exists(file + ".ritorno") or not I.amici.is_empty(), 60.0) and I.amici.is_empty(): I.aiuta(FileAccess.get_file_as_string(file + ".ritorno")); ok("aiuto: " + I.avviso)
+		if not await fino(func(): return not I.amici.is_empty(), 60.0): no("non entra nessuno"); return
+		await attendi("pronta"); ok("collegati: " + I.rapporto()); if breve: await s(2.0); I.esci(); return
+		var tg := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - tg < 6500: var w := (Time.get_ticks_msec() - tg) * 0.0008; a(P + Vector3(sin(w) * 9.0, 0, cos(w) * 9.0)); await get_tree().process_frame
+		segnale("caos"); await caos(P, 20.0); segnale("calma"); await attendi("calma", 40.0); await s(1.0); ok("alla fine: " + I.rapporto())
+	else:
+		var c: String = await codice(); I.entra(c); await fino(func(): return I.stato == "dentro" or I.ritorno != "", 40.0)
+		if I.stato == "dentro": ok("entro da solo in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+		else:
+			ok("codice di ritorno %s, difficile %s" % [I.ritorno, I.difficile]); var f := FileAccess.open(file + ".tmp2", FileAccess.WRITE); f.store_string(I.ritorno); f.close(); DirAccess.rename_absolute(file + ".tmp2", file + ".ritorno"); var t1 := Time.get_ticks_msec(); await fino(func(): return I.stato == "dentro", 60.0)
+			if I.stato != "dentro": no("non entro nemmeno col ritorno"); return
+			ok("entro %.1f s dopo il codice di ritorno" % ((Time.get_ticks_msec() - t1) / 1000.0))
+		await fino(func(): return not I.amici.is_empty() and is_instance_valid(lui().nodo), 15.0); if I.amici.is_empty(): no("dentro, ma lui non si presenta"); return
+		segnale("pronta"); if breve: await fino(func(): return I.stato == "solo", 8.0); return
+		# quanto e' liscio il passo: nessun salto fra un fotogramma e l'altro
+		var prima := Vector3.INF; await s(1.0); var fine := Time.get_ticks_msec() + 4500; var ve := []; var u := Time.get_ticks_usec()
+		while Time.get_ticks_msec() < fine:
+			await get_tree().process_frame; var ora := Time.get_ticks_usec(); var dt := (ora - u) / 1000000.0; u = ora; if not is_instance_valid(lui().get("nodo")) or dt < 0.004: continue
+			var p: Vector3 = lui().nodo.global_position; p.y = 0.0; if prima != Vector3.INF: ve.append(p.distance_to(prima) / dt)
+			prima = p
+		ve.sort(); var m: float = ve[ve.size() / 2]; ok("passo: va a %.1f m/s, il 5%% piu' lento %.1f, il 5%% piu' svelto %.1f, il peggiore %.1f (%d misure)" % [m, ve[int(ve.size() * 0.05)], ve[int(ve.size() * 0.95)], ve[-1], ve.size()]); if ve[int(ve.size() * 0.95)] > m * 1.7 or ve[int(ve.size() * 0.05)] < m * 0.45: no("il passo dell'amico va a scatti")
+		await attendi("caos", 40.0); await caos(P, 20.0); segnale("calma"); await attendi("calma", 40.0); await s(1.5)
+	I.esci()
 
 func caos(P: Vector3, t: float) -> void:
 	## tutto quello che capita quando due amici fanno gli scemi

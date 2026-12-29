@@ -17,10 +17,12 @@ var stato := "solo"                 # solo, apro, ospito, entro, dentro
 var codice := ""                    # da dare agli amici
 var ritorno := ""                   # da ridare a chi ospita, se da soli non ci si trova
 var avviso := ""
+var _sbagli := 0
 var difficile := false              # la rete di casa non lascia entrare nessuno da solo
 var amici := {}                     # numero -> {nome, asp, nodo, luogo, visto, colore, posto}
 var duello := {}                    # {con, dal}: contro chi e da quando
 var ui: CanvasLayer
+var rete_vera := false              # nelle prove: usa davvero router e servizi, come a casa
 var _peer: ENetMultiplayerPeer
 var _segreto := 0
 var _dove := {}
@@ -70,12 +72,12 @@ func _in_disparte(f: Callable) -> Variant:
 func ospita() -> void:
 	if stato != "solo": return
 	stato = "apro"; _annulla = false; codice = ""; _dillo("Chiedo al router di lasciar passare gli amici…")
-	var d: Dictionary = {"locale": Codice.libera(), "casa": "127.0.0.1", "ip": "127.0.0.1", "porta": 0, "ferma": true, "servizio": [], "aperta": true} if G.prova else await _in_disparte(Codice.affacciati)
+	var d: Dictionary = {"locale": Codice.libera(), "casa": "127.0.0.1", "ip": "127.0.0.1", "porta": 0, "ferma": true, "servizio": [], "aperta": true} if G.prova and not rete_vera else await _in_disparte(Codice.affacciati)
 	if _annulla: stato = "solo"; cambiato.emit(); return
 	if d.is_empty() or int(d.locale) == 0: stato = "solo"; _dillo("Non trovo una porta libera su questo computer"); return
 	if d.porta == 0: d.porta = d.locale
 	_peer = ENetMultiplayerPeer.new(); if _peer.create_server(d.locale, MASSIMO - 1) != OK: stato = "solo"; _peer = null; _dillo("Non riesco ad aprire la partita: un altro programma usa la stessa porta"); return
-	randomize(); _segreto = randi() & 4095; d.segreto = _segreto; _dove = d; _servizio = d.servizio; difficile = not d.aperta and not d.ferma; multiplayer.multiplayer_peer = _peer; stato = "ospito"; codice = Codice.scrivi(d)
+	_sbagli = 0; randomize(); _segreto = randi() & 4095; d.segreto = _segreto; _dove = d; _servizio = d.servizio; difficile = not d.aperta and not d.ferma; multiplayer.multiplayer_peer = _peer; stato = "ospito"; codice = Codice.scrivi(d)
 	_dillo("" if d.ip != "" else "Senza Internet il codice vale solo per chi è sulla stessa rete di casa")
 
 func entra(t: String) -> void:
@@ -84,10 +86,10 @@ func entra(t: String) -> void:
 	if c.is_empty(): _dillo("Questo codice non torna. Controlla di averlo copiato tutto"); return
 	if c.chi == "ritorno": _dillo("Questo è un codice di ritorno: va scritto da chi ospita, non da chi entra"); return
 	stato = "entro"; _annulla = false; ritorno = ""; _segreto = int(c.segreto); _dillo("Cerco la partita del tuo amico…")
-	var io: Dictionary = {} if G.prova or c.chi == "indirizzo" else await _in_disparte(func(): return Codice.stun(Codice.PORTA_MIA))
+	var io: Dictionary = {} if (G.prova and not rete_vera) or c.chi == "indirizzo" else await _in_disparte(func(): return Codice.stun(Codice.PORTA_MIA))
 	var vie := []; var casa: bool = c.casa != "" and (c.ip == "" or c.ip == io.get("ip", "") or Codice.privato(c.ip))
 	if casa: vie.append([c.casa, int(c.locale)])
-	if c.ip != "" and not (casa and G.prova): vie.append([c.ip, int(c.porta)])
+	if c.ip != "" and not (casa and G.prova and not rete_vera): vie.append([c.ip, int(c.porta)])
 	if vie.is_empty(): vie.append([c.casa, int(c.locale)])
 	for giro in 40:
 		for v in vie:
@@ -97,12 +99,12 @@ func entra(t: String) -> void:
 		if giro == 0 and not io.is_empty():
 			ritorno = Codice.scrivi_ritorno(io.ip, io.porta); difficile = not io.ferma; _dillo("Da solo non riesco a entrare. Manda al tuo amico il codice qui sotto: lo scriverà lui, e la porta si aprirà")
 		elif giro == 0: _dillo("Non trovo la partita. Il codice è di adesso? Chi ospita ha ancora il gioco aperto?")
-		if G.prova and giro > 1: break
+		if G.prova and not rete_vera and giro > 1: break
 	_fine("Non sono riuscito a entrare")
 
 func _tenta(ip: String, porta: int, attesa: float) -> bool:
 	_peer = ENetMultiplayerPeer.new()
-	if _peer.create_client(ip, porta, 0, 0, 0, 0 if G.prova else Codice.PORTA_MIA) != OK and _peer.create_client(ip, porta) != OK: return false
+	if _peer.create_client(ip, porta, 0, 0, 0, 0 if G.prova and not rete_vera else Codice.PORTA_MIA) != OK and _peer.create_client(ip, porta) != OK: return false
 	multiplayer.multiplayer_peer = _peer; var t := 0.0
 	while t < attesa and not _annulla and stato == "entro":
 		await get_tree().process_frame; t += get_process_delta_time()
@@ -123,7 +125,7 @@ func _fine(perche: String) -> void:
 	if stato == "solo": return
 	var era := vivo(); for id in amici.keys(): _togli(id)
 	amici.clear(); duello = {}; _sfida = {}; _spinte.clear(); stato = "solo"; codice = ""; ritorno = ""; difficile = false; var p := _peer; _peer = null; multiplayer.multiplayer_peer = null; if p: p.close()
-	if era and not _dove.is_empty() and _dove.get("aperta", false) and not G.prova: var po := int(_dove.locale); _in_disparte(func(): Codice.router(po, false))
+	if era and not _dove.is_empty() and _dove.get("aperta", false) and (rete_vera or not G.prova): var po := int(_dove.locale); _in_disparte(func(): Codice.router(po, false))
 	_dove = {}; if G.nemici: G.nemici.via_ombre()
 	if G.cielo: G.cielo.fretta_amici = 1.0
 	_dillo(perche); if era and perche != "" and G.ui: G.ui.notifica(perche)
@@ -136,7 +138,7 @@ func _parola(id: int, b: PackedByteArray) -> void:
 	if stato == "ospito":
 		var no := ""; if not v is Array or v.size() != 3 or not v[0] is int or not v[1] is int: no = "codice"
 		elif v[0] != PROTO: no = "versione"
-		elif v[1] != _segreto and not (v[1] == -1 and Codice.privato(_peer.get_peer(id).get_remote_address())): no = "codice"
+		elif _sbagli > 60 or (v[1] != _segreto and not (v[1] == -1 and Codice.privato(_peer.get_peer(id).get_remote_address()))): no = "codice"; _sbagli += 1      # chi tira a indovinare trova chiuso
 		elif amici.size() >= MASSIMO - 1: no = "pieno"
 		mp.send_auth(id, var_to_bytes([no == "", no])); if no == "": mp.complete_auth(id)
 		else: await get_tree().create_timer(0.8).timeout; if vivo() and id in mp.get_authenticating_peers(): mp.disconnect_peer(id)
@@ -156,7 +158,8 @@ func _parte(id: int) -> void:
 func aspetto() -> Dictionary:
 	var v := Mago.veste(); return {"stoffa": v.stoffa, "filo": v.filo, "pelle": Mago.pelle(), "magia": Mago.tinta(Color(1.0, 0.86, 0.62)), "bacchetta": Mago.legno(int(G.dati.get("bacchetta", 0))) if G.dati else 0}
 
-@rpc("any_peer", "call_remote", "reliable", 1)
+## il saluto viaggia sullo stesso canale della parola d'ordine: su un altro potrebbe arrivare prima di lei e andare perso
+@rpc("any_peer", "call_remote", "reliable", 0)
 func _ciao(n: String, a: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id(); if amici.size() >= MASSIMO: return
 	var b := {}; for k in ["stoffa", "filo", "pelle", "magia"]: b[k] = a[k] if a.get(k) is Color else Color(0.2, 0.25, 0.4)
@@ -167,6 +170,8 @@ func _ciao(n: String, a: Dictionary) -> void:
 		if G.ui: G.ui.notifica(G.Lingua.gia(G.t("%s è qui") % n)); G.suono.fai("s_campana", -10, 1.4)
 	for k in _spinte.keys(): _spinte.erase(k)
 	cambiato.emit()
+@rpc("any_peer", "call_remote", "reliable", 0)
+func _chi_sei() -> void: _ciao.rpc_id(multiplayer.get_remote_sender_id(), _mio_nome(), aspetto())
 func mi_vesto() -> void: if vivo() and not amici.is_empty(): _ciao.rpc(_mio_nome(), aspetto())
 
 # ---------- dove sono
@@ -178,7 +183,8 @@ func _process(dt: float) -> void:
 			_t_vivo = 0.4; for k in _spinte.keys(): var s: Dictionary = _spinte[k]; s.t -= 0.4; _peer.host.socket_send(s.ip, s.porta, PackedByteArray([77])); if s.t <= 0.0: _spinte.erase(k)
 			_t_mio += 0.4; if _t_mio > 12.0 and _servizio.size() == 2: _t_mio = 0.0; _peer.host.socket_send(_servizio[0], _servizio[1], PackedByteArray([0, 1, 0, 0, 0x21, 0x12, 0xA4, 0x42, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))      # tiene aperta la strada nel router
 	if not vivo(): return
-	_t_sec += dt; if _t_sec >= 1.0: _t_sec = 0.0; _conta.clear()
+	_t_sec += dt; if _t_sec >= 1.0:
+		_t_sec = 0.0; _conta.clear(); for id in multiplayer.get_peers(): if not amici.has(id) and amici.size() < MASSIMO: _chi_sei.rpc_id(id)
 	if amici.is_empty(): return
 	var qui := _luogo(); _t_stato -= dt; _t_branco -= dt; _t_ora -= dt
 	if _t_stato <= 0.0: _t_stato = 0.066; _manda(qui)

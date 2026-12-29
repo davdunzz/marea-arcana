@@ -3402,8 +3402,8 @@
 "Chiudi la partita agli amici": "Close my game to friends",
 "Sei nella partita del tuo amico.": "You’re in your friend’s game.",
 "Esci dalla partita": "Leave the game",
-"La rete di casa non lascia passare i collegamenti diretti. Accendi UPnP nel router; oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.": "Your home network won’t let direct connections through. Turn on UPnP in the router; or else all install a free private network, such as Tailscale, and use the address it gives you instead of the code.",
 "Raggiungi": "Join them",
 "oppure": "or",
-"Insieme agli amici": "With friends"
+"Insieme agli amici": "With friends",
+"La rete di casa non lascia passare i collegamenti diretti. Provate a far aprire la partita a un altro di voi; se non basta, accendi UPnP nel router, oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.": "Your home network won’t let direct connections through. Try having someone else open the game; if that isn’t enough, turn on UPnP in the router, or all install a free private network, such as Tailscale, and use the address it gives you instead of the code."
 }
