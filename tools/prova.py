@@ -34,7 +34,7 @@ if sys.argv[1] == 'caso':
         return bene, t if bene else f'{t}\n--- {q} uscita {codice}\n' + '\n'.join(l for l in o.split('\n') if l.strip() and 'leaked' not in l)[-3500:]
     b, t = una(['res://test/ciclo.tscn']); print(t, flush=True); ok = b
     b, t = una(['res://test/voci.tscn'], ('--max-fps', '60')); print(t, flush=True); ok = ok and b      # le voci, a velocita' vera
-    import insieme; print('insieme (due giochi veri collegati)', flush=True); ok = insieme.main() == 0 and ok
+    import insieme; print('insieme (due giochi veri collegati)', flush=True); ok = insieme.main() == 0 and ok; print('insieme (in quattro)', flush=True); ok = insieme.main(4) == 0 and ok
     with cf.ThreadPoolExecutor(int(os.environ.get('INSIEME', '3'))) as ex:
         for b, t in ex.map(una, [['res://test/camminate.tscn', 'caso=25'], ['res://test/riprese.tscn'], ['res://test/riprese3.tscn'], ['res://test/lotta.tscn'], ['res://test/incarichi.tscn'], ['res://test/erba.tscn'], ['res://test/vivo.tscn'], ['res://test/lavori.tscn'], ['res://test/vie.tscn'], ['res://test/partita.tscn', 'da=libero', 'a=libero', 'extra=1', 'ricordi=1']] + [['res://test/fuzz.tscn', f'mappa={m}', f'prove={n}', f'seme={seme}{k}'] for m, n, k in (('isola', 400, 1), ('brumaria', 400, 2), ('brumaria', 400, 3), ('scuola', 150, 0), ('scuola', 150, 7), ('scuola', 150, 10), ('arcipelago', 260, 4), ('arcipelago', 260, 8), ('arcipelago', 260, 11))]): print(t, flush=True); ok = ok and b
     sys.exit(0 if ok else 1)

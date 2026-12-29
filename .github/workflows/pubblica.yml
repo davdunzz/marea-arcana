@@ -90,6 +90,16 @@ jobs:
           $r = Get-Content "$d/prova.json" -Raw | ConvertFrom-Json
           $r | Format-List
           if (-not $r.ok -or $r.versione -ne $m.versione) { exit 1 }
+      - name: Due copie del gioco si collegano fra loro
+        shell: pwsh
+        run: |
+          $d = "$env:APPDATA/MareaArcana"
+          Remove-Item "$d/prova_*" -ErrorAction SilentlyContinue
+          $p = foreach ($k in 'ospita','entra') { Start-Process -FilePath prova/MareaArcana.exe -ArgumentList '--headless','--',"prova-rete=$k",'niente-aggiornamenti' -PassThru; Start-Sleep 4 }
+          foreach ($q in $p) { if (-not $q.WaitForExit(420000)) { $q.Kill(); Write-Output 'Tempo scaduto' } }
+          $bene = $true
+          foreach ($k in 'ospita','entra') { $r = Get-Content "$d/prova_$k.json" -Raw | ConvertFrom-Json; $r | Format-List; if (-not $r.ok) { $bene = $false } }
+          if (-not $bene) { exit 1 }
       - name: Foto con DirectX 12 (senza scheda video, solo informativa)
         continue-on-error: true
         timeout-minutes: 9

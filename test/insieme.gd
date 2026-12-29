@@ -6,6 +6,7 @@ var chi := ""
 var file := ""
 var letti := 0
 var breve := false
+var io := 0; var quanti := 0         # la prova in gruppo: chi sono e in quanti siamo
 var rete := false                   # due case diverse, ognuna col suo router: tools/due_case.py
 func no(t: String) -> void: guai += 1; print("INSIEME ", chi, " PROBLEMA ", t)
 func ok(t: String) -> void: print("INSIEME ", chi, " ok ", t)
@@ -35,11 +36,13 @@ func _ready() -> void:
 		var q := x.split("=")
 		if q[0] == "fa": chi = q[1]
 		elif q[0] == "codice": file = q[1]
+		elif q[0] == "gruppo": io = int(q[1]); quanti = int(q[2])
 		elif q[0] == "rete": rete = true; breve = q[1] == "breve"
 	Engine.max_fps = 60; get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.opz.qualita = 0; G.opz.difficolta = 1
 	G.dati = {"tappa": "eudora", "mappa": "brumaria", "pos": [-250, 6, 1110], "bacchetta": 2 if chi == "entra" else 1, "nome": "Bea [b]" if chi == "entra" else "Aldo", "casa": 1, "monete": 20, "ora": 10.0, "cavallo": true, "sveglio2": true, "visti": ["Portolume"], "inc": {}, "incantesimi": G.magia.ORDINE.duplicate(), "mago": {"veste": 4 if chi == "entra" else 1}}
 	await g._carica_mappa("brumaria"); await g._entra(); G.nemici.liberi = false; G.ui.velo.color.a = 0.0; G.pg.vita_max = 100.0; G.pg.vita = 100.0; var prato: Vector3 = G.luoghi.P.portolume + Vector3(420, 0, -330); await s(0.3)
 	if rete: G.insieme.rete_vera = true; await due_case(prato); print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1)); return
+	if quanti > 0: G.dati.nome = "Mago %d" % io; await gruppo(prato); print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1)); return
 	if chi == "ospita": await ospita(prato)
 	else: await entra(prato)
 	print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1))
@@ -148,6 +151,39 @@ func ospita(P: Vector3) -> void:
 	else: ok("rientrata"); await s(1.0); await attendi("ciao", 20.0)
 	if not await fino(func(): return I.amici.is_empty(), 15.0): no("se ne va e non me ne accorgo")
 	else: ok("se n'e' andata")
+
+func gruppo(P: Vector3) -> void:
+	## in quattro: ognuno vede gli altri tre, anche quelli che non ospitano; un nemico solo per tutti; chi esce esce per tutti
+	var I = G.insieme; var mio := func(k: int) -> Vector3: return P + Vector3(k * 5.0, 0, 3.0 * (k % 2))
+	a(mio.call(io))
+	if io == 1: I.ospita(); await fino(func(): return I.stato == "ospito"); scrivi_codice(I.codice)
+	else: I.entra(await codice()); await fino(func(): return I.stato == "dentro", 30.0)
+	if not I.vivo(): no("non ci sono: " + I.avviso); return
+	if not await fino(func(): return I.amici.size() == quanti - 1 and I.amici.values().all(func(x): return is_instance_valid(x.nodo)), 90.0): no("vedo %d amici su %d" % [I.amici.size(), quanti - 1]); return
+	await s(3.0); var giusti := 0
+	for x in I.amici.values():
+		var k := int(String(x.nome).get_slice(" ", 1)); var q: Vector3 = mio.call(k); var d := Vector2(x.nodo.global_position.x - q.x, x.nodo.global_position.z - q.z).length(); if d > 1.0: no("%s e' a %.1f m da dove dovrebbe" % [x.nome, d])
+		else: giusti += 1
+	ok("vedo %d amici, ognuno al suo posto" % giusti); segnale("a%d" % io); await tutti("a")
+	# il lupo del secondo: tutti lo vedono, il terzo lo batte, sparisce per tutti
+	var e: Node3D = null; if io == 2: e = G.nemici.crea("lupo", P + Vector3(8, G.alt(P.x + 8, P.z - 12) - P.y, -12)); e.stordito = 60.0; e.gelato = 60.0
+	else:
+		if not await fino(func(): return G.nemici.vivi.any(func(x): return is_instance_valid(x) and x.padrone != 0), 12.0): no("non vedo il lupo di Mago 2")
+		else: e = G.nemici.vivi.filter(func(x): return is_instance_valid(x) and x.padrone != 0)[0]
+	segnale("b%d" % io); await tutti("b"); if io == 3 and e: for i in 14: if is_instance_valid(e) and not e.morto: G.nemici.area(e.pos_centro(), 2.0, 40.0, "ignis"); await s(0.3)
+	if not await fino(func(): return not is_instance_valid(e) or e.morto, 20.0): no("il lupo e' ancora in piedi")
+	else: ok("un lupo solo per tutti")
+	segnale("c%d" % io); await tutti("c"); await caos(P, 18.0); segnale("d%d" % io); await tutti("d")
+	if I.amici.size() != quanti - 1: no("dopo il caos vedo %d amici" % I.amici.size())
+	if io == quanti: I.esci(); await s(1.0); ok("esco"); return
+	if not await fino(func(): return I.amici.size() == quanti - 2, 15.0): no("l'ultimo e' uscito e non me ne accorgo")
+	else: ok("uno se n'e' andato, restano %d" % I.amici.size())
+	segnale("e%d" % io); await tutti("e"); await s(0.6); if io == 1: I.esci()
+	if not await fino(func(): return I.stato == "solo", 15.0): no("chi ospita ha chiuso e non me ne accorgo")
+	else: ok("tutto chiuso")
+func tutti(t: String) -> void:
+	## aspetta la stessa parola da ognuno degli altri
+	var I = G.insieme; if not await fino(func(): return I.sentite.filter(func(x): return String(x[1]).begins_with("#" + t) and String(x[1]).length() == 3).size() >= I.amici.size(), 60.0): no("non tutti arrivano a «%s»: %s" % [t, I.sentite.map(func(x): return x[1])])
 
 func scrivi_codice(t: String) -> void: var f := FileAccess.open(file + ".tmp", FileAccess.WRITE); f.store_string(t); f.close(); DirAccess.rename_absolute(file + ".tmp", file)
 func codice(prima := "") -> String:

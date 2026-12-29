@@ -103,6 +103,7 @@ func salva() -> void:
 func _menu_iniziale() -> void:
 	G.ui.caricamento("Il mare si alza…"); await get_tree().process_frame; await get_tree().process_frame; await _carica_mappa("isola"); G.cielo.ora = 18.35; G.cielo.scorre = false; G.cielo.copertura = 0.5; G.suono.forzato = "tema"; G.ui.fine_caricamento(); mostra_menu(); await G.ui.dissolvi(0.0, 1.5)
 	if "prova-avvio" in OS.get_cmdline_user_args(): _prova_avvio()
+	for x in OS.get_cmdline_user_args(): if x.begins_with("prova-rete="): _prova_rete(x.get_slice("=", 1))
 	else: _novita()
 
 func _prova_avvio() -> void:
@@ -120,6 +121,21 @@ func _prova_avvio() -> void:
 		G.scuola.metti_dentro(q[0], q[1], PI / 2); await get_tree().create_timer(0.7).timeout; var va: bool = G.scuola.dentro == q[0] and G.scuola.stanze.has(q[0]) and G.scuola.to_local(G.pg.global_position).distance_to(q[1]) < 1.2; if not va: r["scuola"] = false; print("PROVA scuola: qualcosa non va in ", q[0], " ", G.scuola.dentro, " ", G.scuola.to_local(G.pg.global_position))
 		if DisplayServer.get_name() != "headless" and q[0] in ["scale", "biblioteca"]: await _foto_prova(q[0])
 	r["fogli"] = Mats.fogli_a_posto(); var ok: bool = r.isola and r.cammina and r.brumaria and r.naviga and r.scuola and r.fogli; r["ok"] = ok; var f := FileAccess.open("user://prova.json", FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); print("PROVA ", JSON.stringify(r)); get_tree().quit(0 if ok else 3)
+
+func _prova_rete(chi: String) -> void:
+	## anche questa la usa la pubblicazione: due copie vere sullo stesso Windows, una ospita e l'altra entra col codice
+	G.prova = true; G.ui.auto_avanza = true; var I = G.insieme; I.rete_vera = true; nuova(); var t := Time.get_ticks_msec(); var f := "user://prova_codice.txt"; var r := {"chi": chi}
+	while (not in_gioco or G.pg.fermo) and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
+	G.dati["nome"] = chi; t = Time.get_ticks_msec()
+	if chi == "ospita":
+		I.ospita(); while I.stato == "apro": await get_tree().process_frame
+		r["aperta"] = I.stato == "ospito"; r["indirizzo"] = I._dove.get("ip", "") != ""; r["router"] = I._dove.get("aperta", false); r["difficile"] = I.difficile; r["secondi"] = (Time.get_ticks_msec() - t) / 1000.0; var o := FileAccess.open(f + ".tmp", FileAccess.WRITE); o.store_string(I.codice); o.close(); DirAccess.rename_absolute(f + ".tmp", f)
+	else:
+		while not FileAccess.file_exists(f) and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
+		I.entra(FileAccess.get_file_as_string(f))
+	t = Time.get_ticks_msec(); while (I.amici.is_empty() or not is_instance_valid(I.amici.values()[0].nodo)) and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
+	await get_tree().create_timer(5.0).timeout; r["ok"] = I.vivo() and not I.amici.is_empty() and is_instance_valid(I.amici.values()[0].nodo); r["rapporto"] = I.rapporto(); var g := FileAccess.open("user://prova_%s.json" % chi, FileAccess.WRITE); g.store_string(JSON.stringify(r)); g.close(); print("PROVA RETE ", JSON.stringify(r))
+	await get_tree().create_timer(3.0).timeout; I.esci(); await get_tree().create_timer(0.5).timeout; get_tree().quit(0 if r.ok else 3)
 
 func _foto_prova(n: String) -> void:
 	for i in 3: await get_tree().process_frame
