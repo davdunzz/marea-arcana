@@ -11,11 +11,13 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 
 **Fra un capitolo e l'altro.** Ventisei incarichi in otto paesi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), i lavori in bacheca, le mappe del tesoro, la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
 
+**Erbe e pozioni.** Dodici erbe da cercare, ognuna col suo posto e la sua ora: funghi che si accendono di notte, foglie di brina sulle nevi, conchiglie che chiacchierano. Un calderone in ogni paese e dieci pozioni da scoprire, tre erbe alla volta: per correre, vedere al buio, respirare sott'acqua, diventare piccoli piccoli.
+
 **Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Ottanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare.
 
-**Le voci.** Quasi millenovecento battute recitate in italiano da voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
+**Le voci.** Più di millenovecento battute recitate in italiano da voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
 
-**Il tuo mago.** Trentuno medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
+**Il tuo mago.** Trentacinque medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
 
 ## In English
 
@@ -49,6 +51,7 @@ Il numero di versione è in [`VERSIONE`](VERSIONE); il terzo numero cresce da so
 | E | parlare, raccogliere, salire e scendere |
 | C o Ctrl | sott'acqua: immergersi (poi si nuota dove si guarda) |
 | Q, R | schivare, bere un infuso |
+| V | le pozioni che hai con te |
 | F | chiamare la cavalla Nuvola |
 | Z tenuto premuto | cannocchiale, se ce l'hai: la rotella avvicina, il clic segna sulla carta quello che guardi |
 | G, Invio | in compagnia: gesti e duelli, scrivere agli amici |
