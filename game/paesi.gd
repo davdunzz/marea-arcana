@@ -3,6 +3,7 @@ extends RefCounted
 ## e si mettono i volumi nascosti: quello che sta dietro una casa la scheda video non lo disegna.
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
+const Fx = preload("res://game/fx.gd")
 const PORTE := {"casa1": [0.0, 4.0], "casa2": [0.0, 4.0], "casa3": [1.0, 3.0], "casa4": [0.0, 3.0], "casa5": [0.0, 5.0], "casa6": [1.0, 4.0], "casa7": [0.0, 4.0], "casa8": [1.0, 4.0], "casa9": [0.0, 6.0], "torre": [-1.0, 2.0], "torrione": [-1.0, 2.0], "chiesa": [0.0, 7.5], "municipio": [0.0, 4.5]}
 # quanto e' pieno ogni edificio: mezza larghezza, mezza profondita', altezza dei muri, altezza del colmo (dentro i muri veri, mai fuori)
 const PIENI := {"casa1": [2.6, 3.6, 2.8, 5.6], "casa2": [2.6, 3.6, 5.8, 8.6], "casa3": [1.6, 2.6, 5.8, 7.4], "casa4": [2.6, 2.6, 5.8, 8.6], "casa5": [2.6, 4.6, 5.8, 8.6], "casa6": [1.6, 3.6, 2.8, 4.6], "casa7": [2.6, 3.6, 8.8, 11.6], "casa8": [1.6, 3.6, 8.8, 10.6], "casa9": [2.6, 5.6, 2.8, 5.6], "magazzino": [3.6, 5.6, 5.8, 9.0], "fienile": [0, 0, 0, 0], "torre": [1.6, 1.6, 11.8, 0.0], "torrione": [1.6, 1.6, 17.8, 0.0], "chiesa": [3.5, 7.0, 6.0, 10.4], "municipio": [5.5, 4.0, 8.8, 13.0]}
@@ -54,6 +55,9 @@ static func costruisci(L: Node3D) -> void:
 		for q in p.cose: L.metti(("" if String(q[0]).contains("/") else "oggetti/") + String(q[0]), q[1], q[2], q[3], q[5] if q.size() > 5 else 0.0, q[4] if q.size() > 4 else 1.0, q[6] if q.size() > 6 and q[6] > 0 else (130.0 if q[0] not in ["carretto", "pozzo", "stenditoio"] else 240.0))
 		for q in p.alberi: L.metti("alberi/" + String(q[0]), q[1], q[2], q[3], -0.12, q[4], 200.0 if String(q[0]).begins_with("cesp") else 1000.0)
 		for q in p.lampioni: L.lampione(q[0], q[1], q[2])
+	if FileAccess.file_exists("res://assets/dati/calderoni.json"):      # uno per paese, vicino alla piazza: li' si cuociono le pozioni
+		var ca: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/dati/calderoni.json"))
+		for k in ca: if ca[k].size() == 3: var n: Node3D = L.metti("oggetti/calderone", ca[k][0], ca[k][1], ca[k][2], 0.0, 1.3, 220); Fx.fuoco(n, Vector3(0, -0.12, 0), 0.55, true, Color(0.45, 1.0, 0.55)); for i in 2: L.metti("oggetti/" + ["cesta", "vaso"][i], ca[k][0] + [1.15, -1.05][i], ca[k][1] + [-0.35, 0.5][i], 40.0 * i, 0.0, 0.9, 90)
 	load("res://game/cartelli.gd").costruisci(L); _porte(L); _pieni(L); G.mondo.lastrica(d)
 
 static func _speciali(L: Node3D, k: String, l: Array) -> void:

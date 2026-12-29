@@ -133,7 +133,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 			var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.12; m.metallic_specular = 0.6; m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = 0.35; return m
 		"cristalloP", "cristalloA":
 			var m := StandardMaterial3D.new(); m.albedo_color = Color(col.r * 0.8, col.g * 0.8, col.b * 0.9, 0.86); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; m.roughness = 0.06; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.55; m.rim_enabled = true; m.rim = 0.8; m.rim_tint = 0.4; return m
-		"Soup": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.12, 0.30, 0.06); m.roughness = 0.18; m.emission_enabled = true; m.emission = Color(0.12, 0.55, 0.10); m.emission_energy_multiplier = 0.5; return m
+		"Soup": var m := ShaderMaterial.new(); m.shader = sh("brodo"); return m
 		"vetroC": var m := ShaderMaterial.new(); m.shader = sh("vetroC"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"fioriC": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("piantine_d"); m.normal_enabled = true; m.normal_texture = _tx("piantine_n"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.42; m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.75; m.backlight_enabled = true; m.backlight = Color(0.25, 0.3, 0.1); return m
 		"f_edera": return _pianta("foglie", "fr_edera_d", "fr_edera_n", {"tinta": Color(1.30, 1.22, 0.80), "ampiezza": 0.35, "chioma": 0.0, "traslucenza": 0.5, "soglia": 0.42, "lucido": 0.45})
@@ -169,6 +169,16 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"cort_palm": return _pianta("corteccia", "cort_palm_d", "cort_palm_n", {"muschio": 0.0})
 		"f_palm": return _pianta("foglie", "f_palm_d", "", {"tinta": Color(1.0, 1.05, 0.72), "ampiezza": 0.55, "traslucenza": 0.8})
 		"felce": return _pianta("foglie", "felce_d", "felce_n", {"tinta": Color(1.0, 1.0, 1.0), "ampiezza": 0.6, "soglia": 0.42, "lucido": 0.3, "traslucenza": 0.7})
+		"e_soffione", "e_pervinca", "e_acetosella", "e_gazania", "e_eliofila", "e_ortica", "e_muschio": return _pianta("foglie", nome + "_d", nome + "_n", {"tinta": Color(1.1, 1.1, 1.05), "ampiezza": 0.35, "chioma": 0.0, "soglia": 0.36, "lucido": 0.3, "traslucenza": 0.75})
+		"e_brina": var m := _std("e_brina_d", "e_brina_n", "", 0.22); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.4; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = Color(1.15, 1.25, 1.35); m.metallic_specular = 0.9; m.rim_enabled = true; m.rim = 0.7; m.rim_tint = 0.2; m.emission_enabled = true; m.emission = Color(0.35, 0.75, 1.0); m.emission_energy_multiplier = 0.10; return m
+		"e_radice": var m := _std("e_radice_d", "e_radice_n", "", 0.85); m.albedo_color = Color(1.35, 1.30, 1.22); return m
+		"e_conchiglia": var m := _std("e_conchiglia_d", "e_conchiglia_n", "", 0.32); m.metallic_specular = 0.7; return m
+		"e_luna": var m := _std("e_luna_d", "e_luna_n", "", 0.55); m.emission_enabled = true; m.emission = Color(0.42, 0.62, 1.0); m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission_texture = _tx("e_luna_d"); m.emission_energy_multiplier = 0.2; return m
+		"e_seme": return _pianta("foglie", "e_seme_d", "", {"tinta": Color(1.5, 1.5, 1.45), "ampiezza": 0.35, "chioma": 0.0, "soglia": 0.20, "lucido": 0.0, "traslucenza": 1.0})
+		"e_gambo": return piatto(Color(0.46, 0.52, 0.28), "", 0.8)
+		"e_gambof": return piatto(Color(0.80, 0.84, 0.76), "", 0.6, 0.0, 0.08)
+		"e_cappello": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.10, 0.42, 0.44); m.roughness = 0.28; m.metallic_specular = 0.6; m.rim_enabled = true; m.rim = 0.5; m.emission_enabled = true; m.emission = Color(0.05, 0.62, 0.66); m.emission_energy_multiplier = 0.2; return m
+		"e_lamelle": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.85, 0.80); m.roughness = 0.8; m.emission_enabled = true; m.emission = Color(0.45, 1.0, 0.92); m.emission_energy_multiplier = 0.3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"faraglione": var m := ShaderMaterial.new(); m.shader = sh("guglia"); m.set_shader_parameter("strati_d", arr("res://assets/tex/terreno_d.webp")); m.set_shader_parameter("strati_n", arr("res://assets/tex/terreno_n.webp")); return m
 		"rocciaA", "rocciaB", "rocciaC", "rocciaD", "rocciaE": return _roccia(nome, {"muschio": 0.75, "passo_grana": 1.1})
 		"scogliaA", "scogliaB", "scogliaC", "lastra": return _roccia(nome, {"muschio": 0.55, "passo_grana": 0.45})
@@ -185,6 +195,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"vetroV", "vetroR", "vetroA": return piatto(col, "", 0.08, 0.1, 0.35)
 		"pietraR": var m := piatto(col, "pietra", 0.85, 0.0, 0.0, 0.8); m.set_shader_parameter("grana", _tx("terreno_roccia")) if false else null; return m
 		"stendA", "stendV", "stendO", "arazzo", "cuoio", "carta", "cera", "paglia", "nero", "libroR", "libroB", "libroV", "libroG", "libroP": return piatto(col, "stoffa", 0.9)
+		"pagina_volo": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("pagina"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.9; m.emission_enabled = true; m.emission_texture = _tx("pagina"); m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; m.emission = Color(1.0, 0.86, 0.62); m.emission_energy_multiplier = 0.20; m.backlight_enabled = true; m.backlight = Color(0.45, 0.36, 0.22); return m
 		"pagina": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("pagina"); m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(1.0, 0.85, 0.5); m.emission_energy_multiplier = 0.55; return m
 		"spiga": var m := ShaderMaterial.new(); m.shader = sh("spiga"); return m
 		"gambo": return piatto(Color(0.80, 0.78, 0.66), "", 0.6)

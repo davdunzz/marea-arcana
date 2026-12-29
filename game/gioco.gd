@@ -37,8 +37,8 @@ func _ready() -> void:
 	G.gioco = self; process_mode = Node.PROCESS_MODE_ALWAYS; _carica_opzioni(); Comodi.prepara()
 	var mk := func(p: String, padre: Node) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; padre.add_child(n); return n
 	G.dati = _leggi()
-	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); load("res://game/insieme.gd").sveglia(); G.vista = Vector3.INF
-	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
+	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); mk.call("erbario", self); load("res://game/insieme.gd").sveglia(); G.vista = Vector3.INF
+	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca, G.erbario]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
 
@@ -165,7 +165,7 @@ func _entra() -> void:
 	if _in: return
 	_in = true; G.ui.chiudi(false); await G.ui.dissolvi(1.0, 0.8); G.suono.forzato = ""; G.suono.suona(""); G.cielo.scorre = true; var nu: bool = not G.dati.has("pos"); var mp: String = G.dati.get("mappa", "isola")
 	if G.mondo == null or G.mondo.nome != mp: G.ui.caricamento("Le pagine si riordinano…"); G.ui.velo.color.a = 0.0; await _carica_mappa(mp); G.ui.velo.color.a = 1.0; G.ui.fine_caricamento()
-	else: _ripulisci_mappa(); G.luoghi.svuota(); await get_tree().process_frame; G.luoghi.costruisci(mp); $fauna.carica(); G.vivo.carica(); if mp == "brumaria": G.scuola.costruisci()
+	else: _ripulisci_mappa(); G.luoghi.svuota(); await get_tree().process_frame; G.luoghi.costruisci(mp); $fauna.carica(); G.vivo.carica(); G.erbario.carica(mp); if mp == "brumaria": G.scuola.costruisci()
 	G.pg.mana_max = float(G.dati.get("mana_max", 100.0)); G.pg.vita_max = float(G.dati.get("vita_max", 100.0)); G.pg.vita = G.pg.vita_max; G.pg.mana = G.pg.mana_max; G.pg.bacchetta(int(G.dati.get("bacchetta", 0))); G.magia.scelto = G.dati.get("scelto", "lux"); G.magia.Arte.vecchi(); G.cielo.ora = float(G.dati.get("ora", 6.6)); G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0; G.pg.modo = "piedi"
 	var pos: Vector3; var y := 0.0
 	if nu: pos = G.luoghi.P.inizio; pos.y = G.alt(pos.x, pos.z) + 0.1; y = 0.9; G.cielo.tempesta = 0.8; G.cielo.ora = 6.3
@@ -236,7 +236,7 @@ func _carica_mappa(nome: String) -> void:
 	var mk := func(p: String) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; n.process_mode = Node.PROCESS_MODE_PAUSABLE; add_child(n); return n
 	G.mondo = mk.call("mondo"); G.mondo.carica(nome); G.ui.progresso(0.35); await get_tree().process_frame; G.mare.collega(); G.luoghi = mk.call("luoghi"); G.luoghi.costruisci(nome)
 	if nome == "brumaria": mk.call("scuola").costruisci(); load("res://game/mats.gd").prepara_scuola()
-	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.vivo = mk.call("vivo"); G.vivo.carica(); G.folla = mk.call("folla"); if nome == "brumaria": G.folla.carica()
+	G.ui.progresso(0.7); await get_tree().process_frame; G.flora = mk.call("flora"); applica_opzioni("scala"); G.flora.carica(); G.ui.progresso(0.9); await get_tree().process_frame; var f = mk.call("fauna"); f.carica(); G.vivo = mk.call("vivo"); G.vivo.carica(); G.erbario.carica(nome); G.folla = mk.call("folla"); if nome == "brumaria": G.folla.carica()
 	G.lavori = mk.call("lavori")
 	G.ui.progresso(1.0); var p: Vector3 = G.luoghi.P[("inizio" if nome == "isola" else "molo")]; _posa(p + Vector3.UP, 0.0)
 
@@ -379,6 +379,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("cavallo"): G.pg.monta()
 	elif e.is_action_pressed("schiva"): G.pg.schiva()
 	elif e.is_action_pressed("infuso"): G.pg.bevi()
+	elif e.is_action_pressed("pozioni"): G.erbario.borsa()
 	elif e.is_action_pressed("foto"): foto()
 	elif e.is_action_pressed("rapporto"): G.rapporto.scatta(); G.ferma(); G.rapporto.mostra(G.ui, "pausa")
 	elif e.is_action_pressed("mappa"): G.ferma(); G.ui.mostra_mappa()
@@ -428,6 +429,7 @@ func _conti(dt: float) -> void:
 	_t_conti += dt; if _t_conti < 0.5: return
 	var p: Vector3 = G.barca.global_position if G.pg.modo == "barca" else G.pg.global_position; var l := Vector2(p.x - _dov.x, p.z - _dov.z).length() if _dov != Vector3.INF else 0.0; _dov = p
 	if l < 45.0:
+		if G.pg.modo == "bordo": G.dati["km_bordo"] = float(G.dati.get("km_bordo", 0.0)) + l / 1000.0
 		var k := "km_mare" if G.pg.modo in ["barca", "bordo"] else ("km_volo" if G.pg.modo == "scopa" else ("km_sella" if G.pg.sella else ""))
 		if k != "" and l > 0.05: G.dati[k] = snappedf(float(G.dati.get(k, 0.0)) + l * 0.001, 0.0001)
 	if G.pg.immerso: G.dati["t_fondo"] = snappedf(float(G.dati.get("t_fondo", 0.0)) + _t_conti, 0.1)
@@ -553,7 +555,9 @@ func _prendi(t: Dictionary) -> void:
 func _letta(n: int) -> void:
 	if n == 1: G.ui.diario("Questa calligrafia… storta, veloce, con le «g» che sembrano lumache. È la tua.")
 	elif n == 10: G.ui.diario("Tutte e dieci. Diglielo, a Marea.")
-func monete(n: int) -> void: G.dati.monete = int(G.dati.get("monete", 0)) + n; G.ui.notifica("+%d monete" % n)
+func monete(n: int) -> void:
+	if n > 0 and G.erbario.ha("fortuna"): n *= 2
+	G.dati.monete = int(G.dati.get("monete", 0)) + n; G.ui.notifica("+%d monete" % n)
 
 func negozio(id: String) -> void:
 	var m := int(G.dati.get("monete", 0)); var v := []; var po := int(G.dati.get("potere", 0)); var vi := int((float(G.dati.get("vita_max", 100.0)) - 100.0) / 10.0)
@@ -563,9 +567,13 @@ func negozio(id: String) -> void:
 	var tubo := func(costo: int) -> Array: return ["Cannocchiale", -1 if G.dati.get("cannocchiale", false) else costo, func(): compra.call(costo, func(): G.dati.cannocchiale = true; G.ui.notifica("Cannocchiale: tieni premuto {cannocchiale}, e segna sulla carta quello che vedi")), "Per vedere i guai prima che loro vedano te. Quello che inquadri si può segnare sulla carta."]
 	if id == "merc": v = [["Stivali del viandante", -1 if G.dati.get("stivali", false) else 18, func(): compra.call(18, func(): G.dati.stivali = true; G.ui.notifica("Stivali del viandante: corri il 12% più veloce")), "Camminano volentieri. Corrono anche di più."], ["Cuore di corallo", 14 + vi * 6 if vi < 6 else -1, func(): compra.call(14 + vi * 6, func(): G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+10 vita")), "Dieci punti vita in più, per sempre."], tubo.call(22), ["Mappa del tesoro", 16 if posto else -1, func(): compra.call(16, func(): G.lavori.nuova_mappa()), "Usata. La X, però, è ancora buona.", "prima finisci le tue"]]
 	elif id == "mappe": v = [["Mappa del tesoro", 12 if posto else -1, func(): compra.call(12, func(): G.lavori.nuova_mappa()), "Segna una X vera su un posto vero. Il resto tocca a te. Al massimo tre per volta.", "prima finisci le tue"], ["Una soffiata", 8 if not _mancante().is_empty() else -1, func(): compra.call(8, func(): _soffiata()), "Il forziere, la stella o il messaggio più vicino che ti manca: una croce sulla carta, e nessuna domanda.", "hai già trovato tutto"], tubo.call(15)]
+	elif id == "erbe":
+		var nuove: Array = G.erbario.T.POZIONI.keys().filter(func(p): return not G.erbario.dati().ricette.has(p))
+		v = [["Un mazzetto misto", 9, func(): compra.call(9, func(): for i in 3: G.erbario.metti(G.erbario.T.ORDINE[randi() % 7], 1)), "Tre erbe pescate a caso dal grembiule. Il grembiule ha buon gusto."], ["Un cesto di erbe scomode", 18, func(): compra.call(18, func(): for q in ["brina", "luna", "radice"]: G.erbario.metti(q, 1)), "Una foglia di brina, un sasso di luna, una radice brontolona. Le ho prese io, tu non hai le ginocchia adatte."],
+			["Una ricetta macchiata di tè", 26 if not nuove.is_empty() else -1, func(): compra.call(26, func(): G.dati.ricette.append(nuove[0]); G.ui.notifica(G.Lingua.gia(G.t("Ricetta imparata: %s") % G.t(G.erbario.T.POZIONI[nuove[0]].n)))), "Una pozione che ancora non sai, scritta con la mia calligrafia migliore. È la peggiore del paese.", "le sai già tutte"]]
 	else: v = [["Cera per bacchette", 20 + po * 12 if po < 4 else -1, func(): compra.call(20 + po * 12, func(): G.dati.potere = po + 1; G.ui.notifica("Incantesimi più potenti: +10%")), "Lucida il legno e il carattere."], ["Cristallo di marea", 16, func(): compra.call(16, func(): G.pg.mana_max += 5; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("+5 mana")), "Cinque punti mana in più, per sempre."]]
 	if amico: for q in v: if int(q[1]) > 0: q[1] = int(ceil(int(q[1]) * 0.85))
-	G.pg.fermo = true; G.ui.negozio({"merc": "La bancarella di Zeno", "mappe": "Le mappe di Nonno Bussola"}.get(id, "Zolfanella & Figlie, articoli magici"), v)
+	G.pg.fermo = true; G.ui.negozio({"merc": "La bancarella di Zeno", "mappe": "Le mappe di Nonno Bussola", "erbe": "Il grembiule di Nonna Ghianda"}.get(id, "Zolfanella & Figlie, articoli magici"), v)
 
 func _mancante() -> Dictionary:
 	## il tesoro piu' vicino che ancora manca, e che non ha gia' una croce sulla carta

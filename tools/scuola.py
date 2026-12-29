@@ -504,7 +504,7 @@ def duelli():
     # gradinate
     for sg in(-1,1):
         for i in range(2):z0,z1=sg*(5.5+i*1.1),sg*(5.5+(i+1)*1.1);cassa(s,'legnoS',20,44,0,.42+i*.42,*sorted((z0,z1)),'xXzZ',.6,col=True);barra(s,'legnoC',[20,.42+i*.42,(z0+z1)/2],[44,.42+i*.42,(z0+z1)/2],1.12,.05,.6)
-        for i in range(8):s.posto('spalto%s%d'%('a' if sg<0 else 'b',i),21.8+i*2.9,.47+(i%2)*.42,sg*(6.0+(i%2)*1.1),0 if sg<0 else 180)
+        for i in range(8):s.posto('spalto%s%d'%('a' if sg<0 else 'b',i),21.8+i*2.9,.05 if i%2 else .47,sg*(5.72 if i%2 else 6.76),0 if sg<0 else 180)     # il posto e' dove poggiano i piedi, sotto il sedere: ci si siede sul gradino dietro
     # parete di fondo: stemmi, vetrina dei trofei
     for k in range(3):gonfalone(s,X1-.06,6.6,(k-1)*3.4,-90,k,4.2)
     for sg in(-1,1):s.m.add(_arma(),T(X1-.12,5.6,sg*6.2,-90))

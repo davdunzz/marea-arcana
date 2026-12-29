@@ -109,7 +109,7 @@ func _dice(e: Dictionary) -> String:
 		"campana": return "Suona la campana" if _campana <= 0.0 else ""
 		"siedi": return "Siediti"
 		"acqua": return "Bevi" if G.pg.vita < G.pg.vita_max - 1.0 else ("Lancia una moneta" if int(G.dati.get("monete", 0)) > 0 else "Specchiati nell'acqua")
-		"cucina": var n := _verdure(); return "" if e.has("spento") else ("Cucina una zuppa" if n >= 3 else "Zuppa: servono tre verdure")
+		"cucina": var n := _verdure(); return "" if e.has("spento") else "Calderone" if e.che == "calderone" else ("Cucina una zuppa" if n >= 3 else "Zuppa: servono tre verdure")
 		"fruga": return "Fruga" if not _oggi("frugati").has(e.id) else ""
 		"cogli": return "Raccogli" if not _oggi("colti").has(e.id) else ""
 		"luce": return ("Accendi" if e.has("spento") else "") if e.che == "lampione" else ("Accendi" if e.has("spento") else "Spegni") if G.magia.conosce("ignis") and e.che != "torcia" else ""
@@ -123,7 +123,9 @@ func _usa() -> void:
 		"campana": _suona(e)
 		"siedi": _siedi(e)
 		"acqua": _acqua(e)
-		"cucina": _cucina(e)
+		"cucina":
+			if e.che == "calderone": G.erbario.calderone(e, _cucina.bind(e))
+			else: _cucina(e)
 		"fruga": _fruga(e)
 		"cogli": _cogli(e)
 		"luce": lume(e, e.has("spento"))

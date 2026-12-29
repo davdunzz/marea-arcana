@@ -25,6 +25,7 @@ static var pesca: Node3D
 static var vivo: Node3D           # il mondo da toccare
 static var folla: Node3D          # i passanti
 static var lavori: Node3D         # le bacheche dei paesi
+static var erbario: Node3D        # erbe, calderoni e boccette
 static var insieme: Node           # gli amici collegati; resta anche cambiando partita
 static func ferma() -> void:
 	## si apre una schermata: da soli il mondo aspetta, con gli amici no

@@ -11,6 +11,7 @@ const L := 1320.0
 static func pagine() -> Array:
 	var p := [["Cronaca", 0], ["Incantesimi", 1], ["Congiunzioni", 2], ["Bestiario", 3]]
 	if G.storia.has_method("incarichi"): p.append(["Incarichi", 4])
+	if G.dati.has("erbe_viste"): p.append(["Erbario", 10])
 	if G.dati.has("canna"): p.append(["Pesca", 6])
 	if G.storia.libro() >= 2 or G.dati.has("figurine"): p.append(["Scuola", 5])
 	p.append_array([["Medaglie", 7], ["Il tuo mago", 8]]); if G.dati.get("finito3", false): p.append(["Ricordi", 9])
@@ -29,6 +30,7 @@ static func mostra(u, pag := 0) -> void:
 		3: _bestiario(u, c)
 		4: G.storia.incarichi().pagina(u, c)
 		6: G.pesca.pagina(u, c)
+		10: G.erbario.pagina(u, c)
 		7: Traguardi.pagina(u, c)
 		8: Mago.pagina(u, c)
 		9: load("res://game/ricordi.gd").pagina(u, c)

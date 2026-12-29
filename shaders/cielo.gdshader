@@ -32,7 +32,11 @@ void sky(){
 		c+=vec3(.35,.42,.6)*pow(max(lm,0.),260.)*.35*nt;
 		float sd=clamp(dot(d,dir_sole),0.,.999999);vec3 ts=exp(-spess(200.,max(s,-.03)))*potenza;
 		c+=ts*(smoothstep(.999945,.999968,sd)*46.+pow(sd,1500.)*2.2+pow(sd,160.)*.10)*smoothstep(-.06,.0,s)*(1.-tempesta*.95);
-		if(aurora>.01&&d.y>.02){vec3 ac=vec3(0.);for(int i=0;i<5;i++){float f=float(i)/5.;vec2 u=d.xz/(d.y+.12)*(1.+f*.18);float w=texture(rumore,u*vec2(.035,.10)+vec2(t*.0016,0.)).r;float b=exp(-abs(w-.5)*46.);ac+=mix(vec3(.10,.95,.55),vec3(.45,.25,.95),f)*b*(1.-f*.6);}c+=ac*.17*aurora*nt*smoothstep(.02,.25,d.y)*smoothstep(.95,.4,d.y);}
+		// l'aurora: ogni punto a terra accende una colonna di luce; le colonne si sommano lungo lo sguardo e diventano tende, coi raggi e l'orlo netto in basso
+		if(aurora>.01&&d.y>.02){vec3 ac=vec3(0.);float gi=fract(52.9829189*fract(dot(floor(FRAGCOORD.xy),vec2(.06711056,.00583715)))+t*9.7);
+			for(int i=0;i<20;i++){float f=(float(i)+gi)/20.;vec2 u=d.xz/(d.y+.12)*(1.+f*.46);float w=texture(rumore,u*vec2(.035,.10)+vec2(t*.0016,0.)).r;float b=exp(-abs(w-.5)*40.);
+				if(b>.02){float ra=texture(rumore,u*vec2(.62,.95)+vec2(-t*.0045,t*.0021)).r;ac+=mix(vec3(.08,.95,.50),vec3(.52,.20,.95),smoothstep(.12,.85,f))*b*exp(-f*2.6)*smoothstep(0.,.09,f)*(.30+1.9*smoothstep(.36,.74,ra));}}
+			c+=ac*.062*aurora*nt*smoothstep(.02,.25,d.y)*smoothstep(.95,.4,d.y);}
 		// velature altissime: ghiaccio sottile, solo un graffio di bianco
 		if(d.y>.03){vec2 u=d.xz/(d.y+.10);float r1=texture(rumore,u*vec2(.021,.058)+vec2(t*.00016,0.)).r,r2=texture(rumore,u*vec2(.09,.31)+r1*.12).r,r5=texture(rumore,u*vec2(.31,1.35)+r2*.2).r;float ci=smoothstep(.50,.86,r1*.72+r2*.40)*(.62+.76*r5)*.42*smoothstep(.03,.25,d.y)*(1.-tempesta);
 			vec3 lc=mix(vec3(.05,.065,.11)*.35,exp(-spess(9000.,max(s,-.03)))*potenza*(.30+1.1*pow(max(dot(d,dir_sole),0.),7.)),smoothstep(-.10,.05,s));c=mix(c,c*.55+lc,ci);}

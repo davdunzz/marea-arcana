@@ -13,6 +13,13 @@ static func mat(forma: int, energia := 2.0, tex := "", tinta := Color.WHITE) -> 
 		_c[k] = m
 	return _c[k]
 
+static func mat_scintilla(energia := 3.0, stira := 4.0) -> ShaderMaterial:
+	## lapilli e faville: si allungano lungo la strada che fanno
+	var k := "s%.1f_%.1f" % [energia, stira]
+	if not _c.has(k):
+		var m := ShaderMaterial.new(); m.shader = Mats.sh("effetto"); m.set_shader_parameter("forma", 0); m.set_shader_parameter("energia", energia); m.set_shader_parameter("stira", stira); _c[k] = m
+	return _c[k]
+
 static func mat_fiamma(energia := 1.15, copre := 0.72, vicino := 0.0) -> ShaderMaterial:
 	var k := "f%.2f_%.2f_%.1f" % [energia, copre, vicino]
 	if not _c.has(k):
@@ -65,6 +72,7 @@ static func emetti(padre: Node, d: Dictionary) -> GPUParticles3D:
 	if d.has("radiale"): m.radial_accel_min = d.radiale; m.radial_accel_max = d.radiale
 	var tipo := "%d %s %s" % [m.emission_shape, m.turbulence_enabled, d.has("orbita")]; if not _vive.has(tipo): _vive[tipo] = m
 	p.process_material = m; p.draw_pass_1 = quad(d.get("m", mat(0)), d.get("dim", 0.2)); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if d.get("lungo", false): p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY; m.angle_min = 0.0; m.angle_max = 0.0
 	var r: float = d.get("aabb", 6.0); p.visibility_aabb = AABB(Vector3(-r, -r, -r), Vector3(r, r, r) * 2); p.visibility_range_end = d.get("vis", 160.0)
 	if d.has("pos"): p.position = d.pos
 	if d.get("prima", 0.0) > 0: p.preprocess = d.prima

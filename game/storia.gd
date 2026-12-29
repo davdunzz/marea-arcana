@@ -147,7 +147,7 @@ func persona(id: String, nome: String, modello: String, p: Vector3, gradi: float
 	return n
 
 func _chiacchiera(n: Node3D) -> void:
-	if n.has_meta("dialogo") and n.id not in ["merc", "emp"]: (n.get_meta("dialogo") as Callable).call()
+	if n.has_meta("dialogo") and n.id not in ["merc", "emp", "ghianda"]: (n.get_meta("dialogo") as Callable).call()
 	elif G.incarichi.parla(n.id): pass
 	elif n.has_meta("dialogo"): (n.get_meta("dialogo") as Callable).call()
 	else: n.borbotta()
@@ -253,6 +253,7 @@ func _scena_brumaria() -> void:
 	for id in Tp.GENTE:
 		var g: Array = Tp.GENTE[id]; var c0: Vector3 = P(g[1]); if c0 == Vector3.ZERO: continue
 		var op: Dictionary = {"tono": g[5], "frasi": Tp.FRASI[id]}; op.merge(g[6]); var pn := persona(id, g[0], id, Vector3(c0.x + g[2], 0, c0.z + g[3]), g[4], op); if id == "bussola": pn.set_meta("dialogo", func(): G.gioco.negozio("mappe"))
+		if id == "ghianda": pn.set_meta("dialogo", func(): G.ui.dialogo(pn, [Tp.FRASI.ghianda[randi() % 3], {"scelte": [["Ha delle erbe da vendere?", func(): G.gioco.negozio.call_deferred("erbe")], ["Passavo solo a salutare", Callable()]]}], Callable()))
 	var k := 0
 	for e in [[-6.35, -20.0, 90, "studente1"], [-6.35, -29.0, 90, "studente3"], [-4.05, -24.0, -90, "studente2"], [6.35, -18.0, -90, "studente4"], [6.35, -31.0, -90, "studente1"], [4.05, -26.0, 90, "studente3"], [4.05, -21.0, 90, "studente2"]]: var w: Vector3 = loc.call(e[0], 0.0, e[1]); persona("sala%d" % k, "Studente", e[3], w, gr + e[2], {"tono": 1.2, "y": w.y - 0.02, "gesto": "seduto", "frasi": Testi.STUDENTI}); k += 1
 	var w2: Vector3 = loc.call(-10, 0.05, 50); persona("st6", "Bianca, secondo anno", "studente4", w2, gr + 40, {"tono": 1.3, "y": w2.y, "frasi": Testi.STUDENTI}); w2 = loc.call(8, 0.05, 26); persona("st7", "Tommaso, prefetto", "studente1", w2, gr + 200, {"tono": 1.0, "y": w2.y, "frasi": Testi.STUDENTI})

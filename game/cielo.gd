@@ -47,6 +47,7 @@ var _t := 0.0
 var _agg := 0.0
 var lampo := 0.0
 var _prox := 6.0
+var gufo := 0.0                    # occhi di gufo: il buio si apre
 var notte := 0.0
 var dir := Vector3.UP
 var vento := Vector2(0.8, 0.6)
@@ -110,7 +111,7 @@ func _process(dt: float) -> void:
 		if _prox <= 0.0:
 			_prox = randf_range(5.0, 15.0); fulmine()
 	luce.light_color = cs.lerp(Color(0.8, 0.88, 1.0), clampf(lampo, 0, 1)); luce.light_energy = e + lampo * 2.2
-	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8; env.ambient_light_color = Color.WHITE.lerp(Color(0.20, 0.27, 0.46), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
+	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8 + gufo * notte * 2.6; env.ambient_light_color = Color.WHITE.lerp(Color(0.20, 0.27, 0.46).lerp(Color(0.50, 0.56, 0.44), gufo), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
 	_agg -= dt
 	if _agg <= 0.0:
 		_agg = 0.12

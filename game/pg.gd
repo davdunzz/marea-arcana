@@ -37,6 +37,7 @@ var mostra_mano := false           # anche mentre si parla: serve quando si sceg
 var _lancio := 0.0
 var _abbassa := 0.0
 var sicuro := Vector3.ZERO
+var taglia := 1.0                   # uno e' la misura giusta; meno, dopo una pozione
 var _t_rete := 0.0
 var _t_sic := 0.0
 var scopa: Node3D
@@ -144,6 +145,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 		if intoccabile < 9.0: G.dati["schivate_ok"] = int(G.dati.get("schivate_ok", 0)) + 1; mana = minf(mana + 14.0, mana_max); G.ui.segnala("Schivata!", Color(0.7, 0.95, 1.0)); G.suono.fai("s_stella", -10, 1.5); intoccabile = 0.0
 		return
 	if G.magia and G.magia.scudo_attivo(): G.suono.fai("s_scutum", -8, 1.4); return
+	if G.erbario.ha("scoglio"): d *= 0.5
 	vita -= d * [0.6, 1.0, 1.5][int(G.opz.get("difficolta", 1))] * G.rinforzo().y; _dolore = 6.0; scossa = maxf(scossa, 0.35); braccia.urto(Vector3(randf_range(-0.35, 0.35), -0.35, 0.45)); G.suono.fai("s_ferito", -5); G.ui.lampo_danno(clampf(d / 30.0, 0.3, 1.0))
 	if da != Vector3.ZERO: velocity += (global_position - da).normalized() * Vector3(4, 0, 4)
 	if vita <= 0.0 and G.lezioni and G.lezioni.in_duello: vita = 1.0; G.lezioni.perso.call_deferred(); return
@@ -248,7 +250,7 @@ func _a_piedi(dt: float) -> void:
 	var acc := (2.6 if sella else 11.0) if a_terra else (1.0 if sella else 3.2)
 	velocity.x = G.segui(velocity.x, d.x * vm, acc, dt); velocity.z = G.segui(velocity.z, d.z * vm, acc, dt)
 	if _scatto > 0.0: _scatto -= dt; velocity.x = _dir_sc.x * 15.5; velocity.z = _dir_sc.z * 15.5; if _scatto <= 0.0: velocity.x *= 0.35; velocity.z *= 0.35
-	if _salto_buf > 0.0 and _coyote > 0.0: velocity.y = SALTO * (1.32 if sella else 1.0); _salto_buf = 0.0; _coyote = 0.0; G.suono.fai("s_salto", -12); a_terra = false; floor_snap_length = 0.0
+	if _salto_buf > 0.0 and _coyote > 0.0: velocity.y = SALTO * (1.32 if sella else (1.28 if G.erbario.ha("gatto") else 1.0)); _salto_buf = 0.0; _coyote = 0.0; G.suono.fai("s_salto", -12); a_terra = false; floor_snap_length = 0.0
 	else: floor_snap_length = 0.45 if not sella else 0.9
 	planata = false
 	if not a_terra:
@@ -352,7 +354,7 @@ func _process(dt: float) -> void:
 func _agg_cam(dt: float, subito := false) -> void:
 	var p := global_position if subito else get_global_transform_interpolated().origin
 	if p.distance_squared_to(global_position) > 36.0: p = global_position      # subito dopo un salto la posizione interpolata puo' essere ancora quella vecchia
-	_alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
+	_alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + (OCCHI + _alto) * (taglia if modo in ["piedi", "seduto"] else 1.0); _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var don := float(G.opz.get("dondolio", 1.0)); var bo := sin(_bob * 2.0) * 0.022 * don; var bx := cos(_bob) * 0.016 * don
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
 	elif modo == "bordo":
