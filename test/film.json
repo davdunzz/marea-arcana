@@ -2,6 +2,150 @@
 "suoni": "",
 "gruppi": [
 {
+"nome": "alba",
+"scene": "alba",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "alba=0.260-4.320"
+},
+{
+"nome": "nave1-nave2",
+"scene": "nave1,nave2",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "nave1=0.210-3.020;nave2=0.160-2.970"
+},
+{
+"nome": "affonda-spiaggia",
+"scene": "affonda,spiaggia",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "affonda=0.060-4.120;spiaggia=0.810-3.620"
+},
+{
+"nome": "vela",
+"scene": "vela",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "vela=0.810-4.870"
+},
+{
+"nome": "porto-pozioni",
+"scene": "porto,pozioni",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "porto=0.210-3.020;pozioni=0.210-1.770"
+},
+{
+"nome": "cavallo-biblioteca",
+"scene": "cavallo,biblioteca",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "cavallo=0.510-2.695;biblioteca=0.410-1.970"
+},
+{
+"nome": "astralba-duello",
+"scene": "astralba,duello",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "astralba=1.710-3.895;duello=0.210-1.770"
+},
+{
+"nome": "astralba2",
+"scene": "astralba2",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "astralba2=0.810-4.245"
+},
+{
+"nome": "scale-calderone",
+"scene": "scale,calderone",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "scale=0.310-3.120;calderone=0.210-1.770"
+},
+{
+"nome": "scope",
+"scene": "scope",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "scope=1.110-3.920"
+},
+{
+"nome": "erbe-ignis",
+"scene": "erbe,ignis",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "erbe=0.310-3.120;ignis=1.260-2.820"
+},
+{
+"nome": "fulgur-sorvolo",
+"scene": "fulgur,sorvolo",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "fulgur=0.310-1.870;sorvolo=0.510-2.070"
+},
+{
+"nome": "ruggito-soffio",
+"scene": "ruggito,soffio",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "ruggito=0.460-2.645;soffio=0.360-3.170"
+},
+{
+"nome": "muta1-muta2",
+"scene": "muta1,muta2",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "muta1=0.210-3.020;muta2=0.010-2.820"
+},
+{
+"nome": "sfida",
+"scene": "sfida",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "sfida=0.210-3.020"
+},
+{
+"nome": "aurora",
+"scene": "aurora",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "aurora=0.210-4.270"
+},
+{
 "nome": "volo1",
 "scene": "volo1",
 "foto": "0",
@@ -45,6 +189,15 @@
 "ris": "1920x816",
 "pezzo": "0/1",
 "tagli": "titolo=0.010-10.320"
+},
+{
+"nome": "lux",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=0.360-5.670"
 }
 ]
 }

@@ -33,6 +33,7 @@ func _ready() -> void:
 	seed(7); var vp := get_viewport(); vp.disable_3d = true; G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g)
 	for k in [["qualita", int(opz.q)], ["scala", 1.0], ["fluido", false], ["difficolta", 0], ["scene", 0], ["lampi", false]]: G.opz[k[0]] = k[1]
 	for b in ["Musica", "Voci"]: AudioServer.set_bus_mute(AudioServer.get_bus_index(b), true)
+	if opz.has("solosuono"): AudioServer.set_bus_volume_db(0, float(opz.solosuono))
 	r = Cine.new(); r.film = self; add_child(r); G.regia = r
 	cam = Camera3D.new(); add_child(cam); cam.cull_mask = 0x7FFFF; cam.far = 9000; cam.near = 0.06; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; cam.attributes = att; scia = Scia.new(); var co := Compositor.new(); co.compositor_effects = [load("res://game/igiene.gd").new(), scia]; cam.compositor = co
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true); RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
@@ -50,7 +51,8 @@ func _ready() -> void:
 func _apri(m: String) -> void:
 	G.dati = {"tappa": {"isola": "tobia", "brumaria": "libero", "arcipelago": "libero"}[m], "incantesimi": G.magia.ORDINE.duplicate(), "mappa": m, "bacchetta": 0 if m == "isola" else 1, "nome": "Davide", "ora": 9.0, "sigilli": ["a", "b", "c"], "casa": 1, "cavallo": true, "mana_max": 400.0, "vita_max": 400.0, "maestria": {"ignis": 260, "gelum": 200, "fulgur": 260, "vis": 200, "ventus": 200, "scutum": 260}, "mago": {"veste": 0, "legno": 0, "pelle": 1}, "libro": 3, "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"], "nome_isola": "Casa Storta", "sveglio2": true, "sveglio3": true, "visti": [], "inc": {}}
 	await g._carica_mappa(m); var p: Vector3 = G.luoghi.P[{"brumaria": "portolume", "arcipelago": "molo"}.get(m, "inizio")]; G.dati.pos = [p.x, G.alt(p.x, p.z), p.z]; await g._entra(); g.applica_opzioni("*")
-	var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_2X if int(opz.q) >= 2 else Viewport.MSAA_DISABLED; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300); vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; vp.use_debanding = true; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0
+	var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_DISABLED;      # con quella accesa la profondita' non arriva alla scia e al fuoco: i bordi li leviga la risoluzione piu' alta
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300); vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; vp.use_debanding = true; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0
 	G.nemici.liberi = false; G.cielo.scorre = false; G.ui.visible = false; G.pg.fermo = true; G.pg.intoccabile = 1e9; G.pg.braccia.visible = false; await fr(10); print("APERTA ", m, " memoria ", OS.get_static_memory_usage() / 1048576)
 
 # ---------- la cinepresa
@@ -77,31 +79,38 @@ func _inquadra(d: Dictionary) -> void:
 		cam.fov = q[2]; G.vista = o; g._segui_cam(o); if not d.has("sotto"): G.cielo.sotto = not G.in_scuola() and G.alt(o.x, o.z) < 0.5 and o.y < G.mare.livello(o.x, o.z) - 0.05
 	var f = d.get("fuoco", null); if f is Callable: f = f.call(t)
 	if f is Vector3: f = c.global_position.distance_to(f)
-	att.dof_blur_far_enabled = f != null; att.dof_blur_near_enabled = f != null
-	if f != null: var w: float = d.get("campo", 0.35); att.dof_blur_far_distance = f * (1.0 + w); att.dof_blur_far_transition = f * (0.8 + 2.0 * w); att.dof_blur_near_distance = f * (1.0 - w * 0.8); att.dof_blur_near_transition = f * 0.4; att.dof_blur_amount = d.get("diaf", 0.09)
+	scia.fuoco = float(f) if f != null else 0.0; scia.diaf = d.get("diaf", 0.01)
 
 func gira(d: Dictionary) -> void:
 	var vp := get_viewport(); var T: float = d.T; var prima: float = d.get("prima", 1.6); var fp: bool = d.get("fp", false); var ev: Array = (d.get("ev", []) as Array).duplicate(); ev.sort_custom(func(a, b): return a[0] < b[0]); var nf := int(opz.foto); var ist := []
 	for i in nf: ist.append(snappedf(T * (0.04 + 0.92 * i / maxf(nf - 1, 1)), 1.0 / FPS))
 	if fp: G.pg.cam.attributes = att; G.pg.cam.compositor = cam.compositor; G.pg.cam.current = true
 	else: G.pg.set_process(false); G.pg.fermo = true; G.pg.braccia.visible = false; cam.current = true
-	scia.forza = d.get("scia", 0.5); t = 0.0; _inquadra(d); var o: Vector3 = (G.pg.cam if fp else cam).global_position; if not fp and d.get("io", true) and not G.in_scuola(): G.pg.global_position = o + Vector3(0, -40.0, 0)
+	scia.forza = d.get("scia", 0.5); scia.vicino = 1.5 if fp else 0.0; _sog.clear(); t = 0.0; _inquadra(d); var o: Vector3 = (G.pg.cam if fp else cam).global_position; if not fp and d.get("io", true) and not G.in_scuola(): G.pg.global_position = o + Vector3(0, -40.0, 0)
 	if not G.in_scuola(): G.mondo.aggiorna(o, true); G.flora.aggiorna(o, true); G.mare.segui(o)
 	await fr(3); t = -prima; var caldo: float = float(d.get("caldo", 13)) / FPS; var pronto := false; var pz := String(opz.get("pezzo", "0/1")).split("/"); var tot := int(round((T + CODA) * FPS)); var da := float(tot * int(pz[0]) / int(pz[1])) / FPS; var fi := float(tot * (int(pz[0]) + 1) / int(pz[1])) / FPS
 	if opz.has("banco"): await _banco(d); return
+	if opz.has("varianti"): await _varianti(d); return
 	var tg := String(opz.get("tagli", "")).split(";"); for q in tg: if q.get_slice("=", 0) == _nome() and q.contains("="): da = snappedf(float(q.get_slice("=", 1).get_slice("-", 0)), 1.0 / FPS); fi = snappedf(float(q.get_slice("=", 1).get_slice("-", 1)), 1.0 / FPS)
 	while t < (fi - 0.25 / FPS if nf == 0 else ist[-1] + 1.5 / FPS):
 		var gi := t >= da - caldo - 0.25 / FPS if nf == 0 else false; for i in ist: if t >= i - 8.0 / FPS and t <= i + 0.5 / FPS: gi = true
 		if vp.disable_3d == gi: vp.disable_3d = not gi; scia.salta()
-		var pieno: bool = (t >= da - 2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)); vp.scaling_3d_scale = float(opz.get("punti", "1.3" if int(opz.q) >= 2 else "1.0")) if pieno else 0.25; G.cielo.luce.shadow_enabled = pieno
+		var pieno: bool = (t >= da - 2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)); vp.scaling_3d_scale = float(opz.get("punti", "1.5" if int(opz.q) >= 2 else "1.0")) if pieno else 0.25; G.cielo.luce.shadow_enabled = pieno
 		while not ev.is_empty() and t >= float(ev[0][0]) - 0.5 / FPS: var e: Array = ev.pop_front(); (e[1] as Callable).call()
 		if d.has("ogni"): (d.ogni as Callable).call(t)
-		_inquadra(d)
+		_inquadra(d); _segui_soggetti(d)
 		if not pronto and t > da - 0.5 / FPS: pronto = true; print("PIANO ", _scritti(), " ", T, " ", Time.get_ticks_msec(), " ", da)
 		if nf > 0: for i in nf: if absf(t - float(ist[i])) < 0.5 / FPS: await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_jpg("%s/%s_%d.jpg" % [opz.dove, d.get("nome", _nome()), i], 0.93)
 		await get_tree().process_frame; t += 1.0 / FPS
 	if nf == 0: print("FINO ", _scritti(), " ", Time.get_ticks_msec())
 	print("MEMORIA ", OS.get_static_memory_usage() / 1048576, " video ", int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)); G.pg.set_process(true)
+func _varianti(d: Dictionary) -> void:
+	## la stessa foto senza una cosa per volta: da dove viene la sfocatura?
+	var vp := get_viewport(); vp.disable_3d = false; vp.scaling_3d_scale = 1.5; var t0 := float(opz.varianti)
+	for q in [["tutto", func(): pass], ["senza_scia", func(): scia.forza = 0.0], ["senza_fuoco", func(): d.erase("fuoco"); scia.forza = 0.5], ["scala1", func(): vp.scaling_3d_scale = 1.0], ["senza_smaa", func(): vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED]]:
+		(q[1] as Callable).call(); t = t0 - 3.0 / FPS
+		for i in 4: _inquadra(d); _segui_soggetti(d); await get_tree().process_frame; t += 1.0 / FPS
+		_inquadra(d); await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_png("%s/%s_%s.png" % [opz.dove, _nome(), q[0]])
 func _banco(d: Dictionary) -> void:
 	## quanto costa ogni cosa, un fotogramma per volta
 	var vp := get_viewport(); t = 1.0; vp.disable_3d = false; vp.scaling_3d_scale = 1.0; for i in 6: _inquadra(d); await get_tree().process_frame
@@ -110,6 +119,11 @@ func _banco(d: Dictionary) -> void:
 		(q[1] as Callable).call(); for i in 2: _inquadra(d); await get_tree().process_frame
 		var a := Time.get_ticks_msec(); for i in 2: _inquadra(d); await get_tree().process_frame
 		print("BANCO ", d.get("nome", _nome()), " ", q[0], " ", (Time.get_ticks_msec() - a) / 2000.0, " s   oggetti ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), " triangoli ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+var _sog := {}
+func _segui_soggetti(d: Dictionary) -> void:
+	## chi si muove insieme alla cinepresa resta nitido: la scia lo sa da qui
+	var l := []; for i in (d.get("soggetti", []) as Array).size(): var q: Array = d.soggetti[i]; var p: Vector3 = (q[0] as Node3D).global_position; l.append([p + Vector3(0, q[2] if q.size() > 2 else 0.0, 0), q[1], p - (_sog.get(i, p) as Vector3)]); _sog[i] = p
+	scia.soggetti = l
 var _n := ""
 func _nome() -> String: return _n
 func _scritti() -> int: return Array(DirAccess.get_files_at(opz.dove)).filter(func(f): return f.begins_with("f0")).size()
@@ -167,7 +181,7 @@ func _saetta(b: Vector3) -> void: load("res://game/saetta.gd").colpo(G.cielo, b 
 func s_nave2() -> Dictionary:
 	var q := _tempesta(); var n: Node3D = q[0]; var f := func(x: float, y: float, z: float) -> Vector3: return n.to_global(Vector3(x, y, z))
 	var pa := Scene._pagine(n, n.to_global(Vector3(0.4, 9.0, -12.2)), 60, 6.5, 3.2, n.global_basis * Vector3(-0.7, 0.45, 0.5)); pa.reparent(n)
-	return {"T": 3.0, "mano": 1.8, "prima": 3.0, "libera": true, "campo": 0.5, "diaf": 0.07, "fuoco": func(_t: float): return f.call(-1.15, 9.4, -11.35), "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(0.55, -0.15, k), 9.72, lerpf(-7.5, -8.8, k)), f.call(-1.12, 9.42, -11.35), lerpf(42, 38, k), sin(tt * 1.6) * 1.6], "ev": [[0.35, func(): G.cielo.lampo = 1.2], [0.5, func(): G.cielo.lampo = 0.8], [1.9, func(): G.cielo.lampo = 1.3], [2.1, func(): G.pg.scossa = 0.7]]}
+	return {"soggetti": [[n, 34.0, 8.0]], "T": 3.0, "mano": 1.8, "prima": 3.0, "libera": true, "campo": 0.5, "diaf": 0.010, "fuoco": func(_t: float): return f.call(-1.15, 9.4, -11.35), "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(0.55, -0.15, k), 9.72, lerpf(-7.5, -8.8, k)), f.call(-1.12, 9.42, -11.35), lerpf(42, 38, k), sin(tt * 1.6) * 1.6], "ev": [[0.35, func(): G.cielo.lampo = 1.2], [0.5, func(): G.cielo.lampo = 0.8], [1.9, func(): G.cielo.lampo = 1.3], [2.1, func(): G.pg.scossa = 0.7]]}
 func s_affonda() -> Dictionary:
 	var c := Vector3(-40, 0, 900); ore(5.95, -1.0, 0.5); G.cielo.fosco = 1.0; G.cielo.limpido = 1.0; G.cielo.sotto = true; var tu: Node3D = r.attore("eroe", c + Vector3(0, -4.4, 0), 200.0, "aria"); r.anima(tu, "aria", 0.45); tu.rotation = Vector3(-1.05, 2.4, 0.25)
 	var lu := SpotLight3D.new(); r.palco().add_child(lu); lu.position = c + Vector3(1.5, 3.0, -2.0); lu.look_at(c + Vector3(0, -8, 0), Vector3.RIGHT); lu.light_color = Color(0.60, 0.86, 1.0); lu.light_energy = 14.0; lu.spot_range = 26.0; lu.spot_angle = 32.0; Scene._pagine(r.palco(), c + Vector3(0.3, -3.6, 0.2), 34, 0.5, 8.0, Vector3(0, 1, 0))
@@ -176,15 +190,15 @@ func s_affonda() -> Dictionary:
 func s_spiaggia() -> Dictionary:
 	ore(6.55, 0.38, 0.35); var i: Vector3 = G.luoghi.P.inizio; var s := sole(6.55); var p := S(i.x - 4, 0, i.z + 3); while G.alt(p.x, p.z) > 0.42: p += Vector3(0, 0, 0.5)
 	p = S(p.x, 0, p.z - 1.0); var tu: Node3D = r.attore("eroe", p, rad_to_deg(atan2(s.x, s.z)), "inginocchia"); r.anima(tu, "inginocchia", 0.6); var la := s.cross(Vector3.UP); Scene._pagine(r.palco(), p + la * 1.4 + s * 2.0 + Vector3(0, 0.3, 0), 9, 0.7, 6.0, -la + Vector3(0, 0.25, 0))
-	return {"T": 4.0, "mano": 0.5, "prima": 2.5, "campo": 0.6, "diaf": 0.06, "fuoco": func(_t: float): return p + Vector3(0, 0.8, 0), "cam": func(k: float, _t: float) -> Array: return [S(p.x - s.x * lerpf(5.0, 3.9, k) - la.x * 1.5, 0, p.z - s.z * lerpf(5.0, 3.9, k) - la.z * 1.5) * Vector3(1, 1, 1) + Vector3(0, lerpf(0.55, 1.0, k), 0), p + s * 4.0 + la * 0.6 + Vector3(0, 1.15, 0), 36.0]}
+	return {"T": 4.0, "mano": 0.5, "prima": 2.5, "campo": 0.6, "diaf": 0.009, "fuoco": func(_t: float): return p + Vector3(0, 0.8, 0), "cam": func(k: float, _t: float) -> Array: return [S(p.x - s.x * lerpf(5.0, 3.9, k) - la.x * 1.5, 0, p.z - s.z * lerpf(5.0, 3.9, k) - la.z * 1.5) * Vector3(1, 1, 1) + Vector3(0, lerpf(0.55, 1.0, k), 0), p + s * 4.0 + la * 0.6 + Vector3(0, 1.15, 0), 36.0]}
 func s_lux() -> Dictionary:
 	## fra le pietre, al buio: le mani si ricordano
-	ore(4.3, 0.12); var c: Vector3 = G.luoghi.P.rune; var m: Node3D = G.luoghi.nodi.menhir0; var v := m.global_position - c; v.y = 0; v = v.normalized(); var la := v.cross(Vector3.UP); var p := S(c.x, 0, c.z); var tu: Node3D = r.attore("eroe", p, rad_to_deg(atan2(v.x, v.z)), "fermo3"); r.anima(tu, "fermo3", 0.6)
+	ore(4.3, 0.12); var c: Vector3 = G.luoghi.P.rune; var m: Node3D = G.luoghi.nodi.menhir0; var v := m.global_position - c; v.y = 0; v = v.normalized(); var la := v.cross(Vector3.UP); var p := S(c.x + v.x * 3.3 + la.x * 0.4, 0, c.z + v.z * 3.3 + la.z * 0.4); var tu: Node3D = r.attore("eroe", p, rad_to_deg(atan2(v.x, v.z)), "fermo3"); r.anima(tu, "fermo3", 0.6)
 	var ce := p + v * 0.42 + Vector3(0, 1.32, 0); var lu := lume(r.palco(), Vector3.ZERO, Color(1.0, 0.80, 0.52), 0.0, 13.0, true); lu.global_position = ce + v * 0.12; lu.omni_attenuation = 0.9; var gl := MeshInstance3D.new(); gl.mesh = Fx.quad(Fx.mat(3, 3.6, "", Color(1.0, 0.86, 0.62)), 1.0); gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; r.palco().add_child(gl); gl.global_position = ce; gl.scale = Vector3.ONE * 0.001
 	var fi := Fx.emetti(r.palco(), {"n": 70, "vita": 1.8, "m": Fx.mat(3, 3.0), "dim": 0.045, "vel": 0.2, "vel2": 0.9, "dir": Vector3(0, 1, 0), "spread": 180, "grav": Vector3(0, 0.35, 0), "turb": 1.1, "forma": 0.18, "col": [Color(1, 0.9, 0.7, 0), Color(1, 0.84, 0.5, 1), Color(1, 0.6, 0.3, 0)], "vis": 60, "aabb": 20.0}); fi.global_position = ce; fi.emitting = false
 	var og := func(tt: float):
 		var k := clampf((tt - 1.55) / 0.5, 0.0, 1.0); var s := k * k * (3.0 - 2.0 * k); var vi := 0.92 + 0.08 * sin(tt * 23.0) + 0.05 * sin(tt * 41.0); var su := clampf((tt - 2.4) / 2.4, 0.0, 1.0); var o := ce + Vector3(0, su * su * 0.55, 0); lu.light_energy = (s * 3.4 + maxf(0.0, 1.0 - absf(tt - 1.95) * 3.0) * 5.0) * vi; gl.scale = Vector3.ONE * maxf(s * 0.42 + maxf(0.0, 1.0 - absf(tt - 1.9) * 3.5) * 0.9, 0.001); gl.global_position = o; lu.global_position = o + v * 0.12; fi.global_position = o; fi.emitting = tt > 1.5
-	return {"T": 5.2, "mano": 0.5, "prima": 1.5, "libera": true, "caldo": 16, "campo": 0.55, "diaf": 0.06, "fuoco": func(_t: float): return p + Vector3(0, 1.3, 0), "ogni": og, "ev": [[0.55, func(): r.anima(tu, "levita", 0.75, 0.5)], [1.55, func(): G.suono.fai("s_lux", 0, 0.8)], [2.0, func(): var ci := Fx.cerchio(r.palco(), Color(1.0, 0.82, 0.5), 2.6); ci.global_position = p + Vector3(0, 0.05, 0); G.suono.fai("s_sigillo", -6, 0.7)]], "cam": func(k: float, tt: float) -> Array: var z := dolce(clampf((tt - 1.9) / 3.2, 0.0, 1.0)); var an := lerpf(0.62, 0.95, k) + z * 0.25; var d := lerpf(1.75, 1.6, k) + z * 3.1; var o: Vector3 = p + (v * cos(an) + la * sin(an)) * d; return [Vector3(o.x, p.y + lerpf(1.28, 1.25, k) + z * 0.25, o.z), p + Vector3(0, lerpf(1.30, 1.36, k) + z * 0.15, 0), lerpf(36.0, 40.0, z)]}
+	return {"T": 5.2, "mano": 0.5, "prima": 1.5, "libera": true, "caldo": 16, "campo": 0.55, "diaf": 0.012, "fuoco": func(_t: float): return p + Vector3(0, 1.3, 0), "ogni": og, "ev": [[0.55, func(): r.anima(tu, "levita", 0.75, 0.5)], [1.55, func(): G.suono.fai("s_lux", 0, 0.8)], [2.0, func(): var ci := Fx.cerchio(r.palco(), Color(1.0, 0.82, 0.5), 2.6); ci.global_position = p + Vector3(0, 0.05, 0); G.suono.fai("s_sigillo", -6, 0.7)]], "cam": func(k: float, tt: float) -> Array: var z := dolce(clampf((tt - 1.9) / 3.2, 0.0, 1.0)); var an := lerpf(0.62, 0.95, k) + z * 0.25; var d := lerpf(1.75, 1.6, k) + z * 3.1; var o: Vector3 = p + (v * cos(an) + la * sin(an)) * d; return [Vector3(o.x, p.y + lerpf(1.28, 1.25, k) + z * 0.25, o.z), p + Vector3(0, lerpf(1.30, 1.36, k) + z * 0.15, 0), lerpf(36.0, 40.0, z)]}
 # ---------- in prima persona: la mano, la bacchetta, gli incantesimi veri
 var _az := []; var _cam_v := Vector2.ZERO
 func _fp(T: float, pos: Vector3, mira: Callable, azioni: Array, cammina := Vector2.ZERO, piu := {}) -> Dictionary:
@@ -209,7 +223,7 @@ func _vivo(l: Array, k: int, su := 0.0) -> Vector3:
 # ---------- l'avventura: vela, porto, mulini, cavallo, castello, scopa
 func s_vela() -> Dictionary:
 	ore(17.62, 0.44, 0.95); var s := sole(17.62); var gi := atan2(s.x, s.z) + 0.55; var b := scafo(Vector3(-420, 0, 1520), gi, 8.0); var a := mago(0, b); a.position = Vector3(-0.30, 0.02, -1.5); a._a("fermo3"); var f := con(b); spruzzi(b, Vector3(0, 0.1, 2.9), 60, 1.2)
-	return {"T": 5.2, "mano": 1.2, "prima": 2.0, "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(5.2, -4.6, k), lerpf(0.75, 2.1, k), lerpf(8.6, -7.4, k)), f.call(0, lerpf(1.7, 2.3, k), lerpf(0.6, 3.0, k)), lerpf(46, 40, k), sin(tt * 1.1) * 1.4], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.75)}
+	return {"soggetti": [[b, 5.4, 1.6]], "T": 5.2, "mano": 1.2, "prima": 2.0, "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(5.2, -4.6, k), lerpf(0.75, 2.1, k), lerpf(8.6, -7.4, k)), f.call(0, lerpf(1.7, 2.3, k), lerpf(0.6, 3.0, k)), lerpf(46, 40, k), sin(tt * 1.1) * 1.4], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.75)}
 func s_porto() -> Dictionary:
 	ore(7.35, 0.40, 0.5); var mo: Vector3 = G.luoghi.P.molo; var po: Vector3 = G.luoghi.P.portolume; var c := curva([Vector3(mo.x + 46, 3.0, mo.z + 62), Vector3(mo.x + 26, 5.5, mo.z + 30), Vector3(mo.x + 12, 13.0, mo.z - 8)])
 	return {"T": 3.0, "mano": 0.6, "dolce": 0.2, "cam": func(k: float, _t: float) -> Array: return [c.call(lerpf(0.12, 1.0, k)), Vector3(po.x, lerpf(9, 12, k), po.z + 24), lerpf(48, 44, k)]}
@@ -220,7 +234,7 @@ func s_mulini() -> Dictionary:
 func s_cavallo() -> Dictionary:
 	ore(17.72, 0.40, 0.4); var a := Vector2(-100, 1330); var v := Vector2(cos(deg_to_rad(75)), sin(deg_to_rad(75))); var p := func(tt: float) -> Vector3: var q := a + v * (12.5 * (tt + 1.4)); return S(q.x, 0, q.y)
 	var u := mago(1); var sp := spruzzi(u, Vector3(0, 0.1, 0), 150, 0.55); var la := Vector3(v.y, 0, -v.x)
-	return {"T": 3.4, "mano": 1.3, "prima": 1.4, "scia": 0.6, "ogni": func(tt: float): guida(u, 5, p, tt); sp.emitting = tt > -1.2, "cam": func(k: float, tt: float) -> Array: var q: Vector3 = p.call(tt - 0.13); var w := Vector3(v.x, 0, v.y); var o := q + la * lerpf(7.6, 6.4, k) + w * lerpf(3.4, 0.6, k); return [S(o.x, 0, o.z) + Vector3(0, 0.85, 0), q + Vector3(0, 1.35, 0) + w * 0.6, 33.0]}
+	return {"soggetti": [[u, 2.3, 1.2]], "T": 3.4, "mano": 1.3, "prima": 1.4, "scia": 0.6, "ogni": func(tt: float): guida(u, 5, p, tt); sp.emitting = tt > -1.2, "cam": func(k: float, tt: float) -> Array: var q: Vector3 = p.call(tt - 0.13); var w := Vector3(v.x, 0, v.y); var o := q + la * lerpf(7.6, 6.4, k) + w * lerpf(3.4, 0.6, k); return [S(o.x, 0, o.z) + Vector3(0, 0.85, 0), q + Vector3(0, 1.35, 0) + w * 0.6, 33.0]}
 func s_astralba() -> Dictionary:
 	ore(17.55, 0.42); var ca: Node3D = G.luoghi.nodi.castello; var s := sole(17.55); var c := ca.global_position; var la := s.cross(Vector3.UP); var q := c - s * 330.0 + la * 40.0; var cu := curva([S(q.x, 3.0, q.z), S(q.x, 0, q.z) + s * 26 + Vector3(0, 22, 0), S(q.x, 0, q.z) + s * 60 + Vector3(0, 58, 0)])
 	return {"T": 5.2, "mano": 0.4, "dolce": 0.4, "cam": func(k: float, _t: float) -> Array: return [cu.call(k), c + Vector3(0, 38, 0), lerpf(38, 34, k)]}
@@ -233,7 +247,7 @@ func s_scope() -> Dictionary:
 	var cu := curva([L.call(130, 60, 190), L.call(95, 60, 140), L.call(30, 56, 60), L.call(-10, 60, -10), L.call(-60, 68, -70), L.call(-150, 84, -140)]); var l := [mago(1), mago(2), mago(3)]; var of := [Vector3(0, 0, 0), Vector3(2.7, 0.9, -3.4), Vector3(-2.5, -0.5, -5.2)]
 	var via := func(tt: float) -> Vector3: return cu.call(clampf((tt + 1.8) * 0.088, 0.0, 1.0))
 	var asse := func(tt: float) -> Basis: var v: Vector3 = ((via.call(tt + 0.1) as Vector3) - via.call(tt - 0.1)).normalized(); return Basis.looking_at(-v, Vector3.UP)
-	return {"T": 4.4, "mano": 1.4, "prima": 1.6, "scia": 0.6, "libera": true, "ogni": func(tt: float): for i in 3: guida(l[i], 3, func(z: float) -> Vector3: return (via.call(z) as Vector3) + (asse.call(z) as Basis) * (of[i] + Vector3(sin(z * 1.3 + i * 2.0) * 0.5, sin(z * 1.7 + i) * 0.35, 0)), tt), "cam": func(k: float, tt: float) -> Array: var b: Basis = asse.call(tt - 0.13); var p: Vector3 = via.call(tt - 0.13); return [p + b * Vector3(lerpf(3.4, -2.2, k), lerpf(1.9, 2.6, k), lerpf(-11.5, -10.0, k)), p + b * Vector3(0, 0.6, 6), 58.0, lerpf(-5, 6, k)]}
+	return {"soggetti": [[l[0], 1.8, 0.8], [l[1], 1.8, 0.8], [l[2], 1.8, 0.8]], "T": 4.4, "mano": 1.4, "prima": 1.6, "scia": 0.6, "libera": true, "ogni": func(tt: float): for i in 3: guida(l[i], 3, func(z: float) -> Vector3: return (via.call(z) as Vector3) + (asse.call(z) as Basis) * (of[i] + Vector3(sin(z * 1.3 + i * 2.0) * 0.5, sin(z * 1.7 + i) * 0.35, 0)), tt), "cam": func(k: float, tt: float) -> Array: var b: Basis = asse.call(tt - 0.13); var p: Vector3 = via.call(tt - 0.13); return [p + b * Vector3(lerpf(3.4, -2.2, k), lerpf(1.9, 2.6, k), lerpf(-11.5, -10.0, k)), p + b * Vector3(0, 0.6, 6), 58.0, lerpf(-5, 6, k)]}
 
 # ---------- dentro la scuola
 func _aula(st: String, p: Vector3) -> Callable: G.scuola.metti_dentro(st, p, 0.0); G.pg.global_position = G.scuola.to_global(p + Vector3(0, -30, 0)); return func(x: float, y: float, z: float) -> Vector3: return G.scuola.to_global(Vector3(x, y, z))
@@ -260,15 +274,15 @@ func s_duello() -> Dictionary:
 # ---------- la notte che brilla
 func s_erbe() -> Dictionary:
 	ore(22.4, 0.1); var c := Vector3(-794.4, 0, 298.4); c = S(c.x, 0, c.z); G.cielo.aurora = 0.25; Fx.emetti(r.palco(), {"n": 70, "vita": 6.0, "m": Fx.mat(3, 2.6), "dim": 0.07, "vel": 0.1, "vel2": 0.4, "dir": Vector3(0, 1, 0), "spread": 180, "grav": Vector3(0, 0.05, 0), "turb": 0.6, "box": Vector3(5, 1.0, 5), "pos": Vector3(0, 0, 0), "col": [Color(0.5, 1, 0.8, 0), Color(0.6, 1, 0.75, 1), Color(0.5, 1, 0.8, 0)], "vis": 80, "aabb": 30.0}).global_position = c + Vector3(0, 1.0, 0)
-	return {"T": 3.4, "mano": 0.5, "prima": 3.0, "campo": 0.35, "diaf": 0.13, "fuoco": func(_t: float): return c + Vector3(0, 0.15, 0), "cam": func(k: float, _t: float) -> Array: return [S(c.x + lerpf(1.5, 0.7, k), 0.42, c.z + 1.5), c + Vector3(0, 0.16, 0), 40.0]}
+	return {"T": 3.4, "mano": 0.5, "prima": 3.0, "campo": 0.35, "diaf": 0.018, "fuoco": func(_t: float): return c + Vector3(0, 0.15, 0), "cam": func(k: float, _t: float) -> Array: return [S(c.x + lerpf(1.5, 0.7, k), 0.42, c.z + 1.5), c + Vector3(0, 0.16, 0), 40.0]}
 func s_calderone() -> Dictionary:
 	ore(20.6, 0.2); var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/dati/calderoni.json")); var q: Array = j.cenerbosco; var c := S(q[0], 0, q[1]); var gr := deg_to_rad(q[2]); var av := Vector3(sin(gr), 0, cos(gr)); var la := av.cross(Vector3.UP); var u := mago(3); u.global_position = c - av * 1.05; u.global_position.y = G.alt(u.global_position.x, u.global_position.z); u.mod.rotation.y = atan2(av.x, av.z); u._a("interagisce"); u.anim.get_animation("interagisce").loop_mode = Animation.LOOP_LINEAR
 	lume(r.palco(), Vector3.ZERO, Color(0.35, 1.0, 0.62), 5.0, 5.0, true).global_position = c + Vector3(0, 1.0, 0); Fx.emetti(r.palco(), {"n": 40, "vita": 2.4, "m": Fx.mat(3, 2.0), "dim": 0.10, "vel": 0.4, "vel2": 1.1, "dir": Vector3(0, 1, 0), "spread": 20, "grav": Vector3(0, 0.2, 0), "turb": 0.8, "box": Vector3(0.25, 0.02, 0.25), "col": [Color(0.4, 1, 0.65, 0), Color(0.4, 1, 0.65, 1), Color(0.8, 1, 0.6, 0)], "vis": 60}).global_position = c + Vector3(0, 0.85, 0)
-	return {"T": 1.9, "mano": 0.5, "prima": 2.4, "caldo": 40, "campo": 0.3, "diaf": 0.10, "fuoco": func(_t: float): return c + Vector3(0, 1.1, 0) - av * 0.7, "cam": func(k: float, _t: float) -> Array: var o: Vector3 = c + av * lerpf(2.7, 2.2, k) + la * lerpf(1.5, 0.8, k); return [S(o.x, lerpf(1.95, 1.80, k), o.z), c + Vector3(0, 1.22, 0) - av * 0.9, 34.0]}
+	return {"T": 1.9, "mano": 0.5, "prima": 2.4, "caldo": 40, "campo": 0.3, "diaf": 0.014, "fuoco": func(_t: float): return c + Vector3(0, 1.1, 0) - av * 0.7, "cam": func(k: float, _t: float) -> Array: var o: Vector3 = c + av * lerpf(2.7, 2.2, k) + la * lerpf(1.5, 0.8, k); return [S(o.x, lerpf(1.95, 1.80, k), o.z), c + Vector3(0, 1.22, 0) - av * 0.9, 34.0]}
 func s_insieme() -> Dictionary:
 	ore(20.7, 0.12, 0.16); G.cielo.aurora = 0.9; var b := scafo(Vector3(-200, 0, 700), 0.4, 2.2); var l := equipaggio(b); var la := Mats.scena("oggetti/lanterna"); b.add_child(la); la.position = Vector3(0.0, 0.16, -0.75); la.scale = Vector3.ONE * 0.9; Fx.fuoco(la, Vector3(0, 0.16, 0), 0.12, false, Color(1.0, 0.75, 0.42)); lume(b, Vector3(0.05, 0.95, -0.7), Color(1.0, 0.64, 0.32), 3.4, 5.5, true); lume(b, Vector3(0.0, 1.9, 1.2), Color(1.0, 0.70, 0.42), 1.7, 5.0); var f := con(b)
 	for q in [[1, "seduto_parla"], [3, "seduto_parla"]]: l[q[0]]._a(q[1]); l[q[0]].anim.seek(q[0] * 0.8)
-	return {"T": 4.4, "mano": 0.8, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [f.call(lerpf(4.9, 3.3, k), lerpf(2.35, 2.05, k), lerpf(5.0, 3.7, k)), f.call(0, lerpf(1.05, 1.0, k), -0.35), 40.0], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.25)}
+	return {"soggetti": [[b, 5.4, 1.6]], "T": 4.4, "mano": 0.8, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [f.call(lerpf(4.9, 3.3, k), lerpf(2.35, 2.05, k), lerpf(5.0, 3.7, k)), f.call(0, lerpf(1.05, 1.0, k), -0.35), 40.0], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.25)}
 func s_lanterne() -> void: scelta = {"i": 2, "T": 4.0, "prima": 3.0}; await Scene3.lanterne()
 func s_fari() -> void: scelta = {"i": 2, "T": 6.0, "prima": 1.0, "dolce": 0.2}; await Scene3.finale_terzo()
 func s_sommersa() -> Dictionary:
@@ -312,21 +326,21 @@ func s_sorvolo() -> Dictionary:
 	## la dragonessa passa bassa sopra la cinepresa
 	ore(17.65, 0.45); var c: Vector3 = G.luoghi.P.drago; var d := Vector3(-0.35, 0, -1).normalized(); var o := S(c.x + 6, 1.2, c.z + 24); var m: Node3D = Mats.scena("creature/drago"); r.palco().add_child(m); m.scale = Vector3.ONE * 3.0; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var an: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]; an.get_animation("vola").loop_mode = Animation.LOOP_LINEAR; an.play("vola", -1, 1.15); m.rotation.y = atan2(-d.x, -d.z)
 	var p := func(tt: float) -> Vector3: return o + d * (62.0 - 30.0 * tt) + Vector3(sin(tt * 0.8) * 2.0, lerpf(17.0, 8.2, clampf(tt / 1.9, 0, 1)) + maxf(tt - 1.9, 0.0) * 4.0, 0)
-	return {"T": 2.3, "mano": 1.5, "prima": 1.5, "scia": 0.6, "ev": [[0.2, func(): G.suono.fai("s_ali", 4, 0.7)], [0.9, func(): G.suono.fai("s_ruggito", 2, 0.9)], [1.5, func(): G.pg.scossa = 0.8; G.suono.fai("s_ali", 6, 0.6)]], "ogni": func(tt: float): m.global_position = p.call(tt); m.rotation.x = -0.10, "cam": func(_k: float, tt: float) -> Array: var q: Vector3 = p.call(minf(tt, 1.75)); return [o, q + Vector3(0, 0.6, 0), 50.0, sin(tt * 2.0) * 1.5]}
+	return {"soggetti": [[m, 15.0]], "T": 2.3, "mano": 1.5, "prima": 1.5, "scia": 0.6, "ev": [[0.2, func(): G.suono.fai("s_ali", 4, 0.7)], [0.9, func(): G.suono.fai("s_ruggito", 2, 0.9)], [1.5, func(): G.pg.scossa = 0.8; G.suono.fai("s_ali", 6, 0.6)]], "ogni": func(tt: float): m.global_position = p.call(tt); m.rotation.x = -0.10, "cam": func(_k: float, tt: float) -> Array: var q: Vector3 = p.call(minf(tt, 1.75)); return [o, q + Vector3(0, 0.6, 0), 50.0, sin(tt * 2.0) * 1.5]}
 func s_muta1() -> Dictionary:
 	## qualcosa di enorme si alza dietro la barca
 	G.cielo.tempesta = 0.42; G.cielo.tempesta_mira = 0.42; ore(17.98, -1.0, 1.3); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(-46.0); var v: Vector3 = M.centro - u; v.y = 0; v = v.normalized(); var la := v.cross(Vector3.UP); var b := scafo(M.centro - v * 75.0 + la * 5.2, atan2(-v.x, -v.z) + 0.25, 1.6); equipaggio(b, "piedi"); var lt := Mats.scena("oggetti/lanterna"); b.add_child(lt); lt.position = Vector3(0, 1.02, 2.55); Fx.fuoco(lt, Vector3(0, 0.16, 0), 0.14, true, Color(1.0, 0.72, 0.4)); var te := _tentacoli(M.centro, 27.0); var o: Vector3 = M.centro - v * 87.5 - la * 1.5; G.pg.global_position = o + Vector3(0, -40, 0)
-	return {"T": 3.0, "mano": 1.5, "prima": 0.7, "io": false, "caldo": 16, "ev": [[-0.65, func(): for q in te: q.emergi(q.get_meta("p"))], [-0.4, func(): M.create_tween().tween_property(M, "y", 13.0, 2.6).set_trans(Tween.TRANS_SINE); G.suono.fai("s_tuffo", 6, 0.3); M._spruzzo()], [0.5, func(): G.pg.scossa = 0.8; M._spruzzo()], [1.2, func(): G.suono.fai("s_ruggito", 6, 0.38); M.create_tween().tween_property(M, "apre", 1.0, 0.7)], [1.45, func(): G.cielo.lampo = 1.0; G.pg.scossa = 0.9]], "cam": func(k: float, tt: float) -> Array: return [o + la * 1.6 * k + Vector3(0, lerpf(1.7, 1.35, k), 0), M.centro + la * 9.0 + Vector3(0, lerpf(9.5, 13.0, k), 0), lerpf(37, 41, k), sin(tt * 1.4) * 2.0]}
+	return {"soggetti": [[b, 5.4, 1.6]], "T": 3.0, "mano": 1.5, "prima": 0.7, "io": false, "caldo": 16, "ev": [[-0.65, func(): for q in te: q.emergi(q.get_meta("p"))], [-0.4, func(): M.create_tween().tween_property(M, "y", 13.0, 2.6).set_trans(Tween.TRANS_SINE); G.suono.fai("s_tuffo", 6, 0.3); M._spruzzo()], [0.5, func(): G.pg.scossa = 0.8; M._spruzzo()], [1.2, func(): G.suono.fai("s_ruggito", 6, 0.38); M.create_tween().tween_property(M, "apre", 1.0, 0.7)], [1.45, func(): G.cielo.lampo = 1.0; G.pg.scossa = 0.9]], "cam": func(k: float, tt: float) -> Array: return [o + la * 1.6 * k + Vector3(0, lerpf(1.7, 1.35, k), 0), M.centro + la * 9.0 + Vector3(0, lerpf(9.5, 13.0, k), 0), lerpf(37, 41, k), sin(tt * 1.4) * 2.0]}
 func s_muta2() -> Dictionary:
 	## l'occhio
 	G.cielo.tempesta = 0.45; G.cielo.tempesta_mira = 0.45; ore(17.95, -1.0, 1.0); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(13.0); var v: Vector3 = u - M.centro; v.y = 0; v = v.normalized(); M._yaw = atan2(v.x, v.z); G.pg.global_position = M.centro + v * 60.0; var oc := Vector3(-4.35, -3.6, 6.55)
-	return {"T": 3.0, "mano": 0.35, "prima": 1.6, "io": false, "libera": true, "scia": 0.3, "campo": 0.8, "diaf": 0.05, "fuoco": func(_t: float): return M.testa.to_global(oc), "ev": [[0.65, func(): M.create_tween().tween_property(M, "apre", 1.0, 0.55).set_trans(Tween.TRANS_QUAD); G.suono.fai("s_cigolio", -2, 0.4)]], "cam": func(k: float, _t: float) -> Array: return [M.testa.to_global(Vector3(-8.2, -2.0, 19.0).lerp(Vector3(-6.3, -2.9, 13.6), k)), M.testa.to_global(oc), lerpf(40, 34, k)]}
+	return {"T": 3.0, "mano": 0.35, "prima": 1.6, "io": false, "libera": true, "scia": 0.3, "campo": 0.8, "diaf": 0.007, "fuoco": func(_t: float): return M.testa.to_global(oc), "ev": [[0.65, func(): M.create_tween().tween_property(M, "apre", 1.0, 0.55).set_trans(Tween.TRANS_QUAD); G.suono.fai("s_cigolio", -2, 0.4)]], "cam": func(k: float, _t: float) -> Array: return [M.testa.to_global(Vector3(-8.2, -2.0, 19.0).lerp(Vector3(-6.3, -2.9, 13.6), k)), M.testa.to_global(oc), lerpf(40, 34, k)]}
 func s_sfida() -> Dictionary:
 	## quattro bacchette accese davanti al mare senza nome
 	G.cielo.tempesta = 0.42; G.cielo.tempesta_mira = 0.42; ore(18.02, -1.0, 1.2); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(13.0); var v: Vector3 = M.centro - u; v.y = 0; v = v.normalized(); var b := scafo(M.centro - v * 60.0, atan2(v.x, v.z), 1.6, false); var l := equipaggio(b, "piedi"); var co := [Color(0.45, 0.7, 1.0), Color(1.0, 0.5, 0.25), Color(0.4, 1.0, 0.6), Color(0.8, 0.55, 1.0)]; var te := _tentacoli(M.centro, 27.0, 6, 0.2); M.apre = 1.0
 	for k in 4: l[k]._a("inc_fermo"); l[k].anim.seek(k * 0.5); punta(l[k], co[k], 1.8, 6.0)
 	G.pg.global_position = M.centro - v * 70.0 + Vector3(0, -40, 0)
-	var f := con(b); return {"T": 3.4, "mano": 1.4, "prima": 2.5, "io": false, "ev": [[-2.4, func(): for q in te: q.emergi(q.get_meta("p"))], [0.3, func(): G.suono.fai("s_ruggito", 6, 0.4); G.pg.scossa = 0.6], [0.9, func(): G.cielo.lampo = 1.2; _saetta(M.centro + v * 160.0 + v.cross(Vector3.UP) * 90.0)], [2.2, func(): G.cielo.lampo = 1.0; _saetta(M.centro + v * 200.0 - v.cross(Vector3.UP) * 70.0)]], "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(2.7, 1.9, k), lerpf(1.5, 1.35, k), lerpf(-7.8, -6.8, k)), f.call(0, lerpf(9.0, 10.5, k), 60), lerpf(44, 40, k), sin(tt * 1.2) * 1.8]}
+	var f := con(b); return {"soggetti": [[b, 5.4, 1.6]], "T": 3.4, "mano": 1.4, "prima": 2.5, "io": false, "ev": [[-2.4, func(): for q in te: q.emergi(q.get_meta("p"))], [0.3, func(): G.suono.fai("s_ruggito", 6, 0.4); G.pg.scossa = 0.6], [0.9, func(): G.cielo.lampo = 1.2; _saetta(M.centro + v * 160.0 + v.cross(Vector3.UP) * 90.0)], [2.2, func(): G.cielo.lampo = 1.0; _saetta(M.centro + v * 200.0 - v.cross(Vector3.UP) * 70.0)]], "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(2.7, 1.9, k), lerpf(1.5, 1.35, k), lerpf(-7.8, -6.8, k)), f.call(0, lerpf(9.0, 10.5, k), 60), lerpf(44, 40, k), sin(tt * 1.2) * 1.8]}
 # ---------- il finale
 func s_volo1() -> Dictionary:
 	## in groppa al vento: si scavalca la cresta e sotto si apre tutta la valle, fino al mare
@@ -335,7 +349,7 @@ func s_volo1() -> Dictionary:
 	an.play("vola"); var p := func(tt: float) -> Vector3: return cu.call(clampf(0.155 + tt * 0.078, 0.0, 1.0))
 	var asse := func(tt: float) -> Basis: var v: Vector3 = ((p.call(tt + 0.15) as Vector3) - p.call(tt - 0.15)).normalized(); return Basis.looking_at(-v, Vector3.UP)
 	var og := func(tt: float): var v: Vector3 = (p.call(tt + 0.15) as Vector3) - p.call(tt - 0.15); m.global_position = p.call(tt); m.rotation = Vector3(-asin(clampf(v.normalized().y, -1, 1)) * 0.75, atan2(v.x, v.z), sin(tt * 0.9) * 0.16)
-	return {"T": 4.2, "mano": 1.0, "prima": 1.4, "libera": true, "ev": [[0.2, func(): G.suono.fai("s_ali", 0, 0.7)], [1.5, func(): an.play("plana", 0.5); G.suono.fai("s_ruggito", -2, 1.15)], [3.2, func(): an.play("vola", 0.5)]], "ogni": og, "cam": func(k: float, tt: float) -> Array: var b: Basis = asse.call(tt); var q: Vector3 = p.call(tt); return [q + b * Vector3(lerpf(9.0, -6.0, k), lerpf(6.5, 9.0, k), lerpf(-25.0, -21.0, k)), q + b * Vector3(0, lerpf(2.6, 1.4, k), 22.0), 56.0, lerpf(-4.0, 5.0, k)]}
+	return {"soggetti": [[m, 15.0]], "T": 4.2, "mano": 1.0, "prima": 1.4, "libera": true, "ev": [[0.2, func(): G.suono.fai("s_ali", 0, 0.7)], [1.5, func(): an.play("plana", 0.5); G.suono.fai("s_ruggito", -2, 1.15)], [3.2, func(): an.play("vola", 0.5)]], "ogni": og, "cam": func(k: float, tt: float) -> Array: var b: Basis = asse.call(tt); var q: Vector3 = p.call(tt); return [q + b * Vector3(lerpf(9.0, -6.0, k), lerpf(6.5, 9.0, k), lerpf(-25.0, -21.0, k)), q + b * Vector3(0, lerpf(2.6, 1.4, k), 22.0), 56.0, lerpf(-4.0, 5.0, k)]}
 func s_volo2() -> void: ore(6.75, 0.55); scelta = {"i": 2, "T": 4.2, "prima": 8.0, "mano": 0.9, "dolce": 0.2, "cielo": 0.5}; await Scene.volo_cenerina(G.luoghi.P.drago + Vector3(0, 2, 0))
 func s_aurora() -> Dictionary:
 	## la notte, la scuola accesa, l'aurora, e lei che le gira attorno
@@ -343,10 +357,10 @@ func s_aurora() -> Dictionary:
 	var L := func(x: float, y: float, z: float) -> Vector3: return ca.to_global(Vector3(x, y, z))
 	var m: Node3D = Mats.scena("creature/drago"); r.palco().add_child(m); m.scale = Vector3.ONE * 3.0; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var an: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]; an.get_animation("vola").loop_mode = Animation.LOOP_LINEAR; an.play("vola")
 	var p := func(tt: float) -> Vector3: var a := 1.95 - tt * 0.30; return L.call(cos(a) * 78.0, 72.0 + sin(tt * 0.9) * 5.0, 8.0 + sin(a) * 78.0)
-	return {"T": 4.4, "mano": 0.5, "dolce": 0.1, "prima": 1.4, "ev": [[0.8, func(): G.suono.fai("s_ali", -2, 0.7)], [2.4, func(): G.suono.fai("s_ruggito", -8, 1.1)]], "ogni": func(tt: float): var q: Vector3 = p.call(tt); var v: Vector3 = (p.call(tt + 0.1) as Vector3) - q; m.global_position = q; m.rotation = Vector3(-asin(clampf(v.normalized().y, -1, 1)) * 0.6, atan2(v.x, v.z), 0.32), "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(34, 10, k), lerpf(30, 44, k), lerpf(196, 176, k)), L.call(0, lerpf(60, 66, k), -20), 50.0]}
+	return {"soggetti": [[m, 15.0]], "T": 4.4, "mano": 0.5, "dolce": 0.1, "prima": 1.4, "ev": [[0.8, func(): G.suono.fai("s_ali", -2, 0.7)], [2.4, func(): G.suono.fai("s_ruggito", -8, 1.1)]], "ogni": func(tt: float): var q: Vector3 = p.call(tt); var v: Vector3 = (p.call(tt + 0.1) as Vector3) - q; m.global_position = q; m.rotation = Vector3(-asin(clampf(v.normalized().y, -1, 1)) * 0.6, atan2(v.x, v.z), 0.32), "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(34, 10, k), lerpf(30, 44, k), lerpf(196, 176, k)), L.call(0, lerpf(60, 66, k), -20), 50.0]}
 func s_titolo() -> Dictionary:
 	ore(6.20, 0.36, 0.5); var s := sole(6.20); var o := Vector3(300, 0, 1560); var la := s.cross(Vector3.UP); var b := scafo(o + s * 44.0 - la * 13.5, atan2(s.x, s.z) + 0.30, 2.0); var a := mago(0, b); a.position = Vector3(-0.30, 0.02, -1.5); a._a("fermo3")
-	return {"T": 10.2, "mano": 0.5, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [o + s * 7.0 * k + Vector3(0, lerpf(1.5, 3.2, k), 0), o + s * 100.0 + Vector3(0, lerpf(11.0, 14.5, k), 0), 38.0]}
+	return {"soggetti": [[b, 5.4, 1.6]], "T": 10.2, "mano": 0.5, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [o + s * 7.0 * k + Vector3(0, lerpf(1.5, 3.2, k), 0), o + s * 100.0 + Vector3(0, lerpf(11.0, 14.5, k), 0), 38.0]}
 func _muta(su: float) -> Node3D:
 	var a: Vector3 = G.storia._arena(); var M = load("res://game/muta.gd").new(); r.palco().add_child(M); M.centro = Vector3(a.x, 0, a.z); M.global_position = M.centro; M.stato = "scena"; M.y = su; M.apre = 0.0; var d: Vector3 = G.luoghi.P.ultima - M.centro; M._yaw = atan2(d.x, d.z); return M
 func _tentacoli(o: Vector3, d: float, n := 5, giro := 0.5) -> Array:
