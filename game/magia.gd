@@ -436,7 +436,7 @@ func fulmine(p: Vector3) -> void:
 	G.suono.fai("s_fulgur", -2); G.pg.scossa = maxf(G.pg.scossa, 0.55); G.cielo.lampo = 0.9; var col := Color(0.72, 0.82, 1.0)
 	Saetta.colpo(self, p + Vector3(randf_range(-13, 13), 52, randf_range(-13, 13)), p, Color(0.50, 0.63, 1.0), {"nasce": 0.12, "terra": p.y - maxf(G.alt(p.x, p.z), 0.0) < 2.4 and not G.in_scuola()})
 	Fx.scoppio(self, p, col, 1.6); Fx.lampo_luce(self, p + Vector3.UP * 2, col, 14.0, 34.0, 0.45)
-	Fx.emetti(self, {"pos": p, "una": true, "n": 34, "vita": 0.9, "m": Fx.mat(3, 4.0), "dim": 0.14, "vel": 5.0, "vel2": 13.0, "dir": Vector3.UP, "spread": 80, "grav": Vector3(0, -14, 0), "col": [Color.WHITE, col, Color(col, 0)]})
+	Fx.emetti(self, {"pos": p, "una": true, "n": 80, "vita": 0.9, "m": Fx.mat_scintilla(4.0, 6.0), "lungo": true, "dim": 0.05, "vel": 5.0, "vel2": 15.0, "dir": Vector3.UP, "spread": 80, "grav": Vector3(0, -14, 0), "col": [Color.WHITE, col, Color(col, 0)]})
 
 # ---------- Volatus
 func fai_volatus() -> void:
