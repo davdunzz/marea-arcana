@@ -7,17 +7,19 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 **Libro Secondo — La notte che manca.** La scuola da dentro: lezioni di pozioni, duelli, volo, creature e astronomia, le Case e i loro punti, un bambino di cui nessuno si ricorda più e una scala che non porta da nessuna parte. Chi aveva già finito il Libro Primo riprende da qui.
 **Libro Terzo — Le Isole Senza Nome.** Un arcipelago intero a sud di Brumaria, dove il vento si è fermato e nessuno ricorda più come si chiama. Si naviga, ci si tuffa in una città sommersa, si segue una voce nella nebbia, si sveglia un vulcano, e si scopre che cosa succede a un mare quando dimentica il proprio nome. Chi aveva già finito il Libro Secondo salpa da Portolume.
 
-**Fra un capitolo e l'altro.** Diciotto incarichi nei villaggi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
+**Insieme agli amici.** Fino a otto maghi nello stesso mondo, ognuno con la sua storia: ci si vede, ci si scrive, si combatte fianco a fianco e ci si sfida a duello. Uno apre la partita e manda un codice agli altri: *Esc → Gioca insieme*.
 
-**Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Settanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare.
+**Fra un capitolo e l'altro.** Ventisei incarichi in otto paesi (un cane che aspetta sul molo, un mulino in sciopero, un secchio fatto re), i lavori in bacheca, le mappe del tesoro, la pesca con diciotto specie, le case aperte, le cacce, un bestiario da riempire. Gli incantesimi crescono con l'uso e si combinano fra loro.
 
-**Le voci.** Millecinquecento battute recitate in italiano, un'ora e tre quarti di voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
+**Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Ottanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare.
+
+**Le voci.** Quasi millenovecento battute recitate in italiano da voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
 
 **Il tuo mago.** Trentuno medaglie aprono vesti, bacchette e colori della magia. A storia finita si rivivono gli scontri più duri, oppure si ricomincia da capo con tutto quello che si è imparato e nemici più forti.
 
 ## In English
 
-*Marea Arcana* is a free first-person open-world game for Windows: sea, islands and magic. You wake up on a rock with no memories, a torn diary and a talent for setting fire to your own sleeves. Three books, a school of magic to live in, a sea to sail and a name to give back. The whole game is available in English: pick it from the main menu or from *Options → Game*.
+*Marea Arcana* is a free first-person open-world game for Windows: sea, islands and magic. You wake up on a rock with no memories, a torn diary and a talent for setting fire to your own sleeves. Three books, a school of magic to live in, a sea to sail and a name to give back. Up to eight friends can share the same world: *Esc → Play together*, and send them the code. The whole game is available in English: pick it from the main menu or from *Options → Game*.
 Download [MareaArcana.exe](https://github.com/davdunzz/marea-arcana/releases/latest/download/MareaArcana.exe) and open it (if Windows shows a blue warning: **More info**, then **Run anyway**). It updates itself.
 
 ## Scarica e gioca
@@ -49,6 +51,7 @@ Il numero di versione è in [`VERSIONE`](VERSIONE); il terzo numero cresce da so
 | Q, R | schivare, bere un infuso |
 | F | chiamare la cavalla Nuvola |
 | Z tenuto premuto | cannocchiale, se ce l'hai: la rotella avvicina, il clic segna sulla carta quello che guardi |
+| G, Invio | in compagnia: gesti e duelli, scrivere agli amici |
 | J, M, Esc | diario, mappa (dentro la scuola: la pianta, con un clic si va nelle stanze già viste), pausa |
 | P | modalità foto: il tempo si ferma, la camera è libera |
 | F8 | rapporto di gioco: un testo con scheda video, fluidità ed errori da copiare e mandare a chi vuoi |
@@ -67,6 +70,7 @@ Progetto [Godot 4.7.2](https://godotengine.org), GDScript, senza plugin né DLL.
 - `tools/scuola.py` modella le stanze della scuola e ne precalcola la luce con Blender Cycles (`pip install bpy`): `python3 tools/scuola.py biblioteca spp=96`
 - `tools/mano/` la mano, la manica (stoffa simulata con Blender) e le otto bacchette; `tools/trailer.py` musica, cartelli e montaggio del filmato girato da `test/trailer.tscn`
 - `test/partita.tscn` bot che gioca la storia: `godot --headless --path . --fixed-fps 60 res://test/partita.tscn -- da=risveglio a=libero`
+- `tools/insieme.py` due giochi veri collegati fra loro (con un numero, quel tanto di giochi); `tools/due_case.py` gli stessi due dietro due router finti, con ritardo e pacchetti persi
 - `test/incarichi.tscn` bot che finisce tutti gli incarichi e pesca, `test/lotta.tscn` ogni creatura contro ogni incantesimo, `test/riprese.tscn` e `test/riprese3.tscn` salvataggi ripresi da ogni punto della storia, `test/fuzz.tscn` azioni a caso
 
 Crediti e licenze dei materiali in [CREDITS.md](CREDITS.md).

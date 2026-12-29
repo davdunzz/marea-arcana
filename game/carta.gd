@@ -105,6 +105,7 @@ class Tela extends Control:
 			if G.lavori: for m in G.lavori.mappe(): icone.append({"t": "ics", "n": "La X della mappa", "p": Vector3(m.p[0], G.alt(m.p[0], m.p[1]), m.p[1]), "d": "Qui, secondo Nonno Bussola, c'è qualcosa sotto terra."})
 			if G.lavori and not G.lavori.cor.is_empty(): for z in G.lavori.cor.pp: icone.append({"t": "lavoro", "n": G.lavori.Testi.NOMI[G.lavori.cor.tipo], "p": z if z is Vector3 else z.global_position, "d": "Il lavoro che hai preso in bacheca."})
 			var q: Vector3 = G.storia.meta_attuale(); if q != Vector3.INF: icone.append({"t": "missione", "n": "Il prossimo passo", "p": q, "d": "Il diario punta qui. Insiste, anzi."})
+		if G.insieme and G.insieme.vivo(): for q in G.insieme.segnali(): icone.append({"t": "amico", "n": q.nome, "p": q.p, "d": "Un amico, in carne e mantello.", "c": q.c})
 		if G.barca.pronta and G.pg.modo != "barca": icone.append({"t": "barca", "n": "La tua barca", "p": G.barca.global_position, "d": "Ti aspetta. Le barche sono pazienti."})
 	func Carta() -> GDScript: return load("res://game/carta.gd")
 
@@ -218,6 +219,7 @@ class Tela extends Control:
 				"lavoro": _rombo(p, 9.0, Color(0.16, 0.50, 0.14))
 				"bacheca": _tondo(p, 8.0 * z); draw_rect(Rect2(p + Vector2(-5, -4) * z, Vector2(10, 6.4) * z), Color(0.50, 0.33, 0.16)); draw_rect(Rect2(p + Vector2(-3.4, -2.8) * z, Vector2(2.8, 3.8) * z), Color(0.97, 0.93, 0.82)); draw_rect(Rect2(p + Vector2(0.8, -2.8) * z, Vector2(2.8, 3.2) * z), Color(0.97, 0.93, 0.82)); draw_line(p + Vector2(0, 2.4) * z, p + Vector2(0, 6) * z, INK, 1.8 * z, true)
 				"missione": draw_circle(p, 15.0 + sin(_t * 3.0) * 3.0, Color(ROSSO, 0.22), true, -1, true); _rombo(p, 11.0, ROSSO)
+				"amico": draw_circle(p, 9.0 * z, INK, true, -1, true); draw_circle(p, 7.4 * z, i.c, true, -1, true); draw_string(u.f_bold if "f_bold" in u else ThemeDB.fallback_font, p + Vector2(-20, 5.5 * z), String(i.n).substr(0, 1).to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 40, int(15 * z), INK)
 				"barca": draw_colored_polygon([p + Vector2(-8, 1), p + Vector2(8, 1), p + Vector2(4, 6), p + Vector2(-4, 6)], INK); draw_line(p + Vector2(0, 1), p + Vector2(0, -9), INK, 1.6, true); draw_colored_polygon([p + Vector2(1, -9), p + Vector2(7, -1), p + Vector2(1, -1)], INK)
 		if G.gioco.segnalino != Vector3.INF: var p := px(G.gioco.segnalino); draw_circle(p, 7, Color(0.1, 0.35, 0.65), true, -1, true); draw_arc(p, 12 + sin(_t * 3.0) * 2.0, 0, TAU, 24, Color(0.1, 0.35, 0.65), 2.0, true); _tratto(px(G.pg.global_position), p)
 		if not scelta.is_empty() and scelta.t != "tu": var p := px(scelta.p); draw_arc(p, 17, _t, _t + TAU * 0.8, 28, Color(0.55, 0.12, 0.06, 0.9), 2.2, true)

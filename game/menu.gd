@@ -9,6 +9,7 @@ static func principale(u: CanvasLayer) -> void:
 	var v := VBoxContainer.new(); v.anchor_top = 0.5; v.anchor_bottom = 0.5; v.offset_left = 110; v.offset_top = -330; v.custom_minimum_size.x = 430; v.add_theme_constant_override("separation", 11); r.add_child(v); v.add_child(u._lab("Marea Arcana", 100, Color(1, 0.95, 0.84), u.f_tit)); v.add_child(u._lab(LIBRI[clampi(int(d.get("libro", 1)), 1, 3)], 27, u.ORO, u.f_cors)); var sp := Control.new(); sp.custom_minimum_size.y = 26; v.add_child(sp)
 	var l := []; if ha: l.append(["Continua", func(): G.gioco.continua()])
 	l.append(["Nuova partita", func(): nuova(u)]); if ha or Comodi.libero() != 1: l.append(["Partite", func(): partite(u, "menu")])
+	if ha: l.append(["Gioca insieme", func(): G.dati = G.gioco._leggi(); await G.gioco._entra(); G.ferma(); G.insieme.ui.pannello(G.ui, "gioco")])
 	l.append_array([["Opzioni", func(): opzioni(u, "menu")], ["Comandi", func(): comandi(u, "menu")], ["Crediti", u.crediti], ["Esci", func(): G.gioco.chiudi()]])
 	for q in l:
 		var b: Button = u._bott(q[0], q[1], 29); b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; b.custom_minimum_size.x = 330; b.alignment = HORIZONTAL_ALIGNMENT_LEFT; v.add_child(b)

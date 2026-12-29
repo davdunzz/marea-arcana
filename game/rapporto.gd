@@ -99,6 +99,7 @@ func fluidita() -> Dictionary:
 func righe(nota := "") -> PackedStringArray:
 	var r := PackedStringArray(); var o: Dictionary = G.opz; var d: Dictionary = G.dati if G.dati else {}; var vp := get_viewport(); var me := OS.get_memory_info(); var dr := OS.get_video_adapter_driver_info()
 	r.append(G.t("*MAREA ARCANA, rapporto di gioco*")); r.append(G.t("Versione %s, %s") % [G.gioco.versione(), Time.get_datetime_string_from_system(false, true).left(16)])
+	if G.insieme and (G.insieme.vivo() or G.insieme.avviso != ""): r.append(G.t("Insieme agli amici") + ": " + G.insieme.rapporto())
 	if nota != "": r.append(G.t("*Cosa è successo:* ") + nota)
 	r.append(""); r.append(G.t("*Computer*")); r.append("%s %s, %s, %d GB" % [OS.get_distribution_name() if OS.get_distribution_name() != "" else OS.get_name(), OS.get_version(), OS.get_processor_name().strip_edges(), int(round(float(me.get("physical", 0)) / 1073741824.0))])
 	r.append(G.t("Scheda: %s%s") % [RenderingServer.get_video_adapter_name(), G.t(", driver ") + String(dr[1]) if dr.size() > 1 else ""]); r.append(G.t("Schermo %d×%d, grafica %s, risoluzione interna %d%%, memoria video %d MB") % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y, G.t(["bassa", "media", "alta", "ultra"][int(o.get("qualita", 1))]), int(round(vp.scaling_3d_scale * 100.0)), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576)])

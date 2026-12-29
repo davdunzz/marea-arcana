@@ -109,6 +109,10 @@ func _process(dt: float) -> void:
 		if l.t < 1.5: l.nodo.scale = Vector3.ONE * maxf(l.t / 1.5, 0.01)
 		if l.t <= 0.0: l.nodo.queue_free(); lastre.erase(l)
 
+func _eco(cosa: String, dati: Array) -> void:
+	## gli amici vedono la stessa magia, dal loro computer
+	if G.insieme and not G.insieme.amici.is_empty(): G.insieme.eco(cosa, dati)
+
 func premi() -> void:
 	if (G.dati.get("incantesimi", []) as Array).is_empty() or attesa > 0.0 or (G.pg.modo == "acqua" and not G.pg.immerso): return
 	if muti.has(scelto): G.suono.fai("s_vuoto", -6, 0.7); G.ui.segnala("…", Color(0.7, 0.6, 1.0)); attesa = 0.3; return
@@ -145,6 +149,7 @@ func _sulla_linea(p: Vector3, r: float, md: float) -> bool:
 	var o: Vector3 = G.pg.cam.global_position; var d: Vector3 = G.pg.guarda(); var t := (p - o).dot(d); return t > 0.0 and t < md and (o + d * t).distance_to(p) < r + 0.5
 
 func onda(p: Vector3, c: Color, r: float) -> void:
+	_eco("onda", [p, c, r])
 	var s := MeshInstance3D.new(); var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; var t := ShaderMaterial.new(); t.shader = Mats.sh("energia"); t.set_shader_parameter("tipo", 1); t.set_shader_parameter("colore", c); t.set_shader_parameter("rumore", load("res://assets/tex/rumore.png")); m.material = t; s.mesh = m; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s); s.global_position = p; s.scale = Vector3.ONE * 0.2
 	var tw := s.create_tween().set_parallel(); tw.tween_property(s, "scale", Vector3.ONE * r, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART); tw.tween_method(func(v): t.set_shader_parameter("vita", v), 0.8, 0.0, 0.7); tw.chain().tween_callback(s.queue_free)
 
@@ -157,7 +162,7 @@ func _dardo(tipo: String, v: float, danno: float, da := Vector3.INF, verso := Ve
 	Fx.emetti(n, {"n": 26, "vita": 0.6, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.4, "vel2": 1.3, "forma": 0.1, "grav": Vector3(0, -1.5, 0), "col": [c.lightened(0.45), c, Color(c, 0)], "scala": [1.0, 0.7, 0.0]})
 	if tipo == "gelum": var k := Mats.scena("oggetti/cristallo2"); n.add_child(k); k.scale = Vector3(0.35, 0.45, 0.35); k.rotation_degrees.x = 90
 	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = 2.2; l.omni_range = 7.0; n.add_child(l); if absf(d.y) < 0.99: n.look_at(o + d)
-	var cc := {"nodo": n, "v": d * v, "vita": 4.0, "tipo": tipo, "mio": mio, "danno": danno, "mat": mt, "tinta": tinta, "gr": gr}; colpi.append(cc); return cc
+	_eco("dardo", [tipo if mio else "vis", v, danno, o, d, not mio, c, gr]); var cc := {"nodo": n, "v": d * v, "vita": 4.0, "tipo": tipo, "mio": mio, "danno": danno, "mat": mt, "tinta": tinta, "gr": gr}; colpi.append(cc); return cc
 
 func dardo_nemico(da: Vector3, verso: Vector3, danno: float, v := 13.0, tinta := Color(0.55, 0.22, 1.0)) -> void: _dardo("vis", v, danno, da, verso, false, tinta)
 
@@ -170,9 +175,11 @@ func _colpi(dt: float) -> void:
 		if c.mio:
 			var e = G.nemici.colpito_da(a, b, 0.75)
 			if e and c.get("evita") != e:
-				fine = true; p = e.pos_centro(); c["preso"] = e; if c.tipo != "lux": e.danno(c.danno, c.tipo if INFO.has(c.tipo) else "eco", a)
-				if c.tipo == "scintilla": e.accendi(2.5)
-			if not fine:
+				fine = true; p = e.pos_centro(); c["preso"] = e; if c.has("amico"): pass
+				elif c.tipo != "lux": e.danno(c.danno, c.tipo if INFO.has(c.tipo) else "eco", a)
+				if c.tipo == "scintilla" and not c.has("amico"): e.accendi(2.5)
+			if not fine and not c.has("amico") and G.insieme and G.insieme.tocca(b): fine = true; p = b      # in duello: scoppia addosso all'avversario. Se fa male lo dice il suo computer
+			if not fine and not c.has("amico"):
 				for q in bersagli: if q.magia == c.tipo and _pb(q).distance_to(b) < q.raggio + 0.4: fine = true; p = b; break
 		else:
 			var g: Vector3 = G.pg.global_position + Vector3(0, 1.1, 0)
@@ -193,22 +200,22 @@ func _colpi(dt: float) -> void:
 
 func _impatto(c: Dictionary, p: Vector3, nor: Vector3) -> void:
 	if c.mio and G.vivo and not G.in_scuola(): G.vivo.colpito(c.tipo, p, float(c.get("gr", 1.0)))
-	var col: Color = colore(c.tipo) if c.mio and INFO.has(c.tipo) else c.tinta; var g := grado(c.tipo) if c.mio and INFO.has(c.tipo) else 0; var gr: float = c.get("gr", 1.0)
+	var suo: bool = c.mio and not c.has("amico"); var col: Color = colore(c.tipo) if suo and INFO.has(c.tipo) else c.tinta; var g := grado(c.tipo) if suo and INFO.has(c.tipo) else 0; var gr: float = c.get("gr", 1.0)
 	match c.tipo:
 		"ignis":
 			G.suono.qui("s_scoppio", p, 2, 1.0, 12); Fx.scoppio(self, p, Color(1.0, 0.5, 0.15), 1.1 * gr); G.pg.scossa = maxf(G.pg.scossa, clampf(0.5 * gr - p.distance_to(G.pg.global_position) * 0.02, 0, 0.4 * gr))
 			Fx.emetti(self, {"pos": p + nor * 0.4, "una": true, "n": 5, "vita": 0.75, "m": Fx.mat(4, 1.7, "explosion.webp"), "dim": 2.8 * gr, "vel": 0.6, "forma": 0.4, "col": [Color(1, 0.58, 0.24, 0.9), Color(1, 0.36, 0.11, 0.8), Color(0.9, 0.22, 0.06, 0)], "anim": true, "scala": [0.8, 1.2, 1.4]})
 			Fx.emetti(self, {"pos": p + nor * 0.4, "una": true, "n": 9, "vita": 2.2, "m": Fx.mat_fumo(), "dim": 1.7, "vel": 0.6, "vel2": 1.6, "grav": Vector3(0, 0.6, 0), "col": [Color(0.14, 0.13, 0.13, 0), Color(0.2, 0.19, 0.18, 0.4), Color(0.3, 0.3, 0.3, 0)], "scala": [0.5, 1.2, 1.9], "anim": true, "damp": 0.8})
-			if c.mio:
+			if suo:
 				G.nemici.area(p, 2.8 * gr, c.danno * 0.6, "ignis"); _tocca("ignis", p, 1.2)
 				if g >= 2 and nor.y > 0.6 and p.y > G.mare.livello(p.x, p.z) + 0.05: brace(p, 2.0 * gr, 4.0)
 				if g >= 3: _scintille(p, c.get("preso"))
 		"gelum":
 			G.suono.qui("s_gelum", p, -2, 1.1, 9); Fx.scoppio(self, p, col, 0.7)
-			if c.mio:
+			if suo:
 				_tocca("gelum", p, 0.8)
 				if g >= 2 and c.has("preso"): onda(p, col, 3.4); for q in G.nemici.vicini(p, 3.4, c.preso): q.gela(2.2)
-		"lux": G.suono.qui("s_lux", p, 0, 1.2, 9); Fx.scoppio(self, p, col, 0.8); _tocca("lux", p, 1.2)
+		"lux": G.suono.qui("s_lux", p, 0, 1.2, 9); Fx.scoppio(self, p, col, 0.8); if suo: _tocca("lux", p, 1.2)
 		_: G.suono.qui("s_colpo", p, -6, 1.3); Fx.scoppio(self, p, col, 0.6)
 
 const PARATA := 0.42                # secondi dopo Scutum in cui un colpo torna al mittente
@@ -216,6 +223,7 @@ func _parata(c: Dictionary, p: Vector3, piena := true) -> void:
 	c.mio = true; c["rif"] = true; c.vita = 4.0; c.danno = maxf(c.danno, 12.0) * 2.2; var e = null; var bd := 1e9; if not piena: c.danno *= 0.5
 	for q in G.nemici.vivi: if is_instance_valid(q) and not q.morto: var d: float = q.pos_centro().distance_to(p) - q.pos_centro().direction_to(p).dot(-G.pg.guarda()) * -6.0; if d < bd: bd = d; e = q
 	c.v = ((e.pos_centro() - p).normalized() if e else G.pg.guarda()) * maxf((c.v as Vector3).length() * 1.7, 26.0)
+	if c.has("amico"): c.erase("amico"); c.tipo = "ignis" if c.tipo == "scintilla" else c.tipo; c.v = G.insieme.rimanda(p) * (c.v as Vector3).length(); G.insieme.eco("dardo", [c.tipo, (c.v as Vector3).length(), minf(float(c.danno), 60.0), p, (c.v as Vector3).normalized(), false, c.tinta, float(c.get("gr", 1.0))])      # torna a chi l'ha tirato
 	if not piena: G.suono.fai("s_scutum", -8, 1.7); return
 	Arte.usa("scutum", 4.0); G.pg.mana = minf(G.pg.mana + 26.0, G.pg.mana_max); onda(p, colore("scutum"), 5.0); G.suono.fai("s_scutum", 0, 1.6); G.suono.fai("s_campana", -10, 1.8); G.pg.scossa = 0.25; G.ui.segnala("Parata!", Color(0.55, 0.85, 1.0)); G.dati["parate"] = int(G.dati.get("parate", 0)) + 1
 	if not G.prova: Engine.time_scale = 0.35; await get_tree().create_timer(0.22, true, false, true).timeout; Engine.time_scale = 1.0
@@ -232,12 +240,14 @@ func _scintille(p: Vector3, tranne) -> void:
 		k += 1; if k >= 3: break
 
 func brace(p: Vector3, r: float, t: float) -> void:
+	_eco("brace", [p, r, t])
 	## terreno in fiamme
 	if braci.size() > 7: var v: Dictionary = braci.pop_front(); v.nodo.queue_free()
 	var n := Node3D.new(); add_child(n); n.global_position = p; var pa := Fx.emetti(n, {"n": 26, "vita": 0.8, "m": Fx.mat_fiamma(1.25, 0.68), "dim": 1.15, "vel": 0.5, "vel2": 1.2, "dir": Vector3.UP, "spread": 12, "box": Vector3(r * 0.62, 0.05, r * 0.62), "grav": Vector3(0, 0.8, 0), "col": [Color(1, 0.40, 0.08, 0), Color(1, 0.30, 0.05, 0.9), Color(0.6, 0.08, 0.02, 0)], "scala": [0.5, 1.0, 0.5], "anim": true, "ruota": false, "vis": 110}); G.luoghi.luce(n, Vector3(0, 0.9, 0), Color(1.0, 0.5, 0.2), 2.6, 8.0, true, true); G.suono.qui("s_soffio", p, -6, 1.4)
 	braci.append({"nodo": n, "p": p, "r": r, "t": t, "s": 0.0, "pa": pa})
 
 func turbine(p: Vector3, v: Vector3, t: float, r: float, c: Color) -> void:
+	_eco("turbine", [p, v, t, r, c])
 	## una colonna d'aria che gira e tira a se' chi le sta vicino
 	if turbini.size() > 3: var z: Dictionary = turbini.pop_front(); z.nodo.queue_free()
 	var n := Node3D.new(); add_child(n); n.global_position = p; var m := Fx.colonna(n, Color(c, 0.75), 4.6 * r / 2.2, r * 0.95, 0.9); (m.mesh as CylinderMesh).bottom_radius = r * 0.22; (m.mesh as CylinderMesh).rings = 6
@@ -245,6 +255,7 @@ func turbine(p: Vector3, v: Vector3, t: float, r: float, c: Color) -> void:
 	m.create_tween().set_loops().tween_property(m, "rotation:y", TAU, 0.55).as_relative(); G.suono.qui("s_ventus", p, 0, 0.7, 12); turbini.append({"nodo": n, "v": v, "t": t, "r": r, "s": 0.0})
 
 func arco(a: Vector3, b: Vector3, col: Color) -> void:
+	_eco("arco", [a, b, col])
 	## una scarica tra due punti
 	var l := a.distance_to(b); Saetta.colpo(self, a, b, col, {"larga": 0.17, "rami": 5, "livelli": 6 if l > 5.0 else 5, "amp": 0.11, "dura": 0.40}); Fx.scoppio(self, b, col, 0.7); G.suono.qui("s_scarica", b, -3, 1.0, 13)
 
@@ -257,12 +268,12 @@ func _arte(dt: float) -> void:
 			if not l.is_empty(): _t_punge = 1.3; var e: Node3D = l[0]; arco(globo.global_position, e.pos_centro(), Color(1.0, 0.86, 0.5)); e.danno(7.0 * potenza("lux"), "lux", globo.global_position)
 	for b in braci.duplicate():
 		b.t -= dt; b.s -= dt
-		if b.s <= 0.0: b.s = 0.4; for e in G.nemici.vicini(b.p, b.r + 0.3): e.accendi(1.6)
+		if b.s <= 0.0: b.s = 0.4; for e in (G.nemici.vicini(b.p, b.r + 0.3) if not b.has("finto") else []): e.accendi(1.6)
 		if b.t <= 0.0: braci.erase(b); b.pa.emitting = false; var n: Node3D = b.nodo; n.create_tween().tween_callback(n.queue_free).set_delay(1.0)
 	for t in turbini.duplicate():
 		t.t -= dt; t.s -= dt; var n: Node3D = t.nodo; var p := n.global_position + (t.v as Vector3) * dt; p.y = G.segui(n.global_position.y, maxf(G.alt(p.x, p.z), 0.0) if not G.in_scuola() else n.global_position.y, 10, dt); n.global_position = p; n.scale = Vector3.ONE * clampf(t.t * 2.0, 0.05, 1.0)
-		for e in G.nemici.vicini(p, t.r + 3.5): e.risucchia(p, dt, t.r)
-		if t.s <= 0.0: t.s = 0.5; for e in G.nemici.vicini(p, t.r + 1.0): e.danno(4.0 * potenza("ventus"), "eco", p)
+		for e in G.nemici.vicini(p, t.r + 3.5): if e.padrone == 0: e.risucchia(p, dt, t.r)
+		if t.s <= 0.0: t.s = 0.5; for e in (G.nemici.vicini(p, t.r + 1.0) if not t.has("finto") else []): e.danno(4.0 * potenza("ventus"), "eco", p)
 		if t.t <= 0.0: turbini.erase(t); n.queue_free()
 	for s in scagliati.duplicate():
 		s.t -= dt; var r: RigidBody3D = s.r
@@ -349,6 +360,7 @@ func fai_ventus() -> void:
 	if d.y < -0.62:
 		G.pg.velocity = Vector3(G.pg.velocity.x * 1.25, 12.5 if grado("ventus") < 1 else 14.6, G.pg.velocity.z * 1.25); G.pg.floor_snap_length = 0.0; G.pg._coyote = 0.0; G.pg.global_position.y += 0.1; Fx.emetti(self, {"pos": G.pg.global_position, "una": true, "n": 40, "vita": 0.7, "m": Fx.mat(0, 1.0), "dim": 0.5, "vel": 3.0, "vel2": 7.0, "anello": 0.8, "dir": Vector3.UP, "spread": 60, "damp": 5.0, "col": [Color(col, 0.6), Color(col, 0)]}); _tocca("ventus", G.pg.global_position, 2.0); return
 	if G.vivo and not G.in_scuola(): G.vivo.raffica(o, d, 11.0, 8.0)
+	if G.insieme: G.insieme.io_lancio(d, 0.7, 14.0, 16.0)
 	_vento_fx(o, d); var g := grado("ventus"); for e in G.nemici.spinta(o, d, 15.0 if g < 1 else 19.0, 0.5, 17.0 if g < 1 else 20.0, 10.0 * potenza("ventus"), "ventus"): e.travolto = maxf(e.travolto, 1.8)
 	if g >= 2:
 		var dp := Vector3(d.x, 0, d.z).normalized(); for a in ([0.0] if g < 4 else [-0.38, 0.38]): turbine(G.pg.global_position + dp.rotated(Vector3.UP, a) * 3.0, dp.rotated(Vector3.UP, a) * 7.5, 2.4 if g < 3 else 4.8, 1.9 if g < 3 else 2.8, col)
@@ -361,6 +373,7 @@ func fai_ventus() -> void:
 			if v.length() < 24.0 and v.normalized().dot(d) > 0.86: var f: Callable = b.fatto; togli_bersaglio(b.id); f.call()
 
 func _vento_fx(o: Vector3, d: Vector3) -> void:
+	_eco("vento", [o, d])
 	var col := colore("ventus")
 	Fx.emetti(self, {"pos": o + d * 1.2, "una": true, "espl": 0.75, "n": 46, "vita": 0.75, "m": Fx.mat(0, 0.8), "dim": 0.8, "vel": 14.0, "vel2": 24.0, "dir": d, "spread": 17, "damp": 14.0, "col": [Color(col, 0.0), Color(col, 0.42), Color(col, 0)], "scala": [0.4, 1.0, 2.0], "turb": 2.2})
 	Fx.emetti(self, {"pos": o + d * 1.2, "una": true, "espl": 0.6, "n": 26, "vita": 0.9, "m": Fx.mat(3, 2.5), "dim": 0.09, "vel": 12.0, "vel2": 22.0, "dir": d, "spread": 14, "damp": 9.0, "col": [Color.WHITE, col, Color(col, 0)], "turb": 3.0})
@@ -386,6 +399,7 @@ func fai_nexus() -> void:
 	_fili(o, m.pos if m.colpito and o.distance_to(m.pos) < 25 else o + G.pg.guarda() * 12.0, col)
 
 func _fili(a: Vector3, b: Vector3, c: Color) -> void:
+	_eco("fili", [a, b, c])
 	var n := 26
 	for i in n: Fx.emetti(self, {"pos": a.lerp(b, float(i) / n) + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.35 * sin(PI * i / n), "una": true, "n": 3, "vita": 0.7 + i * 0.03, "m": Fx.mat(3, 3.5), "dim": 0.12, "vel": 0.2, "vel2": 0.8, "col": [Color.WHITE, c, Color(c, 0)], "turb": 1.0})
 	Fx.scoppio(self, b, c, 1.1); var q := Node3D.new(); add_child(q); q.global_position = b; q.global_position.y = G.alt(b.x, b.z) + 0.08; var r := Fx.cerchio(q, c, 2.6); r.scale = Vector3.ONE * 0.1; var tw := r.create_tween(); tw.tween_property(r, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_interval(0.8); tw.tween_property(r, "scale", Vector3.ONE * 0.01, 0.4); tw.tween_callback(q.queue_free)
@@ -408,7 +422,8 @@ func fai_fulgur() -> void:
 	var m := mira(90.0); var p: Vector3 = m.pos; var e = G.nemici.vicino_mira(G.pg.cam.global_position, G.pg.guarda(), 70.0, 0.985)
 	if e: p = e.pos_centro()
 	for b in bersagli: if b.magia == "fulgur" and _sulla_linea(_pb(b), b.raggio, 90.0): p = _pb(b)
-	var g := grado("fulgur"); var w := 62.0 * potenza("fulgur"); fulmine(p); G.nemici.area(p, 4.2 if g < 1 else 5.6, w, "fulgur"); _tocca("fulgur", p, 1.5); if G.vivo and not G.in_scuola(): G.vivo.colpito("fulgur", p, 1.4)
+	var g := grado("fulgur"); var w := 62.0 * potenza("fulgur"); fulmine(p); if G.insieme: G.insieme.io_lancio(G.pg.guarda(), 0.985, 70.0, w)
+	G.nemici.area(p, 4.2 if g < 1 else 5.6, w, "fulgur"); _tocca("fulgur", p, 1.5); if G.vivo and not G.in_scuola(): G.vivo.colpito("fulgur", p, 1.4)
 	if g >= 2: var a := p; var k := 0; for q in G.nemici.vicini(p, 14.0, e): arco(a, q.pos_centro(), Color(0.72, 0.82, 1.0)); a = q.pos_centro(); q.danno(w * 0.5, "eco", p); k += 1; if k >= (2 if g < 3 else 4): break
 	if g >= 4:
 		for i in 3: get_tree().create_timer(0.35 + i * 0.35).timeout.connect(func():
@@ -416,6 +431,7 @@ func fai_fulgur() -> void:
 			var l: Array = G.nemici.vicini(p, 16.0); var z: Vector3 = (l[randi() % l.size()] as Node3D).pos_centro() if not l.is_empty() else p + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)); fulmine(z); G.nemici.area(z, 3.4, w * 0.45, "fulgur"))
 
 func fulmine(p: Vector3) -> void:
+	_eco("fulmine", [p])
 	G.suono.fai("s_fulgur", -2); G.pg.scossa = maxf(G.pg.scossa, 0.55); G.cielo.lampo = 0.9; var col := Color(0.72, 0.82, 1.0)
 	Saetta.colpo(self, p + Vector3(randf_range(-13, 13), 52, randf_range(-13, 13)), p, Color(0.50, 0.63, 1.0), {"nasce": 0.12, "terra": p.y - maxf(G.alt(p.x, p.z), 0.0) < 2.4 and not G.in_scuola()})
 	Fx.scoppio(self, p, col, 1.6); Fx.lampo_luce(self, p + Vector3.UP * 2, col, 14.0, 34.0, 0.45)

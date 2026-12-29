@@ -61,6 +61,7 @@ static func pelle() -> Color: return PELLI[clampi(int(ha("pelle", 1)), 0, PELLI.
 static func applica() -> void:
 	if G.pg and G.pg.braccia: G.pg.braccia.vesti(); G.pg.bacchetta(int(G.dati.get("bacchetta", 0)))
 	if G.ui: G.ui.agg_incantesimi()
+	if G.insieme and is_instance_valid(G.insieme): G.insieme.mi_vesto()
 
 static func attore(d: Dictionary) -> Dictionary:
 	## il protagonista delle scene filmate porta gli stessi colori

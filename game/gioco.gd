@@ -37,7 +37,7 @@ func _ready() -> void:
 	G.gioco = self; process_mode = Node.PROCESS_MODE_ALWAYS; _carica_opzioni(); Comodi.prepara()
 	var mk := func(p: String, padre: Node) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; padre.add_child(n); return n
 	G.dati = _leggi()
-	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); G.vista = Vector3.INF
+	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); load("res://game/insieme.gd").sveglia(); G.vista = Vector3.INF
 	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
@@ -53,7 +53,7 @@ func _notification(w: int) -> void:
 	if w == NOTIFICATION_WM_CLOSE_REQUEST:
 		if in_gioco and not G.pg.fermo: salva()
 		chiudi()
-	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and in_gioco and not G.prova and G.ui.schermo == null and G.ui.dial.is_empty() and not G.pg.fermo: G.ui.menu_pausa.call_deferred(); get_tree().paused = true
+	elif w == NOTIFICATION_APPLICATION_FOCUS_OUT and in_gioco and not G.prova and G.ui.schermo == null and G.ui.dial.is_empty() and not G.pg.fermo: G.ui.menu_pausa.call_deferred(); G.ferma()
 
 # ---------- opzioni
 func _carica_opzioni() -> void:
@@ -103,6 +103,7 @@ func salva() -> void:
 func _menu_iniziale() -> void:
 	G.ui.caricamento("Il mare si alza…"); await get_tree().process_frame; await get_tree().process_frame; await _carica_mappa("isola"); G.cielo.ora = 18.35; G.cielo.scorre = false; G.cielo.copertura = 0.5; G.suono.forzato = "tema"; G.ui.fine_caricamento(); mostra_menu(); await G.ui.dissolvi(0.0, 1.5)
 	if "prova-avvio" in OS.get_cmdline_user_args(): _prova_avvio()
+	for x in OS.get_cmdline_user_args(): if x.begins_with("prova-rete="): _prova_rete(x.get_slice("=", 1))
 	else: _novita()
 
 func _prova_avvio() -> void:
@@ -120,6 +121,21 @@ func _prova_avvio() -> void:
 		G.scuola.metti_dentro(q[0], q[1], PI / 2); await get_tree().create_timer(0.7).timeout; var va: bool = G.scuola.dentro == q[0] and G.scuola.stanze.has(q[0]) and G.scuola.to_local(G.pg.global_position).distance_to(q[1]) < 1.2; if not va: r["scuola"] = false; print("PROVA scuola: qualcosa non va in ", q[0], " ", G.scuola.dentro, " ", G.scuola.to_local(G.pg.global_position))
 		if DisplayServer.get_name() != "headless" and q[0] in ["scale", "biblioteca"]: await _foto_prova(q[0])
 	r["fogli"] = Mats.fogli_a_posto(); var ok: bool = r.isola and r.cammina and r.brumaria and r.naviga and r.scuola and r.fogli; r["ok"] = ok; var f := FileAccess.open("user://prova.json", FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); print("PROVA ", JSON.stringify(r)); get_tree().quit(0 if ok else 3)
+
+func _prova_rete(chi: String) -> void:
+	## anche questa la usa la pubblicazione: due copie vere sullo stesso Windows, una ospita e l'altra entra col codice
+	G.prova = true; G.ui.auto_avanza = true; var I = G.insieme; I.rete_vera = true; nuova(); var t := Time.get_ticks_msec(); var f := "user://prova_codice.txt"; var r := {"chi": chi}
+	while (not in_gioco or G.pg.fermo) and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
+	G.dati["nome"] = chi; t = Time.get_ticks_msec()
+	if chi == "ospita":
+		I.ospita(); while I.stato == "apro": await get_tree().process_frame
+		r["aperta"] = I.stato == "ospito"; r["indirizzo"] = I._dove.get("ip", "") != ""; r["router"] = I._dove.get("aperta", false); r["difficile"] = I.difficile; r["secondi"] = (Time.get_ticks_msec() - t) / 1000.0; var o := FileAccess.open(f + ".tmp", FileAccess.WRITE); o.store_string(I.codice); o.close(); DirAccess.rename_absolute(f + ".tmp", f)
+	else:
+		while not FileAccess.file_exists(f) and Time.get_ticks_msec() - t < 240000: await get_tree().process_frame
+		I.entra(FileAccess.get_file_as_string(f))
+	t = Time.get_ticks_msec(); while (I.amici.is_empty() or not is_instance_valid(I.amici.values()[0].nodo)) and Time.get_ticks_msec() - t < 90000: await get_tree().process_frame
+	await get_tree().create_timer(5.0).timeout; r["ok"] = I.vivo() and not I.amici.is_empty() and is_instance_valid(I.amici.values()[0].nodo); r["rapporto"] = I.rapporto(); var g := FileAccess.open("user://prova_%s.json" % chi, FileAccess.WRITE); g.store_string(JSON.stringify(r)); g.close(); print("PROVA RETE ", JSON.stringify(r))
+	await get_tree().create_timer(3.0).timeout; I.esci(); await get_tree().create_timer(0.5).timeout; get_tree().quit(0 if r.ok else 3)
 
 func _foto_prova(n: String) -> void:
 	for i in 3: await get_tree().process_frame
@@ -341,7 +357,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if s != "":
 			if s in ["opzioni", "comandi", "rapporto"]: G.ui._torna("pausa")
 			else: G.ui.chiudi()
-		elif G.ui.dial.is_empty(): get_tree().paused = true; G.ui.menu_pausa()
+		elif G.ui.dial.is_empty(): G.ferma(); G.ui.menu_pausa()
 		return
 	if s != "":
 		if (e.is_action_pressed("mappa") and s == "mappa") or (e.is_action_pressed("diario") and s == "diario"): G.ui.chiudi()
@@ -361,9 +377,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("schiva"): G.pg.schiva()
 	elif e.is_action_pressed("infuso"): G.pg.bevi()
 	elif e.is_action_pressed("foto"): foto()
-	elif e.is_action_pressed("rapporto"): G.rapporto.scatta(); get_tree().paused = true; G.rapporto.mostra(G.ui, "pausa")
-	elif e.is_action_pressed("mappa"): get_tree().paused = true; G.ui.mostra_mappa()
-	elif e.is_action_pressed("diario"): get_tree().paused = true; G.ui.mostra_diario()
+	elif e.is_action_pressed("rapporto"): G.rapporto.scatta(); G.ferma(); G.rapporto.mostra(G.ui, "pausa")
+	elif e.is_action_pressed("mappa"): G.ferma(); G.ui.mostra_mappa()
+	elif e.is_action_pressed("diario"): G.ferma(); G.ui.mostra_diario()
+	elif e.is_action_pressed("gesti") and G.insieme.vivo(): G.insieme.ui.gesti()
+	elif e.is_action_pressed("parla") and G.insieme.vivo(): G.insieme.ui.scrivi()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: _rotella(1)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _rotella(-1)
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9: G.magia.scegli(G.magia.ORDINE[e.physical_keycode - KEY_1])
