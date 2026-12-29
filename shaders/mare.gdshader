@@ -43,14 +43,17 @@ void vertex(){
 void fragment(){
 	if(barca_on>.5&&dentro_scafo(wp))discard;
 	vec2 p=wp.xz;float dist=length(wp-occhio);float terra=alt(p);float prof=max(wp.y-terra,0.);
-	vec2 g;float h=onda(p,6,g);g*=amp;float lo_=smoothstep(160.,850.,dist);g*=1.-.90*lo_;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
+	// dall'alto le onde lunghe farebbero un disegno regolare: lontano da chi guarda si storcono e vanno a gruppi, come nel mare vero
+	float lo2=smoothstep(60.,240.,dist);vec2 pl=p;float gr=1.;if(lo2>.001){vec2 z=p/170.+vec2(orologio*.006,-orologio*.004);pl+=lo2*(vec2(vn(z+3.7),vn(z.yx*1.13+71.3))*2.-1.)*62.+lo2*(vec2(vn(p/53.+19.1),vn(p.yx/47.+5.9))*2.-1.)*15.;gr=mix(1.,.25+1.5*vn(p/118.+41.7),lo2);}
+	vec2 g;float h=onda(pl,6,g);g*=amp*gr;float lo_=smoothstep(160.,850.,dist);g*=1.-.90*lo_;vec2 g2;in_piu(p,g2);g+=g2*smoothstep(.15,5.,prof);
 	float fd=1.-smoothstep(60.,700.,dist);
 	vec2 q=p+vec2(orologio*.35,orologio*.22);
 	// tre misure della stessa superficie, girate e col loro tempo: non si vede mai la ripetizione
-	float tz=orologio/6.;vec2 q2=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829),q3=vec2(p.x*.342+p.y*.940,-p.x*.940+p.y*.342);
+	float tz=orologio/6.;vec2 q2=vec2(p.x*.829-p.y*.559,p.x*.559+p.y*.829),q3=vec2(pl.x*.342+pl.y*.940,-pl.x*.940+pl.y*.342),q4=vec2(pl.x*.574+pl.y*.819,-pl.x*.819+pl.y*.574);
 	vec4 m1=texture(moto,vec3(p/24.,tz)),m2=texture(moto,vec3(q2/6.9,tz*1.86+.31)),m3=texture(moto,vec3(q3/97.,tz*.50+.62));
 	vec2 s1=(m1.rg*2.-1.)*.7,s2=(m2.rg*2.-1.)*.7,s3=(m3.rg*2.-1.)*.7;s2=vec2(s2.x*.829+s2.y*.559,-s2.x*.559+s2.y*.829);s3=vec2(s3.x*.342-s3.y*.940,s3.x*.940+s3.y*.342);
-	float calmo=mix(.30,1.,amp)*mix(.45,1.,smoothstep(0.,1.6,prof));vec2 dn=(s1*.95*(1.-.62*lo_)+s2*.62*fd+s3*.70*(1.-.25*lo_))*calmo;
+	vec2 s4=(texture(moto,vec3(q4/263.,tz*.23+.17)).rg*2.-1.)*.7;s4=vec2(s4.x*.574-s4.y*.819,s4.x*.819+s4.y*.574);
+	float calmo=mix(.30,1.,amp)*mix(.45,1.,smoothstep(0.,1.6,prof));vec2 dn=(s1*.95*(1.-.62*lo_)+s2*.62*fd+s3*.70*(1.-.55*lo_)*gr+s4*.50*lo_)*calmo;
 	// scia della barca
 	float sc=0.;for(int i=0;i<16;i++){if(scia[i].w>0.){float dd=length(p-scia[i].xy);sc=max(sc,scia[i].w*(1.-smoothstep(scia[i].z*.35,scia[i].z,dd))*(.55+.45*sin(dd*3.-orologio*4.)));}}
 	vec3 wn=normalize(vec3(-g.x-dn.x,1.,-g.y-dn.y));if(!FRONT_FACING)wn=-wn;
