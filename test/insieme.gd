@@ -178,7 +178,7 @@ func gruppo(P: Vector3) -> void:
 	else: ok("un lupo solo per tutti")
 	segnale("c%d" % io); await tutti("c"); await caos(P, 18.0); segnale("d%d" % io); await tutti("d")
 	if I.amici.size() != quanti - 1: no("dopo il caos vedo %d amici" % I.amici.size())
-	if io == quanti: I.esci(); await s(1.0); ok("esco"); return
+	if io == quanti: await s(3.0); I.esci(); await s(1.0); ok("esco"); return      # prima di andarsene lascia agli altri il tempo di contarlo
 	if not await fino(func(): return I.amici.size() == quanti - 2, 15.0): no("l'ultimo e' uscito e non me ne accorgo")
 	else: ok("uno se n'e' andato, restano %d" % I.amici.size())
 	segnale("e%d" % io); await tutti("e"); await s(0.6); if io == 1: I.esci()
