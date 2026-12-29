@@ -2,49 +2,94 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "fulgur",
-"scene": "fulgur",
+"nome": "lux0",
+"scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "fulgur=0.310-1.870"
+"tagli": "lux=0.37500-0.91667"
 },
 {
-"nome": "sorvolo",
-"scene": "sorvolo",
+"nome": "lux1",
+"scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "sorvolo=0.510-2.070"
+"tagli": "lux=0.91667-1.41667"
 },
 {
-"nome": "ruggito",
-"scene": "ruggito",
+"nome": "lux2",
+"scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "ruggito=0.460-2.645"
+"tagli": "lux=1.41667-1.95833"
 },
 {
-"nome": "calderone",
-"scene": "calderone",
+"nome": "lux3",
+"scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "calderone=0.210-1.770"
+"tagli": "lux=1.95833-2.50000"
 },
 {
-"nome": "volo1",
-"scene": "volo1",
+"nome": "lux4",
+"scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "volo1=0.110-4.170"
+"tagli": "lux=2.50000-3.04167"
+},
+{
+"nome": "lux5",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=3.04167-3.54167"
+},
+{
+"nome": "lux6",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=3.54167-4.08333"
+},
+{
+"nome": "lux7",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=4.08333-4.62500"
+},
+{
+"nome": "lux8",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=4.62500-5.12500"
+},
+{
+"nome": "lux9",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=5.12500-5.66667"
 }
 ]
 }
