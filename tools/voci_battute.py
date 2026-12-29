@@ -87,6 +87,9 @@ def raccogli():
 	for k in T.FRASI: o.append([k, T.FRASI[k]])
 	o.append(["diario", T.MAPPA + T.SCAVO + [T.GUARDIE]]); print("@@", JSON.stringify(o), "@@")'''):
         for t in r: B.add((v, t))
+    # le erbe e le pozioni: la prima volta il diario dice la sua
+    for v, r in _godot('''	var T = load("res://game/testi_erbe.gd"); print("@@", JSON.stringify([["diario", T.ERBE.values().map(func(q): return q.primo) + T.POZIONI.values().map(func(q): return q.primo)]]), "@@")'''):
+        for t in r: B.add((v, t))
     for s in ['Senti?', '…Appunto.', 'Una luce. Una sola.', 'Perché si muove il pavimento?']: B.add(('diario', s))
     for v, s in [('ostro', '…Presenti. Tutti.'), ('marea', 'EHI! TU! HO VISTO LA NEBBIA CHE SI—'), ('marea', '…Perché guardi dietro di me?'), ('marea', 'Tappati le orecchie.'), ('muta', '…Marea.'), ('marea', 'Guarda. Si comincia.'), ('marea', 'Marea!'), ('narratore', "In fondo al Silenzio c'è qualcuno."), ('narratore', 'A sud, oltre le carte, qualcuno sta spegnendo le luci.')]: B.add((v, s))
     # battute scritte in mezzo al codice: [file, voce, quante parole hanno in comune con la riga]

@@ -14,7 +14,7 @@ R = pathlib.Path(__file__).resolve().parent.parent
 PREV, DIST = R / 'build/prev', R / 'build/dist'
 GODOT = os.environ.get('GODOT', 'godot')
 BUILD = int(os.environ.get('GITHUB_RUN_NUMBER', os.environ.get('BUILD', '1')))
-LIMITE = 80 << 20
+LIMITE = 160 << 20
 
 def esegui(*a, **k):
     print('+', ' '.join(map(str, a)), flush=True); return subprocess.run(list(map(str, a)), check=k.pop('check', True), **k)

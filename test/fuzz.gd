@@ -143,6 +143,7 @@ func prova(k: int) -> void:
 		if randf() < 0.4: G.pg.auto_salta = true
 		if randf() < 0.65: G.pg.mana = 100; G.magia.attesa = 0.0; G.magia.scegli(G.magia.ORDINE[randi() % (8 if tipo != "scopa" else 9)]); G.magia.auto_tieni = randf() < 0.5; G.magia.premi()
 		if randf() < 0.15: G.nemici.crea(["silente", "lupo", "ragno", "signore"][randi() % 4], G.pg.global_position + Vector3(randf_range(-9, 9), 1, randf_range(-9, 9)))
+		if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty() and G.ui.schermo == null: _pozione()
 		if randf() < 0.3: g._cerca(); if not g.vicino.is_empty(): g.usa()
 		await fr(randi_range(15, 60)); _controlla(che)
 		if randf() < 0.3: G.magia.rilascia()
