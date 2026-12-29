@@ -394,6 +394,12 @@ static func tinteggia(n: Node, seme: int, tetto := -1) -> void:
 		if not m.has_meta("liv") or int(m.get_meta("liv")) == 2: continue
 		m.set_instance_shader_parameter("muro", INTONACI[absi(seme) % INTONACI.size()]); m.set_instance_shader_parameter("scuri", float(VERNICI[absi(seme / 7) % VERNICI.size()])); if tetto >= 0: m.set_instance_shader_parameter("tetto_", float(tetto))
 
+static func vernicia(n: Node, muro: Vector3, scuri: int, tetto := -1) -> void:
+	## i colori di un paese intero
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		if not m.has_meta("liv") or int(m.get_meta("liv")) == 2: continue
+		m.set_instance_shader_parameter("muro", muro); m.set_instance_shader_parameter("scuri", float(scuri)); if tetto >= 0: m.set_instance_shader_parameter("tetto_", float(tetto))
+
 static func liscia(me: Mesh, gradi := 44.0) -> Mesh:
 	## normali morbide: un modello squadrato prende la luce come se fosse curvo, gli spigoli veri restano spigoli
 	var k := "liscia:%s" % me.resource_path if me.resource_path != "" else "liscia:%d" % me.get_instance_id()

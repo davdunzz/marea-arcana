@@ -48,6 +48,7 @@ Il numero di versione è in [`VERSIONE`](VERSIONE); il terzo numero cresce da so
 | C o Ctrl | sott'acqua: immergersi (poi si nuota dove si guarda) |
 | Q, R | schivare, bere un infuso |
 | F | chiamare la cavalla Nuvola |
+| Z tenuto premuto | cannocchiale, se ce l'hai: la rotella avvicina, il clic segna sulla carta quello che guardi |
 | J, M, Esc | diario, mappa (dentro la scuola: la pianta, con un clic si va nelle stanze già viste), pausa |
 | P | modalità foto: il tempo si ferma, la camera è libera |
 | F8 | rapporto di gioco: un testo con scheda video, fluidità ed errori da copiare e mandare a chi vuoi |

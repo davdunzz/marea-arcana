@@ -37,7 +37,7 @@ func _ready() -> void:
 	G.gioco = self; process_mode = Node.PROCESS_MODE_ALWAYS; _carica_opzioni(); Comodi.prepara()
 	var mk := func(p: String, padre: Node) -> Node: var n: Node = load("res://game/" + p + ".gd").new(); n.name = p; padre.add_child(n); return n
 	G.dati = _leggi()
-	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.vista = Vector3.INF
+	G.suono = mk.call("suono", self); G.cielo = mk.call("cielo", self); G.mare = mk.call("mare", self); G.mare.carica(); G.magia = mk.call("magia", self); G.nemici = mk.call("nemici", self); G.ui = mk.call("ui", self); G.storia = mk.call("storia3", self); mk.call("lezioni", self); G.pg = mk.call("pg", self); G.barca = mk.call("barca", self); G.regia = mk.call("regia", self); G.incarichi = mk.call("incarichi3", self); G.pesca = mk.call("pesca", self); G.rapporto = mk.call("rapporto", self); G.occhio = mk.call("occhio", self); G.vista = Vector3.INF
 	for n in [G.cielo, G.mare, G.magia, G.nemici, G.storia, G.pg, G.barca, G.lezioni, G.incarichi, G.pesca]: n.process_mode = Node.PROCESS_MODE_PAUSABLE
 	applica_opzioni("*"); G.pg.cam.current = true; get_tree().auto_accept_quit = false
 	if not G.prova: _menu_iniziale()
@@ -351,7 +351,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e is InputEventKey and e.pressed and G.ui.dial.scelta and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6: var k: int = e.physical_keycode - KEY_1; if k < G.ui.dial.righe[G.ui.dial.k].scelte.size(): G.ui._scegli(k)
 		return
 	if G.pg.fermo: return
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: var m: float = 0.0022 * float(G.opz.mouse); G.pg.gira(Vector2(e.relative.x * m, e.relative.y * m * (-1.0 if G.opz.inverti else 1.0)))
+	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: var m: float = 0.0022 * float(G.opz.mouse) * G.occhio.dolce(); G.pg.gira(Vector2(e.relative.x * m, e.relative.y * m * (-1.0 if G.opz.inverti else 1.0)))
+	elif e.is_action_pressed("lancia") and G.occhio.attivo(): G.occhio.segna()
 	elif e.is_action_pressed("lancia"): G.magia.premi()
 	elif e.is_action_released("lancia"): G.magia.rilascia()
 	elif e.is_action_pressed("scaglia"): G.magia.destro()
@@ -366,10 +367,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: _rotella(1)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _rotella(-1)
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9: G.magia.scegli(G.magia.ORDINE[e.physical_keycode - KEY_1])
+	elif e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER] and G.occhio.attivo(): G.occhio.rotella(-1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
 	elif e is InputEventJoypadButton and e.pressed and e.button_index in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]: G.magia.ruota(-1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else 1)
 
 func _rotella(v: int) -> void:
-	if G.magia.preso: G.magia.dist_preso = clampf(G.magia.dist_preso + 0.6 * v, 2.5, 12.0)
+	if G.occhio.attivo(): G.occhio.rotella(v)
+	elif G.magia.preso: G.magia.dist_preso = clampf(G.magia.dist_preso + 0.6 * v, 2.5, 12.0)
 	else: G.magia.ruota(-v)
 
 func brano_zona() -> String:
@@ -377,7 +380,7 @@ func brano_zona() -> String:
 	if G.isole: return G.isole.brano()
 	if G.cielo.interno > 0.6 or _zona == "astralba": return "astralba"
 	if G.pg.modo == "barca": return "mare"
-	return {"isola": "isola", "paese": "villaggio", "borgo": "villaggio", "selva": "selva", "palude": "palude", "monte": "montagna"}.get(_zona, "isola")
+	return {"isola": "isola", "paese": "villaggio", "borgo": "villaggio", "selva": "selva", "palude": "palude", "monte": "montagna", "rete": "villaggio", "vento": "villaggio", "cenere": "villaggio", "alba": "villaggio"}.get(_zona, "isola")
 
 func _process(dt: float) -> void:
 	if G.mondo == null or G.pg == null: return
@@ -394,7 +397,7 @@ func _process(dt: float) -> void:
 	_zone(dt); _gara(dt); _tesori_vicini(dt); _t_salva -= dt
 	if _t_salva <= 0.0 and not G.pg.fermo and G.suono.combatti <= 0.0 and G.ui.dial.is_empty(): _t_salva = 60.0; salva()
 	# levetta destra
-	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if j.length() > 0.18 and not G.pg.fermo: G.pg.gira(j * dt * 2.6 * float(G.opz.mouse))
+	var j := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)); if j.length() > 0.18 and not G.pg.fermo: G.pg.gira(j * dt * 2.6 * float(G.opz.mouse) * G.occhio.dolce())
 
 var _dov := Vector3.INF
 var _t_conti := 0.0
@@ -429,12 +432,16 @@ func _zone(dt: float) -> void:
 	elif dd.call("astralba") < 105.0 and o.y > 85.0: z = "astralba"
 	elif dd.call("portolume") < 225.0 or dd.call("colledoro") < 160.0: z = "paese"
 	elif dd.call("borgosalice") < 115.0: z = "borgo"
+	elif dd.call("retequieta") < 120.0: z = "rete"
+	elif dd.call("ventolana") < 125.0: z = "vento"
+	elif dd.call("cenerbosco") < 105.0: z = "cenere"
+	elif dd.call("ultimalba") < 125.0: z = "alba"
 	elif b.g > 0.4: z = "palude"
 	elif b.b > 0.35 or o.y > 125.0: z = "monte"
 	elif dd.call("selva") < 480.0 or b.r > 0.45: z = "selva"
 	if z != _zona:
-		_zona = z; var vi: Array = G.dati.get("visti", []); var nn: String = {"paese": "Portolume" if dd.call("portolume") < 225.0 else "Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Valle d'Ambra" if b.r > 0.45 else "Selva Sussurrante", "astralba": "Astralba"}.get(z, "") if G.mondo.nome == "brumaria" else ""
-		if nn != "" and not vi.has(nn): vi.append(nn); G.dati.visti = vi; G.ui.titolo(nn, {"Portolume": "Il porto delle lanterne", "Colledoro": "I campi che cantano", "Borgosalice": "Il paese dei maghi", "Fangombra": "La palude che ricorda", "Brinalba": "Il tetto del mondo", "Valle d'Ambra": "L'autunno che non finisce", "Selva Sussurrante": "Non lasciare il sentiero", "Astralba": "Scuola di Magia, dall'Anno della Prima Marea"}[nn], 2.6)
+		_zona = z; var vi: Array = G.dati.get("visti", []); var nn: String = {"paese": "Portolume" if dd.call("portolume") < 225.0 else "Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Valle d'Ambra" if b.r > 0.45 else "Selva Sussurrante", "astralba": "Astralba", "rete": "Retequieta", "vento": "Ventolana", "cenere": "Cenerbosco", "alba": "Ultimalba"}.get(z, "") if G.mondo.nome == "brumaria" else ""
+		if nn != "" and not vi.has(nn): vi.append(nn); G.dati.visti = vi; G.ui.titolo(nn, {"Portolume": "Il porto delle lanterne", "Colledoro": "I campi che cantano", "Borgosalice": "Il paese dei maghi", "Fangombra": "La palude che ricorda", "Brinalba": "Il tetto del mondo", "Valle d'Ambra": "L'autunno che non finisce", "Selva Sussurrante": "Non lasciare il sentiero", "Astralba": "Scuola di Magia, dall'Anno della Prima Marea", "Retequieta": "Il paese che aspetta la marea", "Ventolana": "Cinque mulini sul filo del vento", "Cenerbosco": "Dove il fuoco dorme sottoterra", "Ultimalba": "Il primo sole, prima di tutti"}[nn], 2.6)
 	# dentro alla Sala Grande o nelle botteghe
 	var dentro := 0.0
 	if G.mondo.nome == "brumaria":
@@ -471,7 +478,7 @@ func _tesori() -> void:
 		var b: Vector3 = P[bo[k][0]]; var p := Vector3(b.x + bo[k][1], 0, b.z + bo[k][2]); var best := p; var bd := 1e9
 		for i in 400: var a := i * 2.4; var r := sqrt(i) * 7.0; var q := Vector3(p.x + cos(a) * r, 0, p.z + sin(a) * r); var h: float = G.alt(q.x, q.z); if h > 0.35 and h < 1.6 and r < bd: bd = r; best = Vector3(q.x, h, q.z)
 		if bd < 1e8: _tesoro("bottiglia", k, best)
-	for q in [["portolume", "Portolume", 12, 20], ["colledoro", "Colledoro", 12, -16], ["caccia", "Selva Sussurrante", 10, 6], ["madre", "Quercia Madre", 18, -12], ["strega", "Fangombra", -9, -10], ["ambra", "Valle d'Ambra", -8, 8], ["rovine", "Vetusta", 14, 16], ["monastero", "Monastero di Brinalba", -10, 16], ["borgosalice", "Borgosalice", 12, 22], ["cancello", "Cancello di Astralba", 12, 12], ["isolotto", "Isolotto del lago", -5, 4], ["naufragio", "Costa del Naufrago", 8, -8], ["isola2", "Isola del Sonno", 10, -14]]:
+	for q in [["portolume", "Portolume", 12, 20], ["colledoro", "Colledoro", 12, -16], ["caccia", "Selva Sussurrante", 10, 6], ["madre", "Quercia Madre", 18, -12], ["strega", "Fangombra", -9, -10], ["ambra", "Valle d'Ambra", -8, 8], ["rovine", "Vetusta", 14, 16], ["monastero", "Monastero di Brinalba", -10, 16], ["borgosalice", "Borgosalice", 12, 22], ["cancello", "Cancello di Astralba", 12, 12], ["retequieta", "Retequieta", 13, -10], ["ventolana", "Ventolana", -13, -9], ["cenerbosco", "Cenerbosco", 14, -6], ["ultimalba", "Ultimalba", -20, -8], ["isolotto", "Isolotto del lago", -5, 4], ["naufragio", "Costa del Naufrago", 8, -8], ["isola2", "Isola del Sonno", 10, -14]]:
 		var b: Vector3 = P[q[0]]; var p := Vector3(b.x + q[2], 0, b.z + q[3]); p.y = G.alt(p.x, p.z); var m: Node3D = G.luoghi.metti("oggetti/menhir", p.x, p.z, 30, -0.2, 0.8, 500); var g := {"id": q[0], "nome": q[1], "pos": p, "nodo": m, "accesa": false}; guide.append(g); if (G.dati.get("guide", []) as Array).has(q[0]): _accendi_guida(g)
 const DOVE_T := {"stella": "stelle", "forziere": "forzieri", "bottiglia": "bottiglie", "bott3": "bottiglie3", "forz3": "forzieri3"}
 func _tesoro(t: String, k: int, p: Vector3) -> void: tesori.append({"t": t, "k": k, "pos": p, "nodo": null, "preso": (G.dati.get(DOVE_T[t], []) as Array).any(func(x): return int(x) == k)})
@@ -531,11 +538,24 @@ func negozio(id: String) -> void:
 	var m := int(G.dati.get("monete", 0)); var v := []; var po := int(G.dati.get("potere", 0)); var vi := int((float(G.dati.get("vita_max", 100.0)) - 100.0) / 10.0)
 	var amico: bool = G.lavori != null and G.lavori.amico(G.pg.global_position) >= 2      # chi e' di casa paga meno
 	var compra := func(costo: int, f: Callable): G.dati.monete = m - (int(ceil(costo * 0.85)) if amico else costo); f.call(); G.suono.fai("s_forziere", -4); G.ui.chiudi(); salva()
-	if id == "merc": v = [["Stivali del viandante", -1 if G.dati.get("stivali", false) else 18, func(): compra.call(18, func(): G.dati.stivali = true; G.ui.notifica("Stivali del viandante: corri il 12% più veloce")), "Camminano volentieri. Corrono anche di più."], ["Cuore di corallo", 14 + vi * 6 if vi < 6 else -1, func(): compra.call(14 + vi * 6, func(): G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+10 vita")), "Dieci punti vita in più, per sempre."]]
+	var posto: bool = G.lavori != null and G.lavori.mappe().size() < 3
+	var tubo := func(costo: int) -> Array: return ["Cannocchiale", -1 if G.dati.get("cannocchiale", false) else costo, func(): compra.call(costo, func(): G.dati.cannocchiale = true; G.ui.notifica("Cannocchiale: tieni premuto {cannocchiale}, e segna sulla carta quello che vedi")), "Per vedere i guai prima che loro vedano te. Quello che inquadri si può segnare sulla carta."]
+	if id == "merc": v = [["Stivali del viandante", -1 if G.dati.get("stivali", false) else 18, func(): compra.call(18, func(): G.dati.stivali = true; G.ui.notifica("Stivali del viandante: corri il 12% più veloce")), "Camminano volentieri. Corrono anche di più."], ["Cuore di corallo", 14 + vi * 6 if vi < 6 else -1, func(): compra.call(14 + vi * 6, func(): G.pg.vita_max += 10; G.dati.vita_max = G.pg.vita_max; G.ui.notifica("+10 vita")), "Dieci punti vita in più, per sempre."], tubo.call(22), ["Mappa del tesoro", 16 if posto else -1, func(): compra.call(16, func(): G.lavori.nuova_mappa()), "Usata. La X, però, è ancora buona.", "prima finisci le tue"]]
+	elif id == "mappe": v = [["Mappa del tesoro", 12 if posto else -1, func(): compra.call(12, func(): G.lavori.nuova_mappa()), "Segna una X vera su un posto vero. Il resto tocca a te. Al massimo tre per volta.", "prima finisci le tue"], ["Una soffiata", 8 if not _mancante().is_empty() else -1, func(): compra.call(8, func(): _soffiata()), "Il forziere, la stella o il messaggio più vicino che ti manca: una croce sulla carta, e nessuna domanda.", "hai già trovato tutto"], tubo.call(15)]
 	else: v = [["Cera per bacchette", 20 + po * 12 if po < 4 else -1, func(): compra.call(20 + po * 12, func(): G.dati.potere = po + 1; G.ui.notifica("Incantesimi più potenti: +10%")), "Lucida il legno e il carattere."], ["Cristallo di marea", 16, func(): compra.call(16, func(): G.pg.mana_max += 5; G.dati.mana_max = G.pg.mana_max; G.ui.notifica("+5 mana")), "Cinque punti mana in più, per sempre."]]
 	if amico: for q in v: if int(q[1]) > 0: q[1] = int(ceil(int(q[1]) * 0.85))
-	G.pg.fermo = true; G.ui.negozio("La bancarella di Zeno" if id == "merc" else "Zolfanella & Figlie, articoli magici", v)
+	G.pg.fermo = true; G.ui.negozio({"merc": "La bancarella di Zeno", "mappe": "Le mappe di Nonno Bussola"}.get(id, "Zolfanella & Figlie, articoli magici"), v)
 
+func _mancante() -> Dictionary:
+	## il tesoro piu' vicino che ancora manca, e che non ha gia' una croce sulla carta
+	var o: Vector3 = G.pg.global_position; var m := {}; var d0 := 1e9; var l: Array = load("res://game/carta.gd").segni()
+	for t in tesori:
+		if t.preso or not t.t in ["stella", "forziere", "forz3", "bottiglia", "bott3"]: continue
+		var d := Vector2(t.pos.x - o.x, t.pos.z - o.z).length(); if d < d0 and not l.any(func(s): return Vector2(s[0] - t.pos.x, s[1] - t.pos.z).length() < 6.0): d0 = d; m = t
+	return m
+func _soffiata() -> void:
+	var t := _mancante(); if t.is_empty(): return
+	load("res://game/carta.gd").appunta(t.pos, 2); segna(t.pos); G.ui.notifica({"stella": "Una croce nuova sulla carta: una stella caduta", "forziere": "Una croce nuova sulla carta: un forziere", "forz3": "Una croce nuova sulla carta: un forziere"}.get(t.t, "Una croce nuova sulla carta: un messaggio in bottiglia"))
 func segna(p: Vector3) -> void: segnalino = p
 func salta_a(g: Dictionary) -> void:
 	get_tree().paused = false; if G.in_scuola() and not G.ui.Pianta.libero(): G.ui.suggerisci("Non adesso: prima finisci quello che stai facendo", 3.0); return

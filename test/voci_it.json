@@ -532,6 +532,18 @@
 "Mastro Olmo parla con i rami. I rami, ogni tanto, rispondono."
 ],
 [
+"bussola",
+"Ho cercato tesori per cinquant'anni. Ne ho trovati tanti. Le mappe le vendo perché la schiena ha detto basta."
+],
+[
+"bussola",
+"La X segna il punto. Il problema è sempre la strada fra te e la X."
+],
+[
+"bussola",
+"Le mie mappe sono tutte vere. Alcune sono solo in anticipo."
+],
+[
 "calderone",
 "Blub?"
 ],
@@ -825,6 +837,10 @@
 ],
 [
 "diario",
+"Adesso gli alberi sono due. Di notte bussano ancora. Ma si rispondono."
+],
+[
+"diario",
 "All'indietro! Dai le spalle alla cima e tieni premuto S. Io guardo dietro. Non ho gli occhi, ma guardo."
 ],
 [
@@ -874,6 +890,10 @@
 [
 "diario",
 "Cala Promessa. Quarantuno lanterne in fila, e nessuna che spinge. Il mare, adesso, mi sembra un po' meno vuoto."
+],
+[
+"diario",
+"Canapa intrecciata a mano. Regge una barca, o un rimpianto."
 ],
 [
 "diario",
@@ -945,6 +965,10 @@
 ],
 [
 "diario",
+"Due. Questo aveva un nido di rondini. Adesso ha una giostra di rondini."
+],
+[
+"diario",
 "E Marea, adesso, sta remando verso di noi. Perché sta remando verso di… OH. Non guardare lei. Guarda DIETRO di lei."
 ],
 [
@@ -969,6 +993,10 @@
 ],
 [
 "diario",
+"Eccola. Tonda, bianca, tutta intera. Nella rete."
+],
+[
+"diario",
 "Eccomi! Cioè: eccone un pezzo, lassù, impigliato nelle pale."
 ],
 [
@@ -990,6 +1018,10 @@
 [
 "diario",
 "Fischia come una teiera. Una teiera arrabbiata."
+],
+[
+"diario",
+"Fresca di polvere. Dice: «dieci passi dal sasso». Quale sasso, non lo dice."
 ],
 [
 "diario",
@@ -1049,7 +1081,15 @@
 ],
 [
 "diario",
+"Ho chiesto al drago se gli è piaciuto lassù. Ha risposto il vento. Traduco: sì."
+],
+[
+"diario",
 "Ho contato i secondi, mentre cadevamo. Sono sempre tre."
+],
+[
+"diario",
+"Ho controllato: stamattina l'alba è durata un minuto di più. Chissà dove l'ha trovato."
 ],
 [
 "diario",
@@ -1117,6 +1157,10 @@
 ],
 [
 "diario",
+"Il primo. Ha tossito."
+],
+[
+"diario",
 "Il professor Silvano rivuole le sue rane. Cioè i suoi compiti. È complicato."
 ],
 [
@@ -1129,11 +1173,19 @@
 ],
 [
 "diario",
+"Il secondo. Questo aveva solo voglia di compagnia."
+],
+[
+"diario",
 "Il sole cala troppo in fretta. Arrivano. Scutum, quando serve!"
 ],
 [
 "diario",
 "Il vento ha sparso le altre pagine per l'isola. Ne sento una vicina, dalle pietre a ovest. Cammina. E asciugati le mani, prima di toccarmi."
+],
+[
+"diario",
+"Il vento è tornato alle quattro in punto. Ha fatto finta di niente."
 ],
 [
 "diario",
@@ -1222,6 +1274,10 @@
 [
 "diario",
 "La linea dorata indica la porta giusta. Le scale, purtroppo, hanno le loro idee."
+],
+[
+"diario",
+"La luna, stanotte, è rimasta un minuto più del solito. L'ho cronometrata."
 ],
 [
 "diario",
@@ -1333,6 +1389,10 @@
 ],
 [
 "diario",
+"Mi ha messo nella sua storia. Nella versione che racconta al fuoco sono alto due metri e ho la copertina d'oro."
+],
+[
+"diario",
 "Nexus, il più difficile: ricucire. Immagina la barca intera e poi convincila."
 ],
 [
@@ -1354,6 +1414,10 @@
 [
 "diario",
 "Non colpirla più. Guarda il petto: il Silenzio la tiene lì. Lux. Proprio Lux."
+],
+[
+"diario",
+"Non eri l'unico a cercarlo. Gli altri, però, non hanno mai smesso."
 ],
 [
 "diario",
@@ -1401,6 +1465,10 @@
 ],
 [
 "diario",
+"Per un minuto esatto, oggi, non ho scritto niente. Guardavo."
+],
+[
+"diario",
 "Perché si muove il pavimento?"
 ],
 [
@@ -1429,7 +1497,15 @@
 ],
 [
 "diario",
+"Preso. È caldo. Dentro c'è qualcuno che ride."
+],
+[
+"diario",
 "Prova la corsa degli anelli sopra Astralba. Il record è il tuo. Di quando eri tu."
+],
+[
+"diario",
+"Qualcuno l'ha seppellito con cura. E con rimorso."
 ],
 [
 "diario",
@@ -1494,6 +1570,10 @@
 [
 "diario",
 "Questa spiaggia la conosco. Cioè: la conosci tu. Io ho solo i brividi."
+],
+[
+"diario",
+"Questa è disegnata sul retro di una ricetta. La ricetta sembra più pericolosa."
 ],
 [
 "diario",
@@ -1589,6 +1669,10 @@
 ],
 [
 "diario",
+"Si è lasciato prendere. Ha fatto due giri, per orgoglio."
+],
+[
+"diario",
 "Si è mosso. Di malavoglia."
 ],
 [
@@ -1665,6 +1749,10 @@
 ],
 [
 "diario",
+"Terra. Altra terra. …Legno!"
+],
+[
+"diario",
 "Tieni la prua sulla luce. Passa negli anelli d'oro, il vento ti aiuterà. Io chiudo gli occhi. Se li avessi."
 ],
 [
@@ -1698,6 +1786,10 @@
 [
 "diario",
 "Un diario. Il TUO diario: guarda la calligrafia. Pessima, vero? È la tua."
+],
+[
+"diario",
+"Un forziere. E un biglietto: «se leggi questo, corri»."
 ],
 [
 "diario",
@@ -1745,6 +1837,10 @@
 ],
 [
 "diario",
+"Una mappa. L'inchiostro è vecchio, la X è fresca: qualcuno ci teneva."
+],
+[
+"diario",
 "Una moneta in meno, un'idea in più. Ti senti più leggero: è il portafoglio."
 ],
 [
@@ -1754,6 +1850,10 @@
 [
 "diario",
 "Undici notti a guardare l'acqua. Alla fine l'acqua ha risposto."
+],
+[
+"diario",
+"Uno. Ha sbadigliato, prima di girare."
 ],
 [
 "diario",
@@ -1793,6 +1893,10 @@
 ],
 [
 "diario",
+"«Caro Sole, ieri sei entrato senza bussare.»"
+],
+[
+"diario",
 "«Dondola, dondola, isola mia…»"
 ],
 [
@@ -1806,6 +1910,10 @@
 [
 "diario",
 "È arrivata. È arrivata ECCOME. Giù la testa!"
+],
+[
+"diario",
+"È arrivato secondo. Il primo premio l'ha vinto uno che ha mentito. Da queste parti si chiama tradizione."
 ],
 [
 "diario",
@@ -2220,6 +2328,46 @@
 "Ti riaccompagnano alla porta e ti tolgono cinque punti. È successo a un'amica. Quaranta volte."
 ],
 [
+"ghianda",
+"Di fianco. Dove vuoi che la mettiamo."
+],
+[
+"ghianda",
+"I picchi la notte dormono. E non fanno le pause."
+],
+[
+"ghianda",
+"Io sono vecchia, e ho paura di rispondere. Tu hai l'aria di uno che risponde a tutto."
+],
+[
+"ghianda",
+"La quercia, lì in mezzo. Di notte. Da dentro. Tre colpi, una pausa, tre colpi."
+],
+[
+"ghianda",
+"Le foglie cadono sempre dalla parte dove guardi tu. Lo fanno apposta."
+],
+[
+"ghianda",
+"Quindi non bussava per entrare. Bussava per farsi aprire."
+],
+[
+"ghianda",
+"Raccolgo ghiande da settant'anni. Ne ho perse solo due. Quelle sono la foresta."
+],
+[
+"ghianda",
+"Tu bussi alle porte di tutti, mi dicono. Bene. Io ho una porta che bussa lei."
+],
+[
+"ghianda",
+"Un albero non ha mai fretta e arriva sempre più in alto di te."
+],
+[
+"ghianda",
+"«Selvaggia». …Era mia sorella. La quercia l'ha piantata lei, il giorno che è partita."
+],
+[
 "gildo",
 "Questa l'ho scritta io! Cioè, me la ricordo da qualche parte."
 ],
@@ -2238,6 +2386,90 @@
 [
 "gildo",
 "Vieni stasera alla taverna. Si balla. Bruno fa finta di no, poi balla."
+],
+[
+"girandola",
+"Appunto! Cinque mulini, e non gira nemmeno un'idea."
+],
+[
+"girandola",
+"Dagli una spinta tu, con Ventus. Il vento è come la gente: va dove ce n'è già."
+],
+[
+"girandola",
+"Girano! Guarda come girano! E adesso chi glielo dice, al pane, che oggi è festa?"
+],
+[
+"girandola",
+"Ho cinque mulini e nessuna preferenza. …Il terzo. Non dirlo agli altri."
+],
+[
+"girandola",
+"Il pane di Ventolana si alza da solo. È il posto."
+],
+[
+"girandola",
+"Il vento qui passava tutti i giorni alle quattro. Da una settimana si ferma da Berta, a Colledoro. Dice che là lo trattano meglio."
+],
+[
+"girandola",
+"No. Ma poi sei bianco dalla testa ai piedi, e non si riesce a restare tristi."
+],
+[
+"girandola",
+"Non a parole."
+],
+[
+"girandola",
+"Tieni. È la prima farina della settimana. Non è da mangiare: è da lanciare in aria quando si è tristi."
+],
+[
+"girandola",
+"Tieniti il cappello. Se non hai un cappello, tieniti la testa."
+],
+[
+"girandola",
+"Zitto. Senti?"
+],
+[
+"gnomone",
+"Di un minuto. Come tutti. È questo il problema."
+],
+[
+"gnomone",
+"Il sole nasce qui prima che altrove. Se un minuto è caduto, è caduto all'alba, sulla spiaggia."
+],
+[
+"gnomone",
+"Il sole nasce qui. Altrove lo ricevono di seconda mano."
+],
+[
+"gnomone",
+"L'ombra non mente mai. Al massimo si allunga un po', la sera."
+],
+[
+"gnomone",
+"Lei è in ritardo."
+],
+[
+"gnomone",
+"Lo rimetto al suo posto. …Fatto. Adesso siamo tutti puntuali. Che peccato."
+],
+[
+"gnomone",
+"Perché qualcuno si è fermato a guardarlo. Gli altri minuti li portiamo via senza accorgercene."
+],
+[
+"gnomone",
+"Questa è la meridiana più precisa di Brumaria. Da un mese l'ombra arriva tardi. Un minuto esatto. E un minuto non si perde: lo si lascia da qualche parte."
+],
+[
+"gnomone",
+"Sono le ora. Preciso preciso."
+],
+[
+"gnomone",
+"È lui! Pesa pochissimo. I minuti felici non pesano."
 ],
 [
 "guardia1",
@@ -2866,6 +3098,46 @@
 [
 "marinaio",
 "…«Re». L'ha scritto lui?"
+],
+[
+"mattina",
+"Di arrivare più piano. La mia mamma lavora di notte, al faro, e quando si addormenta lui entra dalla finestra."
+],
+[
+"mattina",
+"Gli ho lasciato il biscotto. L'ha preso un gabbiano, ma secondo me sono d'accordo."
+],
+[
+"mattina",
+"Grazie. E basta. Le lettere belle sono corte."
+],
+[
+"mattina",
+"Hai visto se il sole ha risposto? Niente? Avrà da fare."
+],
+[
+"mattina",
+"Le conchiglie sono le orecchie del mare. Per questo gli parlo piano."
+],
+[
+"mattina",
+"Le lettere le metto in mare, ma tornano indietro. Saranno pesanti."
+],
+[
+"mattina",
+"Ogni mattina scrivo al sole. Lui non risponde mai."
+],
+[
+"mattina",
+"Ssh, che la mia mamma dorme."
+],
+[
+"mattina",
+"Stamattina è venuto piano! È entrato in punta di piedi. La mamma dorme ancora."
+],
+[
+"mattina",
+"Tu puoi portarle più vicino? Lui è là, in fondo. Non sembra lontano."
 ],
 [
 "mercante",
@@ -4268,6 +4540,46 @@
 "…Allora la tengo io. Qualcuno, mi sa, mi ha appena chiesto un favore."
 ],
 [
+"pippo",
+"Di carta. Ma lui non lo sa, quindi non dirglielo."
+],
+[
+"pippo",
+"Dice che da lassù si vede il mare. E che il mare è un prato che non riesce a stare fermo."
+],
+[
+"pippo",
+"Drago! Ti sei comportato bene? …Dice di no."
+],
+[
+"pippo",
+"Il mio drago oggi non può giocare. Ha i compiti."
+],
+[
+"pippo",
+"Il mio drago è scappato!"
+],
+[
+"pippo",
+"Io da grande faccio il vento."
+],
+[
+"pippo",
+"Io traduco."
+],
+[
+"pippo",
+"Se corri abbastanza forte, il vento pensa che sei un aquilone!"
+],
+[
+"pippo",
+"Tu hai la magia che tira. L'ho vista. Però piano: è permaloso."
+],
+[
+"pippo",
+"È lassù, sul tetto del mulino. Fa finta di dormire. Lo fa sempre, quando ha paura di scendere."
+],
+[
 "porta",
 "@. …Lo dici come se ci fossi dentro anche tu. Nessuno lo diceva più così."
 ],
@@ -4414,6 +4726,62 @@
 [
 "rosalba",
 "Zeno vende stivali che corrono da soli. Io ne ho ancora uno, l'altro è scappato."
+],
+[
+"sarda",
+"Adesso l'ho lasciata andare, no? Si pesca per guardare, mica per tenere."
+],
+[
+"sarda",
+"Deve esserlo. Ci devo prendere la luna."
+],
+[
+"sarda",
+"Ecco. È finita. Adesso va' in riva e stendila nell'acqua. Io da qui la vedo, e non mi bagno."
+],
+[
+"sarda",
+"Il mare stamattina ha russato. Vuol dire bel tempo, o cattiva digestione."
+],
+[
+"sarda",
+"L'hai vista? Era dentro. Per un momento era dentro."
+],
+[
+"sarda",
+"La luna me l'aveva promessa mio marito. Poi il mare si è preso lui. Qualcuno doveva pur mantenere."
+],
+[
+"sarda",
+"Mi mancano tre nodi. Il filo buono è rimasto sulla spiaggia, fra le barche in secca."
+],
+[
+"sarda",
+"Ogni nodo è un pensiero. Questa rete pesa parecchio."
+],
+[
+"sarda",
+"Quando la luna è alta falle luce. Da sola non viene: è timida."
+],
+[
+"sarda",
+"Quella dentro l'acqua, mica quella vera. Non sono matta."
+],
+[
+"sarda",
+"Se una rete è fatta bene, il pesce ringrazia. Poi scappa. Ma ringrazia."
+],
+[
+"sarda",
+"Siediti, se non hai fretta. Se hai fretta siediti lo stesso: passa."
+],
+[
+"sarda",
+"Sto finendo una rete. La sto finendo da quarant'anni."
+],
+[
+"sarda",
+"Uno. Due. …E tre. Quarant'anni, e mi tremano le mani solo sull'ultimo."
 ],
 [
 "silente",
@@ -4844,6 +5212,50 @@
 "Uffa! Mi hai visto!"
 ],
 [
+"tizzo",
+"Accesi. Adesso però serve una storia. Vera, che quelle finte fanno fumo."
+],
+[
+"tizzo",
+"Attento a dove metti i piedi. Qui sotto dorme il fuoco."
+],
+[
+"tizzo",
+"Basterà per dieci giorni. Forse undici: il finale è buono."
+],
+[
+"tizzo",
+"Come il carbone, insomma. Poi qualcuno lo accende."
+],
+[
+"tizzo",
+"E com'è?"
+],
+[
+"tizzo",
+"Ho finito le storie."
+],
+[
+"tizzo",
+"Ho le mani nere e la coscienza grigia chiara."
+],
+[
+"tizzo",
+"Il carbone si fa così: accendi il legno, lo copri di terra, e per dieci giorni gli racconti una storia. Se ti distrai, brucia. Se ti annoi, si spegne."
+],
+[
+"tizzo",
+"Il fumo sale dritto. Buon segno. Oppure nessuno ci sta parlando."
+],
+[
+"tizzo",
+"Non fischiare vicino ai fuochi: poi vogliono ballare."
+],
+[
+"tizzo",
+"Quindi ti sei svegliato, e non c'eri."
+],
+[
 "tobia",
 "Allora siamo in due. Tobia, pescatore. Naufrago da tre anni su questo sasso. Lo chiamano Scoglio di Nessuno. Prima di te mi pareva un nome esagerato."
 ],
@@ -4968,6 +5380,46 @@
 "Ventitré. Ieri sera ne ho contati ventiquattro."
 ],
 [
+"tonno",
+"Come pesce, è molto più grosso."
+],
+[
+"tonno",
+"Domani c'è la gara. Se porto quattro pesci, per un giorno non sono Tonno. Sono Giuseppe."
+],
+[
+"tonno",
+"I pesci mi conoscono per nome. Il soprannome me l'hanno dato loro."
+],
+[
+"tonno",
+"La pazienza ce l'ho. È il resto che manca."
+],
+[
+"tonno",
+"No. Dirò che me li ha portati un amico."
+],
+[
+"tonno",
+"Non ti chiedo di insegnarmi. Ho un maestro, e si è arreso."
+],
+[
+"tonno",
+"Oggi quasi. Anche ieri quasi. Sono molto costante."
+],
+[
+"tonno",
+"Quattro! Non ne avevo mai visto uno così da vicino. Hanno proprio la faccia di chi non mi conosce."
+],
+[
+"tonno",
+"Qui ognuno ne ha preso uno grande così. Io sono l'unico che dice la verità: non ho mai preso niente."
+],
+[
+"tonno",
+"Una scarpa, una volta. Era la mia."
+],
+[
 "tu_m",
 "(sottovoce) Lei è il bibliotecario?"
 ],
@@ -4990,6 +5442,14 @@
 [
 "tu_f",
 "A chi trova: il mare è l'unica posta che non perde le lettere, le ritarda soltanto."
+],
+[
+"tu_m",
+"Adesso. Piano."
+],
+[
+"tu_f",
+"Adesso. Piano."
 ],
 [
 "tu_m",
@@ -5057,6 +5517,14 @@
 ],
 [
 "tu_m",
+"C'ero. Ma non sapevo chi."
+],
+[
+"tu_f",
+"C'ero. Ma non sapevo chi."
+],
+[
+"tu_m",
 "C'è inciso un nome, sul fondo. «Re»."
 ],
 [
@@ -5102,6 +5570,14 @@
 [
 "tu_f",
 "Cerco il Sigillo della Radice."
+],
+[
+"tu_m",
+"Che cosa gli scrivi, adesso?"
+],
+[
+"tu_f",
+"Che cosa gli scrivi, adesso?"
 ],
 [
 "tu_m",
@@ -5177,6 +5653,14 @@
 ],
 [
 "tu_m",
+"Come fa a sapere che era felice?"
+],
+[
+"tu_f",
+"Come fa a sapere che era felice?"
+],
+[
+"tu_m",
 "Come si chiama quest'isola?"
 ],
 [
@@ -5198,6 +5682,14 @@
 [
 "tu_f",
 "Con la chela, credo."
+],
+[
+"tu_m",
+"Dalle radici è uscita una lucina. Sembra avere fretta."
+],
+[
+"tu_f",
+"Dalle radici è uscita una lucina. Sembra avere fretta."
 ],
 [
 "tu_m",
@@ -5241,6 +5733,22 @@
 ],
 [
 "tu_m",
+"Di quanto?"
+],
+[
+"tu_f",
+"Di quanto?"
+],
+[
+"tu_m",
+"Di' pure che li hai presi tu."
+],
+[
+"tu_f",
+"Di' pure che li hai presi tu."
+],
+[
+"tu_m",
 "Dicono che fra questi camini non si può volare. Lo dicono quelli senza scopa."
 ],
 [
@@ -5262,6 +5770,14 @@
 [
 "tu_f",
 "Dondola."
+],
+[
+"tu_m",
+"Dove la mettiamo, la ghianda?"
+],
+[
+"tu_f",
+"Dove la mettiamo, la ghianda?"
 ],
 [
 "tu_m",
@@ -5294,6 +5810,30 @@
 [
 "tu_f",
 "E Nico?"
+],
+[
+"tu_m",
+"E adesso?"
+],
+[
+"tu_f",
+"E adesso?"
+],
+[
+"tu_m",
+"E che cos'è successo?"
+],
+[
+"tu_f",
+"E che cos'è successo?"
+],
+[
+"tu_m",
+"E che cosa gli scrivi?"
+],
+[
+"tu_f",
+"E che cosa gli scrivi?"
 ],
 [
 "tu_m",
@@ -5353,6 +5893,14 @@
 ],
 [
 "tu_m",
+"Eccolo. Luccica dove non c'è niente che possa luccicare."
+],
+[
+"tu_f",
+"Eccolo. Luccica dove non c'è niente che possa luccicare."
+],
+[
+"tu_m",
 "Era sotto il suo cuscino."
 ],
 [
@@ -5374,6 +5922,14 @@
 [
 "tu_f",
 "Forse voleva solo controllare il raccolto."
+],
+[
+"tu_m",
+"Funziona?"
+],
+[
+"tu_f",
+"Funziona?"
 ],
 [
 "tu_m",
@@ -5585,6 +6141,22 @@
 ],
 [
 "tu_m",
+"L'ha detto il vento?"
+],
+[
+"tu_f",
+"L'ha detto il vento?"
+],
+[
+"tu_m",
+"L'ha detto lui?"
+],
+[
+"tu_f",
+"L'ha detto lui?"
+],
+[
+"tu_m",
 "L'ho lasciato alle sirene, per passare. Mi dispiace. Era il tuo scherzo."
 ],
 [
@@ -5689,6 +6261,14 @@
 ],
 [
 "tu_m",
+"Leggero. E freddo."
+],
+[
+"tu_f",
+"Leggero. E freddo."
+],
+[
+"tu_m",
 "Leggilo. Ad alta voce."
 ],
 [
@@ -5734,6 +6314,14 @@
 [
 "tu_f",
 "Magari hai sbagliato."
+],
+[
+"tu_m",
+"Mai?"
+],
+[
+"tu_f",
+"Mai?"
 ],
 [
 "tu_m",
@@ -5910,6 +6498,14 @@
 [
 "tu_f",
 "Non rispondere."
+],
+[
+"tu_m",
+"Non sento niente."
+],
+[
+"tu_f",
+"Non sento niente."
 ],
 [
 "tu_m",
@@ -6313,6 +6909,14 @@
 ],
 [
 "tu_m",
+"Un drago?"
+],
+[
+"tu_f",
+"Un drago?"
+],
+[
+"tu_m",
 "Un filo di vento."
 ],
 [
@@ -6345,6 +6949,14 @@
 ],
 [
 "tu_m",
+"Un picchio?"
+],
+[
+"tu_f",
+"Un picchio?"
+],
+[
+"tu_m",
 "Un vuoto. E in fondo, un'altra porta."
 ],
 [
@@ -6358,6 +6970,14 @@
 [
 "tu_f",
 "Un'amaca con due cuscini. Il secondo è un sacco di farina. Gli ho disegnato una faccia."
+],
+[
+"tu_m",
+"Una ghianda, grossa come un pugno. Qualcuno ci ha inciso un nome: «Selvaggia»."
+],
+[
+"tu_f",
+"Una ghianda, grossa come un pugno. Qualcuno ci ha inciso un nome: «Selvaggia»."
 ],
 [
 "tu_m",
@@ -6641,6 +7261,14 @@
 ],
 [
 "tu_m",
+"È enorme."
+],
+[
+"tu_f",
+"È enorme."
+],
+[
+"tu_m",
 "È il registro della campanara. «ALTOMARE. Città di chi risponde.»"
 ],
 [
@@ -6694,6 +7322,14 @@
 [
 "tu_f",
 "…L'ho dato via."
+],
+[
+"tu_m",
+"…La luna."
+],
+[
+"tu_f",
+"…La luna."
 ],
 [
 "tu_m",

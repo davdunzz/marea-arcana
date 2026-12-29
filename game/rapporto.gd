@@ -72,7 +72,7 @@ func _luogo() -> String:
 	if G.in_scuola(): return "Astralba"
 	if G.mondo.nome == "isola": return "Scoglio di Nessuno"
 	if G.isole: return "Isole Senza Nome"
-	return {"paese": "Portolume e Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Selva Sussurrante", "astralba": "Astralba"}.get(G.gioco._zona, "Brumaria")
+	return {"rete": "Retequieta", "vento": "Ventolana", "cenere": "Cenerbosco", "alba": "Ultimalba", "paese": "Portolume e Colledoro", "borgo": "Borgosalice", "palude": "Fangombra", "monte": "Brinalba", "selva": "Selva Sussurrante", "astralba": "Astralba"}.get(G.gioco._zona, "Brumaria")
 
 func _pulisci(t: String) -> String:
 	## niente nomi di cartelle personali nel testo

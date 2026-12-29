@@ -63,10 +63,10 @@ func _due_modelli(n: Node3D, vis: float) -> void:
 		elif String(m.name).ends_with("_1"):
 			var o: MeshInstance3D = m.duplicate(); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.visibility_range_end = 38.0; m.get_parent().add_child(o); m.visibility_range_begin = 38.0; m.visibility_range_begin_margin = 2.0
 
-func casa(p: String, x: float, z: float, ry: float, nome := "") -> Node3D:
+func casa(p: String, x: float, z: float, ry: float, nome := "", s := 1.0) -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9
 	for o in [Vector2(0, 0), Vector2(3, 4), Vector2(-3, 4), Vector2(3, -4), Vector2(-3, -4)]: y = maxf(y, G.alt(x + o.x * cos(a) + o.y * sin(a), z - o.x * sin(a) + o.y * cos(a)))
-	var n := metti("edifici/" + p, x, z, ry, 0.04, 1.0, 1500.0, nome, y); n.set_meta("casa", true); load("res://game/paesi.gd").ombra_lontana(n, p); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0)); return n
+	var n := metti("edifici/" + p, x, z, ry, 0.04, s, 1500.0, nome, y); n.set_meta("casa", true); load("res://game/paesi.gd").ombra_lontana(n, p); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0)); return n
 
 ## Borgosalice, il paese dei maghi: tetti d'ardesia azzurra e legni scuri
 func maga(n: Node3D) -> void: Mats.tinteggia(n, int(absf(n.position.x) * 3.0 + absf(n.position.z) * 5.0) + 2, 40)
@@ -81,6 +81,7 @@ func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node
 	if acceso: Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8).set_meta("fuoco", true)
 	return n
 
+func brace(n: Node3D) -> void: Fx.fuoco(n, Vector3(0, 0.1, 0), 0.9).set_meta("fuoco", true)
 func campo_fuoco(x: float, z: float) -> void: var n := metti("oggetti/falo", x, z, rng.randf() * 360); Fx.fuoco(n, Vector3(0, 0.1, 0), 1.0).set_meta("fuoco", true)
 
 func spargi(lista: Array, cx: float, cz: float, r: float, n: int) -> void:
@@ -94,6 +95,7 @@ func recinto(x0: float, z0: float, x1: float, z1: float) -> void:
 func costruisci(nome: String) -> void:
 	rng.seed = 77; P.clear()
 	for k in G.mondo.dati.luoghi: var v: Array = G.mondo.dati.luoghi[k]; P[k] = Vector3(v[0], v[2], v[1])
+	if nome == "brumaria": load("res://game/paesi.gd").segna_posti(P)
 	base_luci = Node3D.new(); base_luci.name = "luci"; (G.gioco if G.gioco else get_parent()).add_child(base_luci)
 	for i in 8:
 		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
@@ -368,7 +370,11 @@ func _interno_sala(c: Node3D) -> void:
 
 func _process(dt: float) -> void:
 	_t += dt
-	for q in pale: q.rotate_object_local(Vector3.BACK, dt * 0.45)
+	for q in pale:
+		var gi := 0.45
+		if q.has_meta("vento"):      # i mulini di Ventolana aspettano una spinta
+			var me: float = 0.55 if int((G.dati.get("inc", {}) as Dictionary).get("pale", -1)) >= 1 else 0.05; gi = q.get_meta("giri"); gi = move_toward(gi, me, dt * (0.10 if gi > me else 0.35)); q.set_meta("giri", gi)
+		q.rotate_object_local(Vector3.BACK, dt * gi)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
 	if nodi.has("candele"): nodi.candele.position.y = sin(_t * 0.6) * 0.12

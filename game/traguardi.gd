@@ -98,7 +98,7 @@ static func conta(id: String, d: Dictionary = G.dati) -> Array:
 		"barca": return [int(float(d.get("km_mare", 0.0))), 10]
 		"cavallo": return [int(float(d.get("km_sella", 0.0))), 5]
 		"fondale": return [int(float(d.get("t_fondo", 0.0)) / 60.0), 5]
-		"luoghi": return [_n(d, "visti"), 8]
+		"luoghi": return [_n(d, "visti"), 12]
 		"ricordi": return [_n(d, "ricordi"), 6]
 		"tempesta": return [int(d.get("duro", false)), 1]
 		"tutto": return [int(completo(d) * 100.0 + 0.001), 100]

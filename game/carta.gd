@@ -6,12 +6,20 @@ const INK := Color(0.22, 0.13, 0.08)
 const ROSSO := Color(0.78, 0.14, 0.09)
 const NOMI := {
 	"isola": {"tobia": "Capanna di Tobia", "tempio": "Tempio", "rovi": "Giardino di spine", "vento": "Rupe del vento", "faro": "Faro", "rune": "Cerchio di rune"},
-	"brumaria": {"portolume": "Portolume", "colledoro": "Colledoro", "selva": "Selva Sussurrante", "madre": "Quercia Madre", "cerchio": "I Monoliti", "fangombra": "Fangombra", "ambra": "Valle d'Ambra", "rovine": "Vetusta", "monastero": "Monastero", "brinalba": "Brinalba", "borgosalice": "Borgosalice", "astralba": "Astralba", "lago": "Lago Specchio", "isola1": "Isola del Pescatore", "isola2": "Isola del Sonno", "isola3": "Isola Lunga", "fonte": "Fonte Gelata"}}
-const GRANDI := ["portolume", "astralba", "colledoro", "borgosalice"]
+	"brumaria": {"portolume": "Portolume", "colledoro": "Colledoro", "selva": "Selva Sussurrante", "madre": "Quercia Madre", "cerchio": "I Monoliti", "fangombra": "Fangombra", "ambra": "Valle d'Ambra", "rovine": "Vetusta", "monastero": "Monastero", "brinalba": "Brinalba", "borgosalice": "Borgosalice", "astralba": "Astralba", "lago": "Lago Specchio", "isola1": "Isola del Pescatore", "isola2": "Isola del Sonno", "isola3": "Isola Lunga", "fonte": "Fonte Gelata", "retequieta": "Retequieta", "ventolana": "Ventolana", "cenerbosco": "Cenerbosco", "ultimalba": "Ultimalba"}}
+const GRANDI := ["portolume", "astralba", "colledoro", "borgosalice", "retequieta", "ventolana", "cenerbosco", "ultimalba"]
+const TestiP = preload("res://game/testi_paesi.gd")
 const ZONE := ["selva", "fangombra", "ambra", "lago"]
 const FILTRI := [["missioni", "Missioni e incarichi"], ["pietre", "Pietre-guida"], ["paesi", "Botteghe, pozzi e pentole"], ["tesori", "Tesori già trovati"], ["segni", "I tuoi appunti"]]
 const SIMBOLI := 5
 
+static func segni() -> Array:
+	var d: Dictionary = G.dati.get("segni", {}); if not d.has(G.mondo.nome): d[G.mondo.nome] = []
+	G.dati.segni = d; return d[G.mondo.nome]
+static func appunta(p: Vector3, k: int) -> bool:
+	## un segno messo da fuori, senza aprire la carta: col cannocchiale, o per una soffiata
+	var l := segni(); if l.size() >= 40: return false
+	l.append([snappedf(p.x, 0.1), snappedf(p.z, 0.1), k]); return true
 static func mostra(u) -> void: var t := Tela.new(); t.u = u; t.prepara()
 static func passato(k: String) -> bool: return (G.dati.get("passati", []) as Array).has(k)
 static func passa(o: Vector3) -> void:
@@ -80,7 +88,7 @@ class Tela extends Control:
 				var l := []; for id in G.incarichi.INC: var da = G.incarichi._chi(id) if G.incarichi.aperto(id) and String(G.incarichi.INC[id].da) != "@bacheca" else null; if da != null and da.global_position.distance_to(P[k]) < 230.0: l.append(G.t(G.incarichi.INC[id].nome))
 				if G.lavori and G.lavori.PAESI.has(k): var g: int = G.lavori.grado(G.lavori.fama(k)); altro.append(G.t("Il tuo nome qui: %s (lavori fatti: %d)") % [G.t(G.lavori.Testi.FAMA[g - 1][1] if g > 0 else "Gente di passaggio"), G.lavori.fama(k)])
 				if not l.is_empty() and (Carta().passato(k) or k in GRANDI): altro.append(G.t("Qui c'è bisogno di te: %s") % ", ".join(l.slice(0, 3)))
-			icone.append({"t": "luogo", "n": N[k], "p": P[k], "d": Testi.POSTI.get(k, "") if Carta().passato(k) or G.mondo.nome == "isola" else "Qui non hai ancora messo piede. Il diario ha lasciato una riga bianca.", "k": k, "altro": altro})
+			icone.append({"t": "luogo", "n": N[k], "p": P[k], "d": Testi.POSTI.get(k, TestiP.POSTI.get(k, "")) if Carta().passato(k) or G.mondo.nome == "isola" else "Qui non hai ancora messo piede. Il diario ha lasciato una riga bianca.", "k": k, "altro": altro})
 		if G.isole: for q in G.isole.carta(): if q.vista: icone.append({"t": "luogo", "n": q.nome, "p": q.p, "d": "", "k": "", "vero": q.vero, "giu": float(q.r) * 0.62})
 		if filtri.pietre: for g in G.gioco.guide: if (G.dati.get("guide", []) as Array).has(g.id): icone.append({"t": "pietra", "n": g.nome, "p": g.pos, "d": "Una pietra-guida sveglia. Basta toccarla da qui.", "g": g})
 		if filtri.paesi and G.vivo:
@@ -94,6 +102,7 @@ class Tela extends Control:
 				var da: Node3D = G.incarichi._chi(id) if String(G.incarichi.INC[id].da) != "@bacheca" else G.luoghi.nodi.get("bacheca"); if da and da.global_position.y > -300.0: icone.append({"t": "chiede", "n": G.incarichi.INC[id].nome, "p": da.global_position, "d": "Qualcuno, qui, ha un lavoro per te.", "da": 1.7})
 			for id in G.incarichi.lav: for z in G.incarichi.punti(id): icone.append({"t": "incarico", "n": G.incarichi.INC[id].nome, "p": z, "d": "Un incarico che hai già preso.", "id": id})
 			if G.lavori: for k in G.lavori.bacheche: icone.append({"t": "bacheca", "n": "Bacheca dei lavori", "p": G.lavori.bacheche[k].global_position, "d": "Tre avvisi nuovi ogni giorno.", "da": 1.7})
+			if G.lavori: for m in G.lavori.mappe(): icone.append({"t": "ics", "n": "La X della mappa", "p": Vector3(m.p[0], G.alt(m.p[0], m.p[1]), m.p[1]), "d": "Qui, secondo Nonno Bussola, c'è qualcosa sotto terra."})
 			if G.lavori and not G.lavori.cor.is_empty(): for z in G.lavori.cor.pp: icone.append({"t": "lavoro", "n": G.lavori.Testi.NOMI[G.lavori.cor.tipo], "p": z if z is Vector3 else z.global_position, "d": "Il lavoro che hai preso in bacheca."})
 			var q: Vector3 = G.storia.meta_attuale(); if q != Vector3.INF: icone.append({"t": "missione", "n": "Il prossimo passo", "p": q, "d": "Il diario punta qui. Insiste, anzi."})
 		if G.barca.pronta and G.pg.modo != "barca": icone.append({"t": "barca", "n": "La tua barca", "p": G.barca.global_position, "d": "Ti aspetta. Le barche sono pazienti."})
@@ -104,7 +113,7 @@ class Tela extends Control:
 		var v := PackedVector2Array(); var c := PackedColorArray(); var D: Dictionary = load("res://game/paesi.gd").leggi(); var Pa = load("res://game/paesi.gd")
 		var quad := func(a: Vector2, b: Vector2, e: Vector2, f: Vector2, k: Color) -> void: v.append_array([a, b, e, a, e, f]); for i in 6: c.append(k)
 		for k in D:
-			for s in D[k].vie:
+			for s in D[k].vie + ([[D[k].strada[0], D[k].strada[1], "terra"]] if D[k].has("strada") else []):
 				var w: float = float(s[1]) * 0.5; var col := Color(0.80, 0.74, 0.62, 0.95) if s[2] == "lastre" else Color(0.70, 0.56, 0.38, 0.85)
 				for i in range(s[0].size() - 1): var a := Vector2(s[0][i][0], s[0][i][1]); var b := Vector2(s[0][i + 1][0], s[0][i + 1][1]); var d := (b - a).normalized(); var n := Vector2(-d.y, d.x) * w; a -= d * w * 0.5; b += d * w * 0.5; quad.call(a - n, b - n, b + n, a + n, col)
 			for q in D[k].mura: var x := Transform2D(-deg_to_rad(q[2]), Vector2(q[0], q[1])); quad.call(x * Vector2(-4, -1), x * Vector2(4, -1), x * Vector2(4, 1), x * Vector2(-4, 1), Color(0.36, 0.31, 0.27))
@@ -205,6 +214,7 @@ class Tela extends Control:
 				"segno": simbolo(self, int(i.s[2]), p, z)
 				"chiede": _tondo(p, 9.0 * z); draw_rect(Rect2(p + Vector2(-1.5, -6) * z, Vector2(3, 7.4) * z), Color(0.72, 0.46, 0.04)); draw_circle(p + Vector2(0, 4.4) * z, 1.9 * z, Color(0.72, 0.46, 0.04), true, -1, true)
 				"incarico": _rombo(p, 9.0, Color(0.05, 0.45, 0.62) if i.id == G.incarichi.scelto else Color(0.25, 0.42, 0.5, 0.8))
+				"ics": simbolo(self, 2, p, 1.15 * z)
 				"lavoro": _rombo(p, 9.0, Color(0.16, 0.50, 0.14))
 				"bacheca": _tondo(p, 8.0 * z); draw_rect(Rect2(p + Vector2(-5, -4) * z, Vector2(10, 6.4) * z), Color(0.50, 0.33, 0.16)); draw_rect(Rect2(p + Vector2(-3.4, -2.8) * z, Vector2(2.8, 3.8) * z), Color(0.97, 0.93, 0.82)); draw_rect(Rect2(p + Vector2(0.8, -2.8) * z, Vector2(2.8, 3.2) * z), Color(0.97, 0.93, 0.82)); draw_line(p + Vector2(0, 2.4) * z, p + Vector2(0, 6) * z, INK, 1.8 * z, true)
 				"missione": draw_circle(p, 15.0 + sin(_t * 3.0) * 3.0, Color(ROSSO, 0.22), true, -1, true); _rombo(p, 11.0, ROSSO)

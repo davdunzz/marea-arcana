@@ -37,6 +37,11 @@ CAST = {
  'bimba': dict(mix=dict(F2=.6, F4=.4), tono=3.2, formanti=1.17, gamma=1.1, vel=1.0), 'teo': dict(mix=dict(F4=.6, F2=.3, M1=.1), tono=2.8, formanti=1.17, gamma=1.1, vel=1.02),
  'isolano1': dict(mix=dict(M1=.4, M2=.6), tono=-.4, formanti=.95, vel=.97), 'isolano2': dict(mix=dict(M5=.5, M2=.5), tono=.4, formanti=.94, gamma=1.2, vel=.86, trema=.24),
  'rana': dict(mix=dict(M1=1), tono=-1, formanti=1.2, vel=.95, gamma=.7, effetto='quadro'), 'lontana': dict(mix=dict(F5=.5, M4=.5), tono=0, formanti=1.0, vel=.88, effetto='lontano'), 'statua': dict(mix=dict(M2=.6, M3=.4), tono=-1.5, formanti=.92, vel=.88, effetto='pietra'),
+ 'pippo': dict(mix=dict(F4=.5, M1=.25, F2=.25), tono=3.0, formanti=1.16, gamma=1.2, vel=1.07), 'mattina': dict(mix=dict(F5=.55, F2=.45), tono=3.4, formanti=1.17, gamma=1.0, vel=.94),
+ 'sarda': dict(mix=dict(F3=.5, F1=.5), tono=-2.0, formanti=.94, gamma=1.1, vel=.86, trema=.22), 'tonno': dict(mix=dict(M2=.6, M1=.4), tono=-.6, formanti=.92, gamma=1.1, vel=.92),
+ 'girandola': dict(mix=dict(F2=.5, F1=.5), tono=-.2, formanti=.98, gamma=1.3, vel=1.05), 'tizzo': dict(mix=dict(M2=.8, M3=.2), tono=-2.2, formanti=.90, gamma=.95, vel=.87),
+ 'ghianda': dict(mix=dict(F5=.6, F3=.4), tono=-1.4, formanti=1.0, gamma=1.1, vel=.86, trema=.30), 'gnomone': dict(mix=dict(M3=.7, M1=.3), tono=.8, formanti=1.0, gamma=.85, vel=.95, trema=.10),
+ 'bussola': dict(mix=dict(M5=.5, M2=.5), tono=-1.6, formanti=.93, gamma=1.2, vel=.90, trema=.16),
 }
 PERSONE = json.load(open(QUI + '/assets/persone.json'))
 def _auto(k, sesso, eta):

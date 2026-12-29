@@ -102,7 +102,15 @@ func lastrica(paesi: Dictionary) -> void:
 	## le strade nuove dei paesi: selciato (verde) o terra battuta (rosso), coi bordi irregolari
 	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()
 	for k in paesi:
-		for v in paesi[k].vie:
+		if paesi[k].has("piazza"):      # la piazza: un tondo pieno
+			var c0 := Vector2(paesi[k].centro[0], paesi[k].centro[1]); var r0: float = paesi[k].piazza[0]; var pietra: bool = paesi[k].piazza[1] == "lastre"
+			for j in range(int((c0.y - r0 - 3.0 + meta) / px), int((c0.y + r0 + 3.0 + meta) / px) + 1):
+				for i in range(int((c0.x - r0 - 3.0 + meta) / px), int((c0.x + r0 + 3.0 + meta) / px) + 1):
+					var w := 1.0 - smoothstep(r0 - 0.9, r0 + 1.7, Vector2((i + 0.5) * px - meta, (j + 0.5) * px - meta).distance_to(c0) + sin(i * 1.9 + j * 1.1) * 0.35); if w <= 0.01: continue
+					var p := img_ctrl.get_pixel(i, j); p.r = maxf(p.r, w * (0.5 if pietra else 0.95)); p.a *= 1.0 - w; p.b *= 1.0 - w
+					if pietra: p.g = maxf(p.g, w)
+					img_ctrl.set_pixel(i, j, p)
+		for v in paesi[k].vie + ([[paesi[k].strada[0], paesi[k].strada[1], "terra"]] if paesi[k].has("strada") else []):
 			var la: float = float(v[1]) * 0.5; var sasso: bool = v[2] == "lastre"; var l: Array = v[0]
 			for s in range(l.size() - 1):
 				var a := Vector2(l[s][0], l[s][1]); var b := Vector2(l[s + 1][0], l[s + 1][1]); var m := la + 3.0

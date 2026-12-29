@@ -96,6 +96,12 @@ func prova(k: int) -> void:
 				var b: String = G.lavori.bacheche.keys()[randi() % G.lavori.bacheche.size()]; var l: Array = G.lavori.offerte(b)
 				if randf() < 0.3: G.lavori._molla()
 				elif G.lavori.cor.is_empty(): G.lavori.comincia(l[randi() % l.size()])
+			if randf() < 0.25:      # una mappa del tesoro: si va, si scava, si scappa
+				G.lavori.nuova_mappa(); var l: Array = G.lavori.mappe()
+				if l.size() > 4: G.dati.mappe = l.slice(0, 2); l = G.dati.mappe
+				if not l.is_empty():
+					var m: Dictionary = l[randi() % l.size()]; g._posa(Vector3(m.p[0], G.alt(m.p[0], m.p[1]) + 0.4, float(m.p[1]) + 1.5), randf() * TAU); await fr(40); var c := "%s %s" % [m.p[0], m.p[1]]
+					for z in randi() % 6: if G.lavori._buche.has(c): G.lavori._scava(c); await fr(4)
 			for z in 5:
 				await fr(6); if G.vivo.qui.is_empty() and not e.has("rb") and e.fare not in ["", "via"] and G.pg.modo == "piedi" and not G.pg.fermo: G.vivo.qui = e; G.vivo._usa()
 				if randf() < 0.3: G.vivo.colpito(["ignis", "fulgur", "gelum", "vis"][randi() % 4], e.p)
