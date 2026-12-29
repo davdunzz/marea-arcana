@@ -2,94 +2,112 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "lux0",
+"nome": "lux00",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=0.37500-0.91667"
+"tagli": "lux=0.37500-0.83333"
 },
 {
-"nome": "lux1",
+"nome": "lux01",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=0.91667-1.41667"
+"tagli": "lux=0.83333-1.25000"
 },
 {
-"nome": "lux2",
+"nome": "lux02",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=1.41667-1.95833"
+"tagli": "lux=1.25000-1.70833"
 },
 {
-"nome": "lux3",
+"nome": "lux03",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=1.95833-2.50000"
+"tagli": "lux=1.70833-2.12500"
 },
 {
-"nome": "lux4",
+"nome": "lux04",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=2.50000-3.04167"
+"tagli": "lux=2.12500-2.58333"
 },
 {
-"nome": "lux5",
+"nome": "lux05",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=3.04167-3.54167"
+"tagli": "lux=2.58333-3.04167"
 },
 {
-"nome": "lux6",
+"nome": "lux06",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=3.54167-4.08333"
+"tagli": "lux=3.04167-3.45833"
 },
 {
-"nome": "lux7",
+"nome": "lux07",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=4.08333-4.62500"
+"tagli": "lux=3.45833-3.91667"
 },
 {
-"nome": "lux8",
+"nome": "lux08",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=4.62500-5.12500"
+"tagli": "lux=3.91667-4.33333"
 },
 {
-"nome": "lux9",
+"nome": "lux09",
 "scene": "lux",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "lux=5.12500-5.66667"
+"tagli": "lux=4.33333-4.79167"
+},
+{
+"nome": "lux10",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=4.79167-5.20833"
+},
+{
+"nome": "lux11",
+"scene": "lux",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "lux=5.20833-5.66667"
 }
 ]
 }
