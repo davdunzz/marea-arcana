@@ -50,7 +50,7 @@ func _ready() -> void:
 func _apri(m: String) -> void:
 	G.dati = {"tappa": {"isola": "tobia", "brumaria": "libero", "arcipelago": "libero"}[m], "incantesimi": G.magia.ORDINE.duplicate(), "mappa": m, "bacchetta": 0 if m == "isola" else 1, "nome": "Davide", "ora": 9.0, "sigilli": ["a", "b", "c"], "casa": 1, "cavallo": true, "mana_max": 400.0, "vita_max": 400.0, "maestria": {"ignis": 260, "gelum": 200, "fulgur": 260, "vis": 200, "ventus": 200, "scutum": 260}, "mago": {"veste": 0, "legno": 0, "pelle": 1}, "libro": 3, "nomi3": ["ancora", "dondola", "promessa", "vetriola", "altomare", "ultima"], "nome_isola": "Casa Storta", "sveglio2": true, "sveglio3": true, "visti": [], "inc": {}}
 	await g._carica_mappa(m); var p: Vector3 = G.luoghi.P[{"brumaria": "portolume", "arcipelago": "molo"}.get(m, "inizio")]; G.dati.pos = [p.x, G.alt(p.x, p.z), p.z]; await g._entra(); g.applica_opzioni("*")
-	var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_4X if int(opz.q) >= 2 else Viewport.MSAA_DISABLED; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; vp.use_debanding = true; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0
+	var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_2X if int(opz.q) >= 2 else Viewport.MSAA_DISABLED; RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50, 300); vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; vp.use_debanding = true; vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0
 	G.nemici.liberi = false; G.cielo.scorre = false; G.ui.visible = false; G.pg.fermo = true; G.pg.intoccabile = 1e9; G.pg.braccia.visible = false; await fr(10); print("APERTA ", m, " memoria ", OS.get_static_memory_usage() / 1048576)
 
 # ---------- la cinepresa
@@ -89,14 +89,15 @@ func gira(d: Dictionary) -> void:
 	if not G.in_scuola(): G.mondo.aggiorna(o, true); G.flora.aggiorna(o, true); G.mare.segui(o)
 	await fr(3); t = -prima; var caldo: float = float(d.get("caldo", 13)) / FPS; var pronto := false; var pz := String(opz.get("pezzo", "0/1")).split("/"); var tot := int(round((T + CODA) * FPS)); var da := float(tot * int(pz[0]) / int(pz[1])) / FPS; var fi := float(tot * (int(pz[0]) + 1) / int(pz[1])) / FPS
 	if opz.has("banco"): await _banco(d); return
+	var tg := String(opz.get("tagli", "")).split(";"); for q in tg: if q.get_slice("=", 0) == _nome() and q.contains("="): da = snappedf(float(q.get_slice("=", 1).get_slice("-", 0)), 1.0 / FPS); fi = snappedf(float(q.get_slice("=", 1).get_slice("-", 1)), 1.0 / FPS)
 	while t < (fi - 0.25 / FPS if nf == 0 else ist[-1] + 1.5 / FPS):
 		var gi := t >= da - caldo - 0.25 / FPS if nf == 0 else false; for i in ist: if t >= i - 8.0 / FPS and t <= i + 0.5 / FPS: gi = true
 		if vp.disable_3d == gi: vp.disable_3d = not gi; scia.salta()
-		var pieno: bool = (t >= da - 2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)); vp.scaling_3d_scale = 1.0 if pieno else 0.25; G.cielo.luce.shadow_enabled = pieno
+		var pieno: bool = (t >= da - 2.5 / FPS if nf == 0 else ist.any(func(i): return t >= i - 1.6 / FPS and t <= i + 0.5 / FPS)); vp.scaling_3d_scale = float(opz.get("punti", "1.3" if int(opz.q) >= 2 else "1.0")) if pieno else 0.25; G.cielo.luce.shadow_enabled = pieno
 		while not ev.is_empty() and t >= float(ev[0][0]) - 0.5 / FPS: var e: Array = ev.pop_front(); (e[1] as Callable).call()
 		if d.has("ogni"): (d.ogni as Callable).call(t)
 		_inquadra(d)
-		if not pronto and t > da - 0.5 / FPS: pronto = true; print("PIANO ", _scritti(), " ", T, " ", Time.get_ticks_msec())
+		if not pronto and t > da - 0.5 / FPS: pronto = true; print("PIANO ", _scritti(), " ", T, " ", Time.get_ticks_msec(), " ", da)
 		if nf > 0: for i in nf: if absf(t - float(ist[i])) < 0.5 / FPS: await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_jpg("%s/%s_%d.jpg" % [opz.dove, d.get("nome", _nome()), i], 0.93)
 		await get_tree().process_frame; t += 1.0 / FPS
 	if nf == 0: print("FINO ", _scritti(), " ", Time.get_ticks_msec())
@@ -130,9 +131,9 @@ func mago(k: int, padre: Node3D = null) -> Node3D:
 	var a = Amico.new(); a.id = 70 + k + randi() % 20 * 10; a.nome = ""; a.asp = {"stoffa": STOFFE[k][0], "filo": STOFFE[k][1], "pelle": Color(0.86, 0.68, 0.56), "magia": Color(1, 0.86, 0.62), "bacchetta": 1 + k}; (padre if padre else r.palco()).add_child(a); return a
 func lume(p: Node3D, o: Vector3, c: Color, e: float, rr: float, ombra := false) -> OmniLight3D:
 	var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e; l.omni_range = rr; l.shadow_enabled = ombra; l.light_specular = 0.4; p.add_child(l); l.position = o; return l
-func punta(a: Node3D, c: Color, e := 2.2, rr := 7.0) -> void:
+func punta(a: Node3D, c: Color, e := 2.2, rr := 7.0) -> Node3D:
 	## la bacchetta accesa
-	var b: Node3D = a._bacc; var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 3.4, "", c), 0.5); b.add_child(q); q.position = Vector3(0, 0, 0.0); var ab: AABB = Mats.scena("oggetti/bacchetta1").find_children("*", "MeshInstance3D", true, false)[0].get_aabb(); q.position = ab.position + ab.size * Vector3(0.5, 1.0, 0.5); lume(q, Vector3.ZERO, c, e, rr); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var b: Node3D = a._bacc; var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 3.4, "", c), 0.5); b.add_child(q); q.position = Vector3(0, 0, 0.0); var ab: AABB = Mats.scena("oggetti/bacchetta1").find_children("*", "MeshInstance3D", true, false)[0].get_aabb(); q.position = ab.position + ab.size * Vector3(0.5, 1.0, 0.5); lume(q, Vector3.ZERO, c, e, rr); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return q
 func equipaggio(b: Node3D, posa := "seduto") -> Array:
 	## quattro amici sulla stessa barca
 	var l := []; var po := [Vector3(-0.36, -0.12, -1.86), Vector3(0.48, -0.12, 0.26), Vector3(-0.48, -0.12, 0.26), Vector3(0.0, -0.12, 1.45)] if posa == "seduto" else [Vector3(-0.30, 0.02, -1.7), Vector3(0.52, 0.02, 0.0), Vector3(-0.50, 0.02, 0.35), Vector3(0.05, 0.02, 1.7)]
@@ -171,7 +172,7 @@ func s_affonda() -> Dictionary:
 	var c := Vector3(-40, 0, 900); ore(5.95, -1.0, 0.5); G.cielo.fosco = 1.0; G.cielo.limpido = 1.0; G.cielo.sotto = true; var tu: Node3D = r.attore("eroe", c + Vector3(0, -4.4, 0), 200.0, "aria"); r.anima(tu, "aria", 0.45); tu.rotation = Vector3(-1.05, 2.4, 0.25)
 	var lu := SpotLight3D.new(); r.palco().add_child(lu); lu.position = c + Vector3(1.5, 3.0, -2.0); lu.look_at(c + Vector3(0, -8, 0), Vector3.RIGHT); lu.light_color = Color(0.60, 0.86, 1.0); lu.light_energy = 14.0; lu.spot_range = 26.0; lu.spot_angle = 32.0; Scene._pagine(r.palco(), c + Vector3(0.3, -3.6, 0.2), 34, 0.5, 8.0, Vector3(0, 1, 0))
 	var bo := Fx.emetti(tu, {"n": 60, "vita": 3.2, "m": Fx.mat(0, 1.2), "dim": 0.07, "vel": 0.5, "vel2": 1.4, "dir": Vector3(0, 1, 0), "spread": 25, "grav": Vector3(0, 0.8, 0), "box": Vector3(0.3, 0.3, 0.3), "pos": Vector3(0, 1.4, 0), "col": [Color(0.8, 0.95, 1, 0.0), Color(0.8, 0.95, 1, 0.7), Color(0.8, 0.95, 1, 0)], "vis": 60}); bo.preprocess = 2.0
-	return {"T": 4.0, "mano": 0.7, "sotto": true, "libera": true, "prima": 2.0, "scia": 0.3, "cam": func(k: float, _t: float) -> Array: return [c + Vector3(lerpf(2.4, 1.7, k), lerpf(-9.4, -10.6, k), lerpf(2.6, 2.1, k)), tu.global_position + Vector3(0, 0.3, 0), 50.0, lerpf(-6.0, 5.0, k)], "ogni": func(tt: float): tu.position.y = c.y - 4.4 - (tt + 2.0) * 0.42; tu.rotation.y = 2.4 + tt * 0.10}
+	return {"T": 4.0, "mano": 0.7, "sotto": true, "libera": true, "prima": 2.0, "scia": 0.3, "cam": func(k: float, _t: float) -> Array: return [c + Vector3(lerpf(2.4, 1.7, k), lerpf(-9.4, -10.6, k), lerpf(2.6, 2.1, k)), tu.global_position + Vector3(0, 0.3, 0), 41.0, lerpf(-6.0, 5.0, k)], "ogni": func(tt: float): tu.position.y = c.y - 4.4 - (tt + 2.0) * 0.42; tu.rotation.y = 2.4 + tt * 0.10}
 func s_spiaggia() -> Dictionary:
 	ore(6.55, 0.38, 0.35); var i: Vector3 = G.luoghi.P.inizio; var s := sole(6.55); var p := S(i.x - 4, 0, i.z + 3); while G.alt(p.x, p.z) > 0.42: p += Vector3(0, 0, 0.5)
 	p = S(p.x, 0, p.z - 1.0); var tu: Node3D = r.attore("eroe", p, rad_to_deg(atan2(s.x, s.z)), "inginocchia"); r.anima(tu, "inginocchia", 0.6); var la := s.cross(Vector3.UP); Scene._pagine(r.palco(), p + la * 1.4 + s * 2.0 + Vector3(0, 0.3, 0), 9, 0.7, 6.0, -la + Vector3(0, 0.25, 0))
@@ -218,7 +219,7 @@ func s_mulini() -> Dictionary:
 	return {"T": 2.8, "mano": 0.4, "cam": func(k: float, _t: float) -> Array: return [a.lerp(b, k), Vector3(440, G.alt(440, 535) + 9.0, 537), 37.0]}
 func s_cavallo() -> Dictionary:
 	ore(17.72, 0.40, 0.4); var a := Vector2(-100, 1330); var v := Vector2(cos(deg_to_rad(75)), sin(deg_to_rad(75))); var p := func(tt: float) -> Vector3: var q := a + v * (12.5 * (tt + 1.4)); return S(q.x, 0, q.y)
-	var u := mago(1); var sp := spruzzi(u, Vector3(0, 0.1, 0), 90, 1.0); var la := Vector3(v.y, 0, -v.x)
+	var u := mago(1); var sp := spruzzi(u, Vector3(0, 0.1, 0), 150, 0.55); var la := Vector3(v.y, 0, -v.x)
 	return {"T": 3.4, "mano": 1.3, "prima": 1.4, "scia": 0.6, "ogni": func(tt: float): guida(u, 5, p, tt); sp.emitting = tt > -1.2, "cam": func(k: float, tt: float) -> Array: var q: Vector3 = p.call(tt - 0.13); var w := Vector3(v.x, 0, v.y); var o := q + la * lerpf(7.6, 6.4, k) + w * lerpf(3.4, 0.6, k); return [S(o.x, 0, o.z) + Vector3(0, 0.85, 0), q + Vector3(0, 1.35, 0) + w * 0.6, 33.0]}
 func s_astralba() -> Dictionary:
 	ore(17.55, 0.42); var ca: Node3D = G.luoghi.nodi.castello; var s := sole(17.55); var c := ca.global_position; var la := s.cross(Vector3.UP); var q := c - s * 330.0 + la * 40.0; var cu := curva([S(q.x, 3.0, q.z), S(q.x, 0, q.z) + s * 26 + Vector3(0, 22, 0), S(q.x, 0, q.z) + s * 60 + Vector3(0, 58, 0)])
@@ -247,11 +248,11 @@ func s_pozioni() -> Dictionary:
 	return {"T": 1.9, "mano": 0.4, "libera": true, "cam": func(k: float, _t: float) -> Array: return [L.call(lerpf(-19.4, -21.6, k), -2.6, 0.5), L.call(-27, -3.0, -0.5), 48.0]}
 func s_duello() -> Dictionary:
 	_aula("duelli", Vector3(17, 0, 0)); var pa: Vector3 = G.lezioni._pos("duelli", "pedana_a"); var pb: Vector3 = G.lezioni._pos("duelli", "pedana_b"); var ax := (pb - pa).normalized(); var la := ax.cross(Vector3.UP); var pc := (pa + pb) * 0.5; var a := mago(0); var b := mago(1); a.global_position = pc - ax * 3.7; b.global_position = pc + ax * 3.7
-	a.mod.rotation.y = atan2(ax.x, ax.z); b.mod.rotation.y = atan2(-ax.x, -ax.z); a._a("inc_fermo"); b._a("inc_fermo"); punta(a, Color(0.35, 0.65, 1.0), 2.0, 6.0); punta(b, Color(1.0, 0.42, 0.18), 2.0, 6.0); var ce := lume(r.palco(), Vector3.ZERO, Color(1, 0.9, 0.8), 4.0, 8.0); var gl := MeshInstance3D.new(); gl.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.86, 0.72)), 1.1); r.palco().add_child(gl); var Sa = load("res://game/saetta.gd")
+	a.mod.rotation.y = atan2(ax.x, ax.z); b.mod.rotation.y = atan2(-ax.x, -ax.z); a._a("inc_fermo"); b._a("inc_fermo"); var p1 := punta(a, Color(0.35, 0.65, 1.0), 2.0, 6.0); var p2 := punta(b, Color(1.0, 0.42, 0.18), 2.0, 6.0); var ce := lume(r.palco(), Vector3.ZERO, Color(1, 0.9, 0.8), 4.0, 8.0); var gl := MeshInstance3D.new(); gl.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.86, 0.72)), 1.1); r.palco().add_child(gl); var Sa = load("res://game/saetta.gd")
 	var og := func(tt: float):
 		var m: Vector3 = pc + ax * sin(tt * 2.4) * 0.7 + Vector3(0, 1.42 + sin(tt * 5.0) * 0.05, 0); ce.global_position = m; gl.global_position = m; ce.light_energy = randf_range(2.5, 5.0); gl.scale = Vector3.ONE * randf_range(0.7, 1.1)
 		if int(round(tt * FPS)) % 3 == 0 and tt > -0.6:
-			for q in [[a, Color(0.35, 0.65, 1.0)], [b, Color(1.0, 0.42, 0.18)]]: Sa.colpo(G.magia, q[0]._bacc.global_position, m, q[1], {"larga": 0.07, "rami": 4, "livelli": 5, "amp": 0.10, "dura": 0.22, "energia": 2.2})
+			for q in [[p1, Color(0.35, 0.65, 1.0)], [p2, Color(1.0, 0.42, 0.18)]]: Sa.colpo(G.magia, q[0].global_position, m, q[1], {"larga": 0.12, "rami": 4, "livelli": 5, "amp": 0.10, "dura": 0.22, "energia": 2.2})
 			Fx.emetti(r.palco(), {"pos": m, "una": true, "n": 14, "vita": 0.5, "m": Fx.mat(3, 2.4), "dim": 0.05, "vel": 1.5, "vel2": 4.0, "grav": Vector3(0, -5, 0), "col": [Color(1, 0.9, 0.75), Color(1, 0.6, 0.35), Color(1, 0.4, 0.2, 0)]})
 		if int(round(tt * FPS)) % 12 == 0: G.suono.fai("s_scarica", -4, randf_range(0.9, 1.1))
 	return {"T": 1.9, "mano": 1.2, "libera": true, "prima": 1.0, "ogni": og, "cam": func(k: float, _t: float) -> Array: return [pc + la * lerpf(6.0, 5.2, k) - ax * lerpf(1.6, 0.4, k) + Vector3(0, 0.75, 0), pc + Vector3(0, 1.22, 0), 36.0]}
@@ -314,19 +315,18 @@ func s_sorvolo() -> Dictionary:
 	return {"T": 2.3, "mano": 1.5, "prima": 1.5, "scia": 0.6, "ev": [[0.2, func(): G.suono.fai("s_ali", 4, 0.7)], [0.9, func(): G.suono.fai("s_ruggito", 2, 0.9)], [1.5, func(): G.pg.scossa = 0.8; G.suono.fai("s_ali", 6, 0.6)]], "ogni": func(tt: float): m.global_position = p.call(tt); m.rotation.x = -0.10, "cam": func(_k: float, tt: float) -> Array: var q: Vector3 = p.call(minf(tt, 1.75)); return [o, q + Vector3(0, 0.6, 0), 50.0, sin(tt * 2.0) * 1.5]}
 func s_muta1() -> Dictionary:
 	## qualcosa di enorme si alza dietro la barca
-	G.cielo.tempesta = 0.42; G.cielo.tempesta_mira = 0.42; ore(17.98, -1.0, 1.3); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(-46.0); var v: Vector3 = M.centro - u; v.y = 0; v = v.normalized(); var la := v.cross(Vector3.UP); var b := scafo(M.centro - v * 74.0 + la * 9.0, atan2(-v.x, -v.z) + 0.25, 1.6); equipaggio(b, "piedi"); var lt := Mats.scena("oggetti/lanterna"); b.add_child(lt); lt.position = Vector3(0, 1.02, 2.55); Fx.fuoco(lt, Vector3(0, 0.16, 0), 0.14, true, Color(1.0, 0.72, 0.4)); var te := _tentacoli(M.centro, 27.0); var o: Vector3 = M.centro - v * 87.5 - la * 1.5; G.pg.global_position = o + Vector3(0, -40, 0)
-	return {"T": 3.0, "mano": 1.5, "prima": 0.7, "io": false, "caldo": 16, "ev": [[-0.65, func(): for q in te: q.emergi(q.get_meta("p"))], [-0.4, func(): M.create_tween().tween_property(M, "y", 13.0, 2.6).set_trans(Tween.TRANS_SINE); G.suono.fai("s_tuffo", 6, 0.3); M._spruzzo()], [0.5, func(): G.pg.scossa = 0.8; M._spruzzo()], [1.2, func(): G.suono.fai("s_ruggito", 6, 0.38); M.create_tween().tween_property(M, "apre", 1.0, 0.7)], [1.45, func(): G.cielo.lampo = 1.0; G.pg.scossa = 0.9]], "cam": func(k: float, tt: float) -> Array: return [o + la * 1.6 * k + Vector3(0, lerpf(1.7, 1.35, k), 0), M.centro + la * 5.0 + Vector3(0, lerpf(9.5, 14.0, k), 0), lerpf(36, 40, k), sin(tt * 1.4) * 2.0]}
+	G.cielo.tempesta = 0.42; G.cielo.tempesta_mira = 0.42; ore(17.98, -1.0, 1.3); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(-46.0); var v: Vector3 = M.centro - u; v.y = 0; v = v.normalized(); var la := v.cross(Vector3.UP); var b := scafo(M.centro - v * 75.0 + la * 5.2, atan2(-v.x, -v.z) + 0.25, 1.6); equipaggio(b, "piedi"); var lt := Mats.scena("oggetti/lanterna"); b.add_child(lt); lt.position = Vector3(0, 1.02, 2.55); Fx.fuoco(lt, Vector3(0, 0.16, 0), 0.14, true, Color(1.0, 0.72, 0.4)); var te := _tentacoli(M.centro, 27.0); var o: Vector3 = M.centro - v * 87.5 - la * 1.5; G.pg.global_position = o + Vector3(0, -40, 0)
+	return {"T": 3.0, "mano": 1.5, "prima": 0.7, "io": false, "caldo": 16, "ev": [[-0.65, func(): for q in te: q.emergi(q.get_meta("p"))], [-0.4, func(): M.create_tween().tween_property(M, "y", 13.0, 2.6).set_trans(Tween.TRANS_SINE); G.suono.fai("s_tuffo", 6, 0.3); M._spruzzo()], [0.5, func(): G.pg.scossa = 0.8; M._spruzzo()], [1.2, func(): G.suono.fai("s_ruggito", 6, 0.38); M.create_tween().tween_property(M, "apre", 1.0, 0.7)], [1.45, func(): G.cielo.lampo = 1.0; G.pg.scossa = 0.9]], "cam": func(k: float, tt: float) -> Array: return [o + la * 1.6 * k + Vector3(0, lerpf(1.7, 1.35, k), 0), M.centro + la * 9.0 + Vector3(0, lerpf(9.5, 13.0, k), 0), lerpf(37, 41, k), sin(tt * 1.4) * 2.0]}
 func s_muta2() -> Dictionary:
 	## l'occhio
 	G.cielo.tempesta = 0.45; G.cielo.tempesta_mira = 0.45; ore(17.95, -1.0, 1.0); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(13.0); var v: Vector3 = u - M.centro; v.y = 0; v = v.normalized(); M._yaw = atan2(v.x, v.z); G.pg.global_position = M.centro + v * 60.0; var oc := Vector3(-4.35, -3.6, 6.55)
-	return {"T": 3.0, "mano": 0.35, "prima": 1.6, "io": false, "libera": true, "scia": 0.3, "campo": 0.8, "diaf": 0.05, "fuoco": func(_t: float): return M.testa.to_global(oc), "ev": [[0.40, func(): M.create_tween().tween_property(M, "apre", 1.0, 0.55).set_trans(Tween.TRANS_QUAD); G.suono.fai("s_cigolio", -2, 0.4)]], "cam": func(k: float, _t: float) -> Array: return [M.testa.to_global(Vector3(-8.2, -2.0, 19.0).lerp(Vector3(-6.3, -2.9, 13.6), k)), M.testa.to_global(oc), lerpf(40, 34, k)]}
+	return {"T": 3.0, "mano": 0.35, "prima": 1.6, "io": false, "libera": true, "scia": 0.3, "campo": 0.8, "diaf": 0.05, "fuoco": func(_t: float): return M.testa.to_global(oc), "ev": [[0.65, func(): M.create_tween().tween_property(M, "apre", 1.0, 0.55).set_trans(Tween.TRANS_QUAD); G.suono.fai("s_cigolio", -2, 0.4)]], "cam": func(k: float, _t: float) -> Array: return [M.testa.to_global(Vector3(-8.2, -2.0, 19.0).lerp(Vector3(-6.3, -2.9, 13.6), k)), M.testa.to_global(oc), lerpf(40, 34, k)]}
 func s_sfida() -> Dictionary:
 	## quattro bacchette accese davanti al mare senza nome
 	G.cielo.tempesta = 0.42; G.cielo.tempesta_mira = 0.42; ore(18.02, -1.0, 1.2); G.cielo._prox = 99.0; var u: Vector3 = G.luoghi.P.ultima; var M := _muta(13.0); var v: Vector3 = M.centro - u; v.y = 0; v = v.normalized(); var b := scafo(M.centro - v * 60.0, atan2(v.x, v.z), 1.6, false); var l := equipaggio(b, "piedi"); var co := [Color(0.45, 0.7, 1.0), Color(1.0, 0.5, 0.25), Color(0.4, 1.0, 0.6), Color(0.8, 0.55, 1.0)]; var te := _tentacoli(M.centro, 27.0, 6, 0.2); M.apre = 1.0
-	for q in te: q.emergi(q.get_meta("p"))
 	for k in 4: l[k]._a("inc_fermo"); l[k].anim.seek(k * 0.5); punta(l[k], co[k], 1.8, 6.0)
 	G.pg.global_position = M.centro - v * 70.0 + Vector3(0, -40, 0)
-	var f := con(b); return {"T": 3.4, "mano": 1.4, "prima": 2.5, "io": false, "ev": [[0.3, func(): G.suono.fai("s_ruggito", 6, 0.4); G.pg.scossa = 0.6], [0.9, func(): G.cielo.lampo = 1.2; _saetta(M.centro + v * 160.0 + v.cross(Vector3.UP) * 90.0)], [2.2, func(): G.cielo.lampo = 1.0; _saetta(M.centro + v * 200.0 - v.cross(Vector3.UP) * 70.0)]], "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(2.7, 1.9, k), lerpf(1.5, 1.35, k), lerpf(-7.8, -6.8, k)), f.call(0, lerpf(9.0, 10.5, k), 60), lerpf(44, 40, k), sin(tt * 1.2) * 1.8]}
+	var f := con(b); return {"T": 3.4, "mano": 1.4, "prima": 2.5, "io": false, "ev": [[-2.4, func(): for q in te: q.emergi(q.get_meta("p"))], [0.3, func(): G.suono.fai("s_ruggito", 6, 0.4); G.pg.scossa = 0.6], [0.9, func(): G.cielo.lampo = 1.2; _saetta(M.centro + v * 160.0 + v.cross(Vector3.UP) * 90.0)], [2.2, func(): G.cielo.lampo = 1.0; _saetta(M.centro + v * 200.0 - v.cross(Vector3.UP) * 70.0)]], "cam": func(k: float, tt: float) -> Array: return [f.call(lerpf(2.7, 1.9, k), lerpf(1.5, 1.35, k), lerpf(-7.8, -6.8, k)), f.call(0, lerpf(9.0, 10.5, k), 60), lerpf(44, 40, k), sin(tt * 1.2) * 1.8]}
 # ---------- il finale
 func s_volo1() -> Dictionary:
 	## in groppa al vento: si scavalca la cresta e sotto si apre tutta la valle, fino al mare
@@ -348,7 +348,7 @@ func s_titolo() -> Dictionary:
 	ore(6.20, 0.36, 0.5); var s := sole(6.20); var o := Vector3(300, 0, 1560); var la := s.cross(Vector3.UP); var b := scafo(o + s * 44.0 - la * 13.5, atan2(s.x, s.z) + 0.30, 2.0); var a := mago(0, b); a.position = Vector3(-0.30, 0.02, -1.5); a._a("fermo3")
 	return {"T": 10.2, "mano": 0.5, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [o + s * 7.0 * k + Vector3(0, lerpf(1.5, 3.2, k), 0), o + s * 100.0 + Vector3(0, lerpf(11.0, 14.5, k), 0), 38.0]}
 func _muta(su: float) -> Node3D:
-	var a: Vector3 = G.storia._arena(); var M = load("res://game/muta.gd").new(); r.palco().add_child(M); M.centro = Vector3(a.x, 0, a.z); M.global_position = M.centro; M.stato = "scena"; M.y = su; M.apre = 0.0; return M
+	var a: Vector3 = G.storia._arena(); var M = load("res://game/muta.gd").new(); r.palco().add_child(M); M.centro = Vector3(a.x, 0, a.z); M.global_position = M.centro; M.stato = "scena"; M.y = su; M.apre = 0.0; var d: Vector3 = G.luoghi.P.ultima - M.centro; M._yaw = atan2(d.x, d.z); return M
 func _tentacoli(o: Vector3, d: float, n := 5, giro := 0.5) -> Array:
 	var l := []
 	for k in n: var te = load("res://game/tentacolo.gd").new(); te.fermo = true; te.attivo = false; te.sc = 1.9; te.posa = 1.35 + k * 0.12; te.onda = 0.30; r.palco().add_child(te); var an := k * TAU / n + giro; te.set_meta("p", Vector3(o.x + cos(an) * d, 0, o.z + sin(an) * d)); l.append(te)
