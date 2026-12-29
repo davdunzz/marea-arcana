@@ -5,6 +5,7 @@ const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Pg = preload("res://game/pg.gd")
 const Persone = preload("res://game/persone.gd")
+const BACC := Vector3(8, 0, 34)      # in mano, puntata avanti e un poco in su
 const RITARDO := 130.0              # millesimi: il tempo che serve perche' il passo resti liscio anche se un messaggio tarda
 var id := 0
 var nome := ""
@@ -39,7 +40,7 @@ func _ready() -> void:
 	mod = Persone.crea(k); add_child(mod); anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a("fermo3")
 	for m in mod.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 260.0
 	if int(asp.bacchetta) > 0:
-		var sk: Skeleton3D = mod.find_children("*", "Skeleton3D", true, false)[0]; var at := BoneAttachment3D.new(); at.bone_name = "hand_r"; sk.add_child(at); _bacc = Mats.scena("oggetti/bacchetta%d" % clampi(int(asp.bacchetta), 1, 8)); at.add_child(_bacc); _bacc.position = Vector3(-0.02, 0.085, 0.03); _bacc.rotation_degrees = Vector3(0, 0, 90)
+		var sk: Skeleton3D = mod.find_children("*", "Skeleton3D", true, false)[0]; var at := BoneAttachment3D.new(); at.bone_name = "hand_l"; sk.add_child(at); _bacc = Mats.scena("oggetti/bacchetta%d" % clampi(int(asp.bacchetta), 1, 8)); at.add_child(_bacc); _bacc.position = Vector3(0.0, 0.085, 0.02); _bacc.rotation_degrees = BACC; _bacc.scale = Vector3.ONE * 1.35; for b in _bacc.find_children("*", "MeshInstance3D", true, false): b.material_override = Mats.piatto(Color(0.33, 0.20, 0.11), "legno", 0.5)
 	targa = _scritta(nome, 64, Color(1.0, 0.90, 0.66)); targa.position.y = 2.18; fumetto = _scritta("", 52, Color(1, 1, 1)); fumetto.width = 900; fumetto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; fumetto.position.y = 2.46; fumetto.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; fumetto.visible = false
 
 func _scritta(t: String, s: int, c: Color) -> Label3D:

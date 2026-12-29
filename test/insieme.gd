@@ -40,6 +40,27 @@ func _ready() -> void:
 	else: await entra(prato)
 	print("INSIEME ", chi, " problemi: ", guai); get_tree().quit(mini(guai, 1))
 
+func caos(P: Vector3, t: float) -> void:
+	## tutto quello che capita quando due amici fanno gli scemi
+	var fine := Time.get_ticks_msec() + int(t * 1000); var I = G.insieme; var tipi: Array = load("res://game/nemico.gd").DATI.keys().filter(func(k): return k not in ["drago", "golem"]); var n := 0
+	while Time.get_ticks_msec() < fine:
+		n += 1; G.pg.vita = 100.0; G.pg.mana = 100.0; G.magia.attesa = 0.0; G.pg.yaw = randf() * TAU; G.pg.pitch = randf_range(-0.8, 0.5)
+		match randi() % 12:
+			0, 1, 2, 3, 4: G.magia.scelto = G.magia.ORDINE[randi() % G.magia.ORDINE.size()]; G.magia.premi()
+			5: if G.nemici.vivi.size() < 12: G.nemici.crea(tipi[randi() % tipi.size()], Vector3(P.x + randf_range(-14, 14), G.alt(P.x, P.z), P.z + randf_range(-14, 14)))
+			6: I.gesto(randi() % I.GESTI.size())
+			7: if G.pg.sella: G.pg.smonta()
+			8: if G.pg.modo == "piedi" and not G.pg.sella: G.pg.monta()
+			9: if G.pg.modo == "scopa": G.pg.scendi_scopa()
+			10: if G.pg.modo == "piedi" and not G.pg.sella: G.pg.sali_scopa()
+			11: G.ui.mostra_mappa(); await get_tree().process_frame; G.ui.chiudi()
+		if G.pg.global_position.distance_to(P) > 70.0: a(P)
+		await s(randf_range(0.03, 0.16)); if not I.vivo(): no("caduta la linea"); break
+	if G.pg.sella: G.pg.smonta()
+	if G.pg.modo == "scopa": G.pg.scendi_scopa()
+	for e in G.nemici.vivi: if is_instance_valid(e) and e.padrone == 0: e.queue_free()
+	G.pg.modo = "piedi"; G.pg.vita = 100.0; ok("caos: %d cose, colpi %d" % [n, G.magia.colpi.size()]); await s(1.6)
+
 func ospita(P: Vector3) -> void:
 	var I = G.insieme; a(P); I.ospita(); await fino(func(): return I.stato == "ospito"); if I.stato != "ospito": no("non riesco a ospitare: " + I.avviso); return
 	scrivi_codice(I.codice); if not await fino(func(): return not I.amici.is_empty(), 90.0): no("non entra nessuno"); return
@@ -85,6 +106,7 @@ func ospita(P: Vector3) -> void:
 	if int(G.dati.get("duelli_amici", 0)) != 1: no("il duello non finisce")
 	else: ok("duello vinto")
 	await attendi("lontana"); await attendi("arrivata", 30.0); if lui().posto.distance_to(G.pg.global_position) > 8.0: no("non mi ha raggiunto")
+	segnale("caos"); await caos(P, 22.0); segnale("calma"); await attendi("calma")
 	# chiudo, poi riapro: il codice vecchio non vale piu'
 	segnale("chiudo"); await s(0.4); I.esci(); await s(0.5); if I.stato != "solo" or not I.amici.is_empty() or get_tree().get_nodes_in_group("x").size() > 0: no("non mi sono staccato")
 	await s(7.0); I.ospita(); await fino(func(): return I.stato == "ospito"); scrivi_codice(I.codice); if not await fino(func(): return not I.amici.is_empty(), 60.0): no("non rientra")
@@ -134,7 +156,7 @@ func entra(P: Vector3) -> void:
 		elif G.pg.vita < v0 - 1.0: no("la vita non torna")
 		else: ok("duello perso, in piedi")
 	await s(0.5); I.gesto(0); a(P + Vector3(300, 0, -200)); await s(1.0); segnale("lontana"); if not I.puo_raggiungere(1): no("non posso raggiungerlo")
-	await I.raggiungi(1); await s(0.8); segnale("arrivata"); await attendi("chiudo"); if not await fino(func(): return I.stato == "solo", 12.0): no("non mi accorgo che ha chiuso")
+	await I.raggiungi(1); await s(0.8); segnale("arrivata"); await attendi("caos"); await caos(P, 22.0); segnale("calma"); await attendi("calma"); await attendi("chiudo"); if not await fino(func(): return I.stato == "solo", 12.0): no("non mi accorgo che ha chiuso")
 	else: ok("ha chiuso: " + I.avviso)
 	await s(0.3); if G.gioco.get_children().any(func(x): return String(x.name).begins_with("amico") and not x.is_queued_for_deletion()): no("resta un fantasma")
 	I.entra(c); await fino(func(): return I.stato == "solo", 30.0); if I.stato != "solo": no("entra in una partita chiusa")

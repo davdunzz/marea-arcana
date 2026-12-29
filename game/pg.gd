@@ -70,6 +70,7 @@ var _t_fiato := 0.0
 var _bolle_t := 0.0
 var spinta_sub := Vector3.ZERO     # Ventus, sott'acqua, ti spinge
 var auto_scendi := false
+var _t_tetto := 0.0               # da quanto qualcosa sopra la testa impedisce di risalire
 var _t_vel := 0.0
 
 func _ready() -> void:
@@ -226,12 +227,12 @@ func _a_piedi(dt: float) -> void:
 	if nuota:
 		if sella: smonta()
 		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.spruzzo(get_parent(), Vector3(global_position.x, li, global_position.z), 0.6, Vector3.UP, 90.0)
-		if (immerso or ((Input.is_action_pressed("scendi") or auto_scendi) and not fermo and li - G.alt(global_position.x, global_position.z) > 2.6)) and prof > 1.0: _sotto(dt, i, li, correre); return
+		if (immerso or _t_tetto > 0.6 or ((Input.is_action_pressed("scendi") or auto_scendi) and not fermo and li - G.alt(global_position.x, global_position.z) > 2.6)) and prof > 1.0: _sotto(dt, i, li, correre); return
 		var v := d * (4.6 if correre else 3.2); velocity.x = G.segui(velocity.x, v.x, 4, dt); velocity.z = G.segui(velocity.z, v.z, 4, dt); var su := (prof - 1.32) * 4.0
 		if (Input.is_action_pressed("salta") or auto_salta) and not fermo: su = maxf(su, 1.6); if d.length() > 0.2 and _sporgenza(d.normalized()): velocity = Vector3(d.x * 3.0, 7.6, d.z * 3.0); global_position.y += 0.12; modo = "piedi"; G.suono.fai("s_tuffo", -12, 1.4); move_and_slide(); return
 		velocity.y = G.segui(velocity.y, clampf(su, -2.5, 3.5), 5, dt); _sciacquo -= dt * d.length()
 		if _sciacquo <= 0.0 and d.length() > 0.2: _sciacquo = 0.85; G.suono.fai("s_bracciata", -10)
-		floor_snap_length = 0.0; move_and_slide(); floor_snap_length = 0.45; return
+		floor_snap_length = 0.0; move_and_slide(); floor_snap_length = 0.45; _t_tetto = _t_tetto + dt if prof > 2.2 and get_real_velocity().y < 0.25 else 0.0; return      # sotto uno scafo, o sotto la testa della tartaruga: da li' si esce nuotando
 	if immerso: _emergi()
 	if modo == "acqua": modo = "piedi"
 	var a_terra := is_on_floor(); _coyote = 0.13 if a_terra else _coyote - dt; _salto_buf -= dt
@@ -282,7 +283,7 @@ func bolle(p: Vector3, n := 7, dim := 0.07) -> void:
 	Fx.emetti(G.magia, {"pos": p, "una": true, "n": n, "vita": 2.6, "m": Fx.mat(1, 0.55), "dim": dim, "vel": 0.3, "vel2": 0.9, "dir": Vector3.UP, "spread": 40, "forma": 0.12, "grav": Vector3(0, 1.5, 0), "damp": 0.5, "col": [Color(0.75, 0.95, 1, 0.55), Color(0.8, 1, 1, 0.5), Color(0.8, 1, 1, 0)], "scala": [0.5, 1.0, 1.5]})
 
 func _emergi() -> void:
-	immerso = false; spinta_sub = Vector3.ZERO; motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; floor_snap_length = 0.45; G.suono.fai("s_bracciata", -9, 0.8)
+	immerso = false; _t_tetto = 0.0; spinta_sub = Vector3.ZERO; motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; floor_snap_length = 0.45; G.suono.fai("s_bracciata", -9, 0.8)
 
 func _sporgenza(d: Vector3) -> bool:
 	## c'e' un bordo basso davanti, su cui tirarsi fuori dall'acqua?

@@ -151,7 +151,7 @@ func _parte(id: int) -> void:
 	if not amici.has(id): return
 	var n: String = amici[id].nome; if duello.get("con", 0) == id: _pari()
 	_togli(id); amici.erase(id); if G.nemici: G.nemici.via_ombre(id)
-	if G.ui: G.ui.notifica(G.Lingua.gia(G.t("%s se n'è andato") % n))
+	if G.ui: G.ui.notifica(G.Lingua.gia(G.t("%s ha lasciato la partita") % n))
 	cambiato.emit()
 func aspetto() -> Dictionary:
 	var v := Mago.veste(); return {"stoffa": v.stoffa, "filo": v.filo, "pelle": Mago.pelle(), "magia": Mago.tinta(Color(1.0, 0.86, 0.62)), "bacchetta": Mago.legno(int(G.dati.get("bacchetta", 0))) if G.dati else 0}
@@ -214,7 +214,7 @@ func _sono(l: int, t: int, p: Vector3, y: float, b: float, m: int, v: Vector3, s
 @rpc("authority", "call_remote", "unreliable", 0)
 func _ora_di(o: float, te: float) -> void:
 	## l'ora e il tempo sono quelli di chi ospita
-	if _luogo() == 0 or not is_finite(o) or not is_finite(te) or (G.regia and G.regia.attiva): return
+	if _luogo() == 0 or not is_finite(o) or not is_finite(te) or (G.regia and G.regia.attiva) or not G.cielo.scorre: return
 	o = fposmod(o, 24.0); var d := wrapf(o - G.cielo.ora, -12.0, 12.0)
 	if absf(d) > 0.03: G.cielo.ora = fposmod(G.cielo.ora + (d if absf(d) > 0.6 else d * 0.35), 24.0); G.cielo._agg = 0.0
 	if G.mondo.nome != "arcipelago": G.cielo.tempesta_mira = clampf(te, 0.0, 1.0)
@@ -363,7 +363,12 @@ func _duella() -> void:
 	if duello.is_empty(): return
 	var a: Dictionary = amici.get(duello.con, {}); if a.is_empty() or a.luogo != _luogo() or (a.posto as Vector3).distance_to(G.pg.global_position) > 90.0: _pari()
 
-# ---------- per la bussola e per la carta
+# ---------- per la bussola, per la carta, per il rapporto
+func rapporto() -> String:
+	if not vivo(): return "da solo" + (" (%s)" % avviso if avviso != "" else "")
+	var o := "%s, amici %d, router %s, rete %s" % [stato, amici.size(), "aperto" if _dove.get("aperta", false) else "no", "difficile" if difficile else "normale"]
+	if _peer and _peer.host: for p in _peer.host.get_peers(): o += ", %d ms" % int(p.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+	return o
 func segnali() -> Array:
 	var o := []; var qui := _luogo(); for id in amici: var a: Dictionary = amici[id]; if a.luogo == qui and qui != 0 and a.posto != Vector3.INF: o.append({"id": id, "nome": a.nome, "p": a.nodo.global_position if is_instance_valid(a.nodo) else a.posto, "c": a.colore})
 	return o

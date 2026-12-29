@@ -107,7 +107,7 @@ static func router(porta: int, apri := true) -> String:
 	## chiede al router di far passare chi bussa a quella porta; risponde con l'indirizzo di casa visto da fuori, o "" se non vuole
 	var u := UPNP.new(); if u.discover(1800, 2, "InternetGatewayDevice") != UPNP.UPNP_RESULT_SUCCESS or u.get_gateway() == null or not u.get_gateway().is_valid_gateway(): return ""
 	if not apri: u.delete_port_mapping(porta, "UDP"); return ""
-	if u.add_port_mapping(porta, porta, "Marea Arcana", "UDP", 0) != UPNP.UPNP_RESULT_SUCCESS: return ""
+	if u.add_port_mapping(porta, porta, "Marea Arcana", "UDP", 21600) != UPNP.UPNP_RESULT_SUCCESS and u.add_port_mapping(porta, porta, "Marea Arcana", "UDP", 0) != UPNP.UPNP_RESULT_SUCCESS: return ""      # sei ore; qualche router accetta solo "per sempre"
 	return u.query_external_address()
 static func libera() -> int:
 	for i in PORTE: var u := PacketPeerUDP.new(); if u.bind(PORTA + i, "*") == OK: u.close(); return PORTA + i
