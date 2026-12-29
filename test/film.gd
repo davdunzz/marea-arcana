@@ -152,6 +152,9 @@ func equipaggio(b: Node3D, posa := "seduto") -> Array:
 	## quattro amici sulla stessa barca
 	var l := []; var po := [Vector3(-0.36, -0.12, -1.86), Vector3(0.48, -0.12, 0.26), Vector3(-0.48, -0.12, 0.26), Vector3(0.0, -0.12, 1.45)] if posa == "seduto" else [Vector3(-0.30, 0.02, -1.7), Vector3(0.52, 0.02, 0.0), Vector3(-0.50, 0.02, 0.35), Vector3(0.05, 0.02, 1.7)]
 	for k in 4: var a := mago(k, b); a.position = po[k]; a._a(posa if posa == "seduto" else ["inc_fermo", "guardingo", "inc_fermo", "inc_fermo"][k]); a.anim.seek(k * 0.7); l.append(a)
+	if posa == "seduto":
+		for q in l: q.modo = 6; q._veste(true)
+
 	return l
 func scafo(p: Vector3, giro: float, vel: float, vela := true) -> Node3D:
 	var b := Scene.Galleggia.new(); b.base = p; b.fondo = 0.0; b.rull = 0.45; b.giro = giro; b.vel = Vector3(sin(giro), 0, cos(giro)) * vel; r.palco().add_child(b); b.add_child(Mats.scena("oggetti/barca")); if vela: var ve := Mats.scena("oggetti/barca_vela"); b.add_child(ve); ve.position = Vector3(0, 0, 1.05)
@@ -168,10 +171,10 @@ func s_alba() -> Dictionary:
 	ore(6.36, 0.46, 0.55); var f: Vector3 = G.luoghi.P.faro; var s := sole(6.36); var a := Vector3(-214, 0, 1196); var v := (Vector3(f.x, 0, f.z) - a).normalized()
 	for k in 5:
 		var u := Mats.scena("creature/uccello"); r.palco().add_child(u); u.scale = Vector3.ONE * 0.55; var an: AnimationPlayer = u.find_children("*", "AnimationPlayer", true, false)[0]; an.get_animation("vola").loop_mode = Animation.LOOP_LINEAR; an.play("vola", -1, 1.0 + k * 0.07); an.seek(k * 0.21); var la := v.cross(Vector3.UP); var p0 := a + v * (62 + k * 5.0) - la * (26 - k * 4.0 + (k % 2) * 5.0) + Vector3(0, 9.0 + (k % 3) * 1.6, 0); var ve := (la * 0.92 + v * 0.38).normalized() * 6.4; u.look_at_from_position(p0, p0 - ve); u.create_tween().tween_property(u, "global_position", p0 + ve * 9.0, 9.0)
-	return {"T": 5.2, "mano": 0.5, "cam": func(k: float, _t: float) -> Array: return [a + v * 20.0 * k + Vector3(0, lerpf(0.75, 1.9, k), 0), Vector3(f.x, 15.0, f.z) + s * 60.0, 33.0]}
+	return {"T": 5.2, "mano": 0.5, "cam": func(k: float, _t: float) -> Array: return [a + v * lerpf(10.0, 34.0, k) + Vector3(0, lerpf(0.62, 1.35, k), 0), Vector3(f.x, 14.0, f.z) + s * 60.0, 33.0]}
 func _pioggia_fitta() -> void:
 	## sulla pellicola la pioggia e' un velo di fili sottili, non bastoncini
-	var p: GPUParticles3D = G.cielo.pioggia; p.amount = 26000; var q: QuadMesh = p.draw_pass_1; q.size = Vector2(0.0052, 0.62); var m: StandardMaterial3D = q.material; m.albedo_color = Color(0.70, 0.80, 0.92, 0.20); m.distance_fade_min_distance = 1.0; m.distance_fade_max_distance = 3.5
+	var p: GPUParticles3D = G.cielo.pioggia; p.amount = 26000; var q: QuadMesh = p.draw_pass_1; q.size = Vector2(0.0095, 0.62); var m: StandardMaterial3D = q.material; m.albedo_color = Color(0.70, 0.80, 0.92, 0.125); m.distance_fade_min_distance = 1.0; m.distance_fade_max_distance = 3.5
 func _tempesta() -> Array:
 	_pioggia_fitta()
 	var c := Vector3(-60, 0, 880); G.cielo.fosco = 1.0; G.cielo.tempesta = 1.0; G.cielo.tempesta_mira = 1.0; G.cielo.limpido = 1.0; ore(5.95, -1.0, 2.3); G.cielo._prox = 99.0; var n: Node3D = Scene._nave(c, 40.0, 1.0); n.vel = Vector3(sin(0.7), 0, cos(0.7)) * 2.2; var tu: Node3D = r.attore("eroe", c, 0.0, "guardingo"); tu.reparent(n); tu.position = Vector3(-1.15, 7.92, -11.35); tu.rotation = Vector3(0, 0.45, 0)
@@ -284,9 +287,10 @@ func s_calderone() -> Dictionary:
 	lume(r.palco(), Vector3.ZERO, Color(0.35, 1.0, 0.62), 5.0, 5.0, true).global_position = c + Vector3(0, 1.0, 0); Fx.emetti(r.palco(), {"n": 40, "vita": 2.4, "m": Fx.mat(3, 2.0), "dim": 0.10, "vel": 0.4, "vel2": 1.1, "dir": Vector3(0, 1, 0), "spread": 20, "grav": Vector3(0, 0.2, 0), "turb": 0.8, "box": Vector3(0.25, 0.02, 0.25), "col": [Color(0.4, 1, 0.65, 0), Color(0.4, 1, 0.65, 1), Color(0.8, 1, 0.6, 0)], "vis": 60}).global_position = c + Vector3(0, 0.85, 0)
 	return {"T": 1.9, "mano": 0.5, "prima": 2.4, "caldo": 40, "campo": 0.3, "diaf": 0.014, "fuoco": func(_t: float): return c + Vector3(0, 1.1, 0) - av * 0.7, "cam": func(k: float, _t: float) -> Array: var o: Vector3 = c + av * lerpf(2.7, 2.2, k) + la * lerpf(1.5, 0.8, k); return [S(o.x, lerpf(1.95, 1.80, k), o.z), c + Vector3(0, 1.22, 0) - av * 0.9, 34.0]}
 func s_insieme() -> Dictionary:
-	ore(20.7, 0.12, 0.16); G.cielo.aurora = 0.9; var b := scafo(Vector3(-200, 0, 700), 0.4, 2.2); var l := equipaggio(b); var la := Mats.scena("oggetti/lanterna"); b.add_child(la); la.position = Vector3(0.0, 0.16, -0.75); la.scale = Vector3.ONE * 0.9; Fx.fuoco(la, Vector3(0, 0.16, 0), 0.12, false, Color(1.0, 0.75, 0.42)); lume(b, Vector3(0.05, 0.95, -0.7), Color(1.0, 0.64, 0.32), 3.4, 5.5, true); lume(b, Vector3(0.0, 1.9, 1.2), Color(1.0, 0.70, 0.42), 1.7, 5.0); var f := con(b)
+	ore(18.06, 0.30, 0.30); G.cielo.aurora = 0.9; G.cielo.env.ssr_enabled = false; var b := scafo(Vector3(-200, 0, 700), 1.123, 2.2)      # il sole e' appena sceso dietro di loro, si accendono la lanterna e le prime stelle
+	var l := equipaggio(b); var la := Mats.scena("oggetti/lanterna"); b.add_child(la); la.position = Vector3(0.0, 0.16, -0.75); la.scale = Vector3.ONE * 0.9; Fx.fuoco(la, Vector3(0, 0.16, 0), 0.12, false, Color(1.0, 0.75, 0.42)); lume(b, Vector3(0.05, 0.95, -0.7), Color(1.0, 0.64, 0.32), 3.4, 5.5, true); lume(b, Vector3(0.0, 1.9, 1.2), Color(1.0, 0.70, 0.42), 2.1, 5.0, true); var f := con(b)
 	for q in [[1, "seduto_parla"], [3, "seduto_parla"]]: l[q[0]]._a(q[1]); l[q[0]].anim.seek(q[0] * 0.8)
-	return {"soggetti": [[b, 5.4, 1.6, "mare"]], "T": 4.4, "mano": 0.8, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [f.call(lerpf(4.9, 3.3, k), lerpf(2.35, 2.05, k), lerpf(5.0, 3.7, k)), f.call(0, lerpf(1.05, 1.0, k), -0.35), 40.0], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.25)}
+	return {"soggetti": [[b, 5.4, 1.6, "mare"]], "T": 4.4, "mano": 0.8, "prima": 2.0, "cam": func(k: float, _t: float) -> Array: return [f.call(lerpf(4.9, 3.3, k), lerpf(1.62, 1.42, k), lerpf(5.0, 3.7, k)), f.call(0, lerpf(1.36, 1.22, k), -0.35), 40.0], "ogni": func(_t: float): G.mare.scia(b.global_position - Basis(Vector3.UP, b.giro) * Vector3(0, 0, 2.6), 0.25)}
 func s_lanterne() -> void: scelta = {"i": 2, "T": 4.0, "prima": 3.0}; await Scene3.lanterne()
 func s_fari() -> void: scelta = {"i": 2, "T": 6.0, "prima": 1.0, "dolce": 0.2}; await Scene3.finale_terzo()
 func s_sommersa() -> Dictionary:

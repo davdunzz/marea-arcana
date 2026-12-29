@@ -2,40 +2,49 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "muta2",
-"scene": "muta2",
+"nome": "nave1",
+"scene": "nave1",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "muta2=0.010-2.820"
+"tagli": "nave1=0.210-3.020"
 },
 {
-"nome": "muta1",
-"scene": "muta1",
+"nome": "alba",
+"scene": "alba",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "muta1=0.210-3.020"
+"tagli": "alba=0.260-4.320"
 },
 {
-"nome": "sfida",
-"scene": "sfida",
+"nome": "cavallo",
+"scene": "cavallo",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "sfida=0.210-3.020"
+"tagli": "cavallo=0.510-2.695"
 },
 {
-"nome": "tarta3",
-"scene": "tarta3",
+"nome": "vulcano",
+"scene": "vulcano",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "tarta3=0.310-1.870"
+"tagli": "vulcano=0.010-2.195"
+},
+{
+"nome": "insieme",
+"scene": "insieme",
+"foto": "0",
+"q": "3",
+"ris": "1920x816",
+"pezzo": "0/1",
+"tagli": "insieme=0.210-4.270"
 }
 ]
 }
