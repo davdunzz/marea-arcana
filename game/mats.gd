@@ -133,7 +133,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 			var m := StandardMaterial3D.new(); m.albedo_color = c; m.roughness = 0.12; m.metallic_specular = 0.6; m.emission_enabled = true; m.emission = c; m.emission_energy_multiplier = 0.35; return m
 		"cristalloP", "cristalloA":
 			var m := StandardMaterial3D.new(); m.albedo_color = Color(col.r * 0.8, col.g * 0.8, col.b * 0.9, 0.86); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; m.roughness = 0.06; m.metallic_specular = 0.8; m.emission_enabled = true; m.emission = col; m.emission_energy_multiplier = 0.55; m.rim_enabled = true; m.rim = 0.8; m.rim_tint = 0.4; return m
-		"Soup": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.12, 0.30, 0.06); m.roughness = 0.18; m.emission_enabled = true; m.emission = Color(0.12, 0.55, 0.10); m.emission_energy_multiplier = 0.5; return m
+		"Soup": var m := ShaderMaterial.new(); m.shader = sh("brodo"); return m
 		"vetroC": var m := ShaderMaterial.new(); m.shader = sh("vetroC"); m.set_shader_parameter("rumore", load(T + "rumore.png")); return m
 		"fioriC": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("piantine_d"); m.normal_enabled = true; m.normal_texture = _tx("piantine_n"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.42; m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.75; m.backlight_enabled = true; m.backlight = Color(0.25, 0.3, 0.1); return m
 		"f_edera": return _pianta("foglie", "fr_edera_d", "fr_edera_n", {"tinta": Color(1.30, 1.22, 0.80), "ampiezza": 0.35, "chioma": 0.0, "traslucenza": 0.5, "soglia": 0.42, "lucido": 0.45})

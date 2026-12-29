@@ -310,6 +310,7 @@ func s_silenti() -> Dictionary:
 func s_dragoatt() -> void: await _drago(0, {"T": 4.0, "prima": 1.2, "mano": 1.2})
 func s_ruggito() -> void: await _drago(2, {"T": 2.8, "prima": 7.0, "mano": 1.0})
 func _drago(i: int, piu: Dictionary) -> void:
+	G.cielo.neve.visible = false
 	ore(17.7, 0.45); var c: Vector3 = G.luoghi.P.drago; G.pg.teletrasporta(c + Vector3(12, 1, 20)); var dr = G.nemici.crea("drago", c + Vector3(0, 0, -8), "tappa"); dr.fase = "attesa"; scelta = {"i": i}; scelta.merge(piu, true); await Scene.drago(dr); dr.queue_free()
 func s_soffio() -> Dictionary:
 	ore(18.1, 0.45); var c: Vector3 = G.luoghi.P.drago; var q := c + Vector3(0, 0, -8); q.y = G.alt(q.x, q.z); var p := Vector3(c.x + 5, 0, c.z + 8); G.pg.teletrasporta(Vector3(p.x, G.alt(p.x, p.z) + 0.1, p.z)); var dr = G.nemici.crea("drago", q, "tappa"); dr.fase = "attesa"; dr._yaw = atan2(p.x - q.x, p.z - q.z); await fr(4); dr.process_mode = Node.PROCESS_MODE_DISABLED
@@ -321,7 +322,7 @@ func s_gelum() -> Dictionary:
 	ore(17.0, 0.4); var c: Vector3 = G.luoghi.P.campo; var p := Vector3(c.x + 10, 0, c.z + 22); var v := Vector3(-0.3, 0, -1).normalized(); _schiera(["lupo", "lupo", "lupo"], Vector3(p.x, 0, p.z), v, 15.0); var m := Vector3(p.x, 0, p.z) + v * 11.0; m.y = G.alt(m.x, m.z) + 1.35
 	return _fp(2.4, p, func(): return m, [[0.5, "gelum"], [1.5, "vis"]])
 func s_fulgur() -> Dictionary:
-	G.cielo.tempesta = 0.8; G.cielo.tempesta_mira = 0.8; ore(20.6); var c: Vector3 = G.luoghi.P.strega; var p := Vector3(c.x - 24, 0, c.z + 30); var l := _schiera(["affogato", "affogato", "affogato", "affogato"], Vector3(p.x, 0, p.z), Vector3(0.7, 0, -1), 13.0); var b := {"k": 1}
+	_pioggia_fitta(); G.cielo.tempesta = 0.8; G.cielo.tempesta_mira = 0.8; ore(20.6); var c: Vector3 = G.luoghi.P.strega; var p := Vector3(c.x - 24, 0, c.z + 30); var l := _schiera(["affogato", "affogato", "affogato", "affogato"], Vector3(p.x, 0, p.z), Vector3(0.7, 0, -1), 13.0); var b := {"k": 1}
 	return _fp(2.4, p, func(): return _vivo(l, b.k), [[0.45, "fulgur"], [1.15, func(): b.k = 2], [1.55, "fulgur"]])
 func s_tarta1() -> void: scelta = {"i": 1, "T": 4.0, "prima": 1.0, "mano": 0.9}; ore(17.3, 0.4); await Scene3.tartaruga()
 func s_tarta3() -> void:
@@ -332,6 +333,7 @@ func s_vulcano() -> Dictionary:
 	return {"T": 1.9, "mano": 1.8, "prima": 3.6, "caldo": 62, "ev": [[-2.5, func(): G.isole.erutta(1.25)], [-1.4, func(): G.isole.erutta(1.2)], [-0.5, func(): G.isole.erutta(1.3)], [0.25, func(): G.isole.erutta(1.3); G.suono.fai("s_scoppio", 6, 0.4); G.pg.scossa = 0.8], [1.0, func(): G.isole.erutta(1.2); G.suono.fai("s_scoppio", 4, 0.5)]], "cam": func(k: float, _t: float) -> Array: return [o + (c - o).normalized() * 14.0 * k + Vector3(0, 2.0 * k, 0), c + Vector3(0, lerpf(22, 30, k), 0), 40.0]}
 func s_sorvolo() -> Dictionary:
 	## la dragonessa passa bassa sopra la cinepresa
+	G.cielo.neve.visible = false
 	ore(17.65, 0.45); var c: Vector3 = G.luoghi.P.drago; var d := Vector3(-0.35, 0, -1).normalized(); var o := S(c.x + 6, 1.2, c.z + 24); var m: Node3D = Mats.scena("creature/drago"); r.palco().add_child(m); m.scale = Vector3.ONE * 3.0; m.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var an: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]; an.get_animation("vola").loop_mode = Animation.LOOP_LINEAR; an.play("vola", -1, 1.15); m.rotation.y = atan2(-d.x, -d.z)
 	var p := func(tt: float) -> Vector3: return o + d * (62.0 - 30.0 * tt) + Vector3(sin(tt * 0.8) * 2.0, lerpf(17.0, 8.2, clampf(tt / 1.9, 0, 1)) + maxf(tt - 1.9, 0.0) * 4.0, 0)
 	return {"soggetti": [[m, 15.0]], "T": 2.3, "mano": 1.5, "prima": 1.5, "scia": 0.6, "ev": [[0.2, func(): G.suono.fai("s_ali", 4, 0.7)], [0.9, func(): G.suono.fai("s_ruggito", 2, 0.9)], [1.5, func(): G.pg.scossa = 0.8; G.suono.fai("s_ali", 6, 0.6)]], "ogni": func(tt: float): m.global_position = p.call(tt); m.rotation.x = -0.10, "cam": func(_k: float, tt: float) -> Array: var q: Vector3 = p.call(minf(tt, 1.75)); return [o, q + Vector3(0, 0.6, 0), 50.0, sin(tt * 2.0) * 1.5]}

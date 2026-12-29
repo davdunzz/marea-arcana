@@ -2,49 +2,49 @@
 "suoni": "",
 "gruppi": [
 {
-"nome": "nave1",
-"scene": "nave1",
+"nome": "fulgur",
+"scene": "fulgur",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "nave1=0.210-3.020"
+"tagli": "fulgur=0.310-1.870"
 },
 {
-"nome": "alba",
-"scene": "alba",
+"nome": "sorvolo",
+"scene": "sorvolo",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "alba=0.260-4.320"
+"tagli": "sorvolo=0.510-2.070"
 },
 {
-"nome": "cavallo",
-"scene": "cavallo",
+"nome": "ruggito",
+"scene": "ruggito",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "cavallo=0.510-2.695"
+"tagli": "ruggito=0.460-2.645"
 },
 {
-"nome": "vulcano",
-"scene": "vulcano",
+"nome": "calderone",
+"scene": "calderone",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "vulcano=0.010-2.195"
+"tagli": "calderone=0.210-1.770"
 },
 {
-"nome": "insieme",
-"scene": "insieme",
+"nome": "volo1",
+"scene": "volo1",
 "foto": "0",
 "q": "3",
 "ris": "1920x816",
 "pezzo": "0/1",
-"tagli": "insieme=0.210-4.270"
+"tagli": "volo1=0.110-4.170"
 }
 ]
 }
