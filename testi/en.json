@@ -3405,5 +3405,8 @@
 "Raggiungi": "Join them",
 "oppure": "or",
 "Insieme agli amici": "With friends",
-"La rete di casa non lascia passare i collegamenti diretti. Provate a far aprire la partita a un altro di voi; se non basta, accendi UPnP nel router, oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.": "Your home network won’t let direct connections through. Try having someone else open the game; if that isn’t enough, turn on UPnP in the router, or all install a free private network, such as Tailscale, and use the address it gives you instead of the code."
+"La rete di casa non lascia passare i collegamenti diretti. Provate a far aprire la partita a un altro di voi; se non basta, accendi UPnP nel router, oppure installate tutti una rete privata gratuita, come Tailscale, e usate al posto del codice l'indirizzo che vi dà.": "Your home network won’t let direct connections through. Try having someone else open the game; if that isn’t enough, turn on UPnP in the router, or all install a free private network, such as Tailscale, and use the address it gives you instead of the code.",
+"Sali in barca con %s": "Board %s’s boat",
+"La barca non c'è più: sei tornato a riva": "The boat is gone: you’re back ashore",
+"Ventus soffia nella vela · {usa} scendi": "Ventus blows into the sail · {usa} get off"
 }

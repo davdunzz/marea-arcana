@@ -6,6 +6,7 @@ var chi := ""
 var file := ""
 var letti := 0
 var breve := false
+var solo := ""
 var io := 0; var quanti := 0         # la prova in gruppo: chi sono e in quanti siamo
 var rete := false                   # due case diverse, ognuna col suo router: tools/due_case.py
 func no(t: String) -> void: guai += 1; print("INSIEME ", chi, " PROBLEMA ", t)
@@ -36,6 +37,7 @@ func _ready() -> void:
 		var q := x.split("=")
 		if q[0] == "fa": chi = q[1]
 		elif q[0] == "codice": file = q[1]
+		elif q[0] == "solo": solo = q[1]
 		elif q[0] == "gruppo": io = int(q[1]); quanti = int(q[2])
 		elif q[0] == "rete": rete = true; breve = q[1] == "breve"
 	Engine.max_fps = 60; get_viewport().disable_3d = true; G.prova = true; var g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.opz.qualita = 0; G.opz.difficolta = 1
@@ -104,7 +106,7 @@ func ospita(P: Vector3) -> void:
 	scrivi_codice(I.codice); if not await fino(func(): return not I.amici.is_empty(), 90.0): no("non entra nessuno"); return
 	if lui().nome != "Bea b": no("nome: " + lui().nome)
 	if not await fino(func(): return is_instance_valid(lui().nodo), 10.0): no("l'amico non compare"); return
-	ok("e' entrata " + lui().nome); await attendi("pronta")
+	ok("e' entrata " + lui().nome); await attendi("pronta"); if solo == "barca": await barca_ospita(P); await s(1.0); I.esci(); return
 	# si muove, e dice dov'e'
 	for i in 4:
 		for k in 40: a(P + Vector3(i * 6.0 + k * 0.15, 0, i * 4.0)); await get_tree().physics_frame
@@ -144,6 +146,7 @@ func ospita(P: Vector3) -> void:
 	if int(G.dati.get("duelli_amici", 0)) != 1: no("il duello non finisce")
 	else: ok("duello vinto")
 	await attendi("lontana"); await attendi("arrivata", 30.0); if lui().posto.distance_to(G.pg.global_position) > 8.0: no("non mi ha raggiunto")
+	await barca_ospita(P)
 	segnale("caos"); await caos(P, 22.0); segnale("calma"); await attendi("calma")
 	# chiudo, poi riapro: il codice vecchio non vale piu'
 	segnale("chiudo"); await s(0.4); I.esci(); await s(0.5); if I.stato != "solo" or not I.amici.is_empty() or get_tree().get_nodes_in_group("x").size() > 0: no("non mi sono staccato")
@@ -185,6 +188,56 @@ func tutti(t: String) -> void:
 	## aspetta la stessa parola da ognuno degli altri
 	var I = G.insieme; if not await fino(func(): return I.sentite.filter(func(x): return String(x[1]).begins_with("#" + t) and String(x[1]).length() == 3).size() >= I.amici.size(), 60.0): no("non tutti arrivano a «%s»: %s" % [t, I.sentite.map(func(x): return x[1])])
 
+func guarda(p: Vector3) -> void: var v: Vector3 = p - G.pg.cam.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.pitch = clampf(atan2(v.y, Vector2(v.x, v.z).length()), -1.2, 1.2)
+func largo() -> Vector3: return G.luoghi.P.molo + Vector3(0, 0, 150)
+func barca_ospita(P: Vector3) -> void:
+	## tutti e due sulla mia barca: lei sale, soffia nella vela, scende in acqua, risale; poi scendo io
+	var I = G.insieme; var q := largo(); G.barca.appari(Vector3(q.x, 0, q.z), 0.3); G.barca.sali(); await s(1.2); segnale("imbarco"); await attendi("seduta")
+	if int(lui().bordo) != 1 or not is_instance_valid(lui().nodo) or lui().nodo.modo != 6: no("non la vedo a bordo (%s)" % [lui().get("ultimo")])
+	elif lui().nodo.global_position.distance_to(G.barca.global_position) > 2.0: no("e' seduta a %.1f m dalla barca" % lui().nodo.global_position.distance_to(G.barca.global_position))
+	segnale("salpo"); G.pg.auto_mov = Vector2(0, -1); await s(4.0); G.pg.auto_mov = Vector2(0.5, -1); await s(5.0); G.pg.auto_mov = Vector2(0, -1); G.barca.spinta = 0.0; segnale("soffia"); if not await fino(func(): return G.barca.spinta > 0.3, 8.0): no("il suo vento non arriva")
+	await s(1.0); if lui().nodo.global_position.distance_to(G.barca.global_position) > 2.0: no("in corsa e' seduta a %.1f m" % lui().nodo.global_position.distance_to(G.barca.global_position))
+	G.pg.auto_mov = Vector2.ZERO; segnale("ferma"); await attendi("risalita", 30.0); G.barca.scendi(); segnale("lascio"); await attendi("a terra")
+	# un po' di confusione in mare: salgo, scendo, giro; lei fa lo stesso
+	G.barca.appari(Vector3(q.x, 0, q.z), 1.0); segnale("mare"); var t := Time.get_ticks_msec() + 14000
+	while Time.get_ticks_msec() < t:
+		if G.pg.modo != "barca": G.barca.sali()
+		G.pg.auto_mov = Vector2(randf_range(-1, 1), -1); await s(randf_range(0.8, 2.4)); if randf() < 0.45: G.barca.scendi(); await s(0.7)
+	G.pg.auto_mov = Vector2.ZERO; if G.pg.modo == "barca": G.barca.scendi()
+	segnale("terra"); await attendi("a riva", 30.0); a(P); await s(0.5)
+func imbarcati() -> bool:
+	var I = G.insieme; var b = lui().nodo.barca if is_instance_valid(lui().get("nodo")) else null; if not is_instance_valid(b): return false
+	var p: Vector3 = b.to_global(Vector3(2.4, 0, 0)); G.pg.teletrasporta(Vector3(p.x, -0.6, p.z)); await s(0.5); if not is_instance_valid(b): return false
+	guarda(b.global_position + Vector3(0, 0.6, 0)); await s(0.15); var q: Dictionary = I.invito(); if q.is_empty(): return false
+	q.f.call(); await s(0.3); return G.pg.modo == "bordo"
+func barca_entra() -> void:
+	var I = G.insieme; await attendi("imbarco"); var o: Vector3 = lui().posto; G.pg.teletrasporta(Vector3(o.x + 3, -0.6, o.z)); await s(1.5); if not I.puo_raggiungere(1): no("non posso raggiungerlo in barca")
+	if not await imbarcati(): no("non salgo: %s %s" % [G.pg.modo, I.invito()]); segnale("seduta"); return
+	await s(0.8); segnale("seduta"); await attendi("salpo"); var t := Time.get_ticks_msec() + 8000; var prima := Vector3.INF; var ve := []; var y0: float = G.pg.yaw; var u := Time.get_ticks_usec(); var secco := 0.0; var gir := 0.0
+	while Time.get_ticks_msec() < t:
+		await get_tree().process_frame; var ora := Time.get_ticks_usec(); var dt := (ora - u) / 1000000.0; u = ora; var p: Vector3 = G.pg.cam.global_position; if prima != Vector3.INF and dt > 0.004: ve.append(Vector2(p.x - prima.x, p.z - prima.z).length() / dt)
+		prima = p; gir += absf(wrapf(G.pg.yaw - y0, -PI, PI)); y0 = G.pg.yaw; if G.pg.modo != "bordo": no("sono caduta dalla barca"); break
+		var b: Node3D = I.scafo(1); if b: secco = maxf(secco, (b.global_transform.affine_inverse() * p - Vector3(0.48, 1.08, 0.2)).length())
+	ve.sort(); ok("in barca: %.1f m/s, il 5%% piu' lento %.1f, il 5%% piu' svelto %.1f, virata %.2f, occhio a %.2f m dal posto" % [ve[ve.size() / 2], ve[int(ve.size() * 0.05)], ve[int(ve.size() * 0.95)], gir, secco]); if secco > 0.6: no("l'occhio non sta sulla panca")
+	if gir < 0.3: no("non giro con la barca")
+	await attendi("soffia"); G.magia.scelto = "ventus"; G.magia.fai_ventus() if G.magia.has_method("fai_ventus") else I.soffia(); await attendi("ferma"); await s(2.5); I.scendi(); await s(1.0); if G.pg.modo == "bordo" or I.bordo != 0: no("non scendo")
+	if not await imbarcati(): no("non risalgo")
+	await s(0.6); segnale("risalita"); await attendi("lascio"); if not await fino(func(): return G.pg.modo != "bordo", 6.0): no("la barca non c'e' piu' e io ci sto seduta")
+	else: ok("scesa: %s" % G.pg.modo)
+	await s(0.5); segnale("a terra"); await attendi("mare"); t = Time.get_ticks_msec() + 14000; var n := 0
+	while Time.get_ticks_msec() < t:
+		if G.pg.modo == "bordo":
+			match randi() % 5:
+				0: I.scendi()
+				1: G.magia.attesa = 0.0; G.pg.mana = 100.0; G.magia.scelto = G.magia.ORDINE[randi() % G.magia.ORDINE.size()]; G.magia.premi(); await s(0.2); G.magia.rilascia()
+				2: G.pg.sali_scopa(); await s(0.5); G.pg.scendi_scopa()
+				3: I.soffia()
+				4: G.ui.mostra_mappa(); await get_tree().process_frame; G.ui.chiudi()
+		elif await imbarcati(): n += 1
+		await s(randf_range(0.1, 0.6))
+	if G.pg.modo == "bordo": I.scendi()
+	ok("confusione in mare: salita %d volte" % n); segnale("a riva"); await attendi("terra", 30.0); await s(0.5)
+
 func scrivi_codice(t: String) -> void: var f := FileAccess.open(file + ".tmp", FileAccess.WRITE); f.store_string(t); f.close(); DirAccess.rename_absolute(file + ".tmp", file)
 func codice(prima := "") -> String:
 	if not await fino(func(): return FileAccess.file_exists(file) and FileAccess.get_file_as_string(file) != prima, 90.0): no("nessun codice"); return ""
@@ -197,7 +250,7 @@ func entra(P: Vector3) -> void:
 	await s(0.5); I.entra(c); if not await fino(func(): return I.stato == "dentro" and not I.amici.is_empty(), 20.0): no("non entro: %s %s" % [I.stato, I.avviso]); return
 	if lui().nome != "Aldo": no("nome " + lui().nome)
 	if not await fino(func(): return is_instance_valid(lui().nodo), 10.0): no("non lo vedo"); return
-	ok("dentro"); segnale("pronta")
+	ok("dentro"); segnale("pronta"); if solo == "barca": await barca_entra(); await s(2.0); return
 	for i in 4:
 		var t: PackedStringArray = (await attendi("sono")).split(" "); if t.size() < 4: return
 		var p := Vector3(float(t[1]), float(t[2]), float(t[3])); await s(0.35); var d: float = lui().nodo.global_position.distance_to(p); if d > 0.5: no("lo vedo a %.2f m da dov'e'" % d)
@@ -227,7 +280,7 @@ func entra(P: Vector3) -> void:
 		elif G.pg.vita < v0 - 1.0: no("la vita non torna")
 		else: ok("duello perso, in piedi")
 	await s(0.5); I.gesto(0); a(P + Vector3(300, 0, -200)); await s(1.0); segnale("lontana"); if not I.puo_raggiungere(1): no("non posso raggiungerlo")
-	await I.raggiungi(1); await s(0.8); segnale("arrivata"); await attendi("caos"); await caos(P, 22.0); segnale("calma"); await attendi("calma"); await attendi("chiudo"); if not await fino(func(): return I.stato == "solo", 12.0): no("non mi accorgo che ha chiuso")
+	await I.raggiungi(1); await s(0.8); segnale("arrivata"); await barca_entra(); await attendi("caos"); await caos(P, 22.0); segnale("calma"); await attendi("calma"); await attendi("chiudo"); if not await fino(func(): return I.stato == "solo", 12.0): no("non mi accorgo che ha chiuso")
 	else: ok("ha chiuso: " + I.avviso)
 	await s(0.3); if G.gioco.get_children().any(func(x): return String(x.name).begins_with("amico") and not x.is_queued_for_deletion()): no("resta un fantasma")
 	I.entra(c); await fino(func(): return I.stato == "solo", 30.0); if I.stato != "solo": no("entra in una partita chiusa")

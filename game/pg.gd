@@ -37,6 +37,7 @@ var mostra_mano := false           # anche mentre si parla: serve quando si sceg
 var _lancio := 0.0
 var _abbassa := 0.0
 var sicuro := Vector3.ZERO
+var _t_rete := 0.0
 var _t_sic := 0.0
 var scopa: Node3D
 var v_scopa := Vector3.ZERO
@@ -151,6 +152,7 @@ func colpisci(d: float, da := Vector3.ZERO) -> void:
 
 func teletrasporta(p: Vector3, y := INF) -> void:
 	if immerso: _emergi()
+	if modo == "bordo": modo = "piedi"
 	global_position = p; velocity = Vector3.ZERO; sicuro = p; if modo == "seduto": alzati(); _sed = 0.0
 	if y != INF: yaw = y; pitch = 0.0
 	reset_physics_interpolation(); _cam_y = p.y + OCCHI + (1.12 if sella else 0.0); _agg_cam(0.0, true)
@@ -198,13 +200,18 @@ func _physics_process(dt: float) -> void:
 	if not immerso: fiato = minf(fiato + dt * 45.0, 100.0)
 	match modo:
 		"barca": _in_barca(dt)
+		"bordo": _a_bordo(dt)
 		"scopa": _in_scopa(dt)
 		"seduto": _da_seduto(dt)
 		_: _a_piedi(dt)
 	if auto_salta: auto_salta = false
 	# rete di sicurezza: mai sotto il terreno, mai fuori mappa
 	var t: float = G.alt(global_position.x, global_position.z)
-	if global_position.y < t - 1.6 and modo != "barca" and t > -59.0: global_position.y = t + 0.15; velocity.y = 0.0
+	if global_position.y < t - 1.6 and not modo in ["barca", "bordo"] and t > -59.0:
+		global_position.y = t + 0.15; velocity.y = 0.0
+		if _t_rete > 0.0 and sicuro != Vector3.ZERO and sicuro.distance_to(global_position) < 90.0: teletrasporta(sicuro); _t_rete = 0.0      # due volte di fila: li' sotto il pavimento non c'e' (dentro un muro). Si torna all'ultimo passo fatto
+		else: _t_rete = 2.5
+	_t_rete = maxf(_t_rete - dt, 0.0)
 	var lim: float = G.mondo.meta - 25.0
 	if absf(global_position.x) > lim or absf(global_position.z) > lim:
 		global_position.x = clampf(global_position.x, -lim, lim); global_position.z = clampf(global_position.z, -lim, lim)
@@ -314,6 +321,12 @@ func superficie() -> String:
 
 func _in_barca(_dt: float) -> void: velocity = Vector3.ZERO; global_position = G.barca.posto(); reset_physics_interpolation()
 
+func _a_bordo(dt: float) -> void:
+	## seduto sulla barca di un amico
+	velocity = Vector3.ZERO; var T = G.insieme.sedile(0) if G.insieme else null; if T == null: G.insieme.scendi(true) if G.insieme else null; return
+	global_position = T.origin; reset_physics_interpolation(); _cig -= dt; if _cig <= 0.0: _cig = randf_range(3.0, 7.0); G.suono.fai("s_cigolio", -16, randf_range(0.7, 1.1))
+var _cig := 3.0
+
 func _in_scopa(dt: float) -> void:
 	var i := input_mov(); var dir := -cam.global_basis.z; var lat := cam.global_basis.x; var gv: int = G.magia.grado("volatus"); var vm := (34.0 if (Input.is_action_pressed("corri") or auto_corri) else 17.0) * (1.0 + (0.14 if gv >= 1 else 0.0) + (0.16 if gv >= 3 else 0.0)); G.magia.Arte.usa("volatus", velocity.length() * dt / 55.0)
 	var su := (1.0 if Input.is_action_pressed("salta") and not fermo else 0.0) - (1.0 if Input.is_action_pressed("scendi") and not fermo else 0.0)
@@ -342,6 +355,8 @@ func _agg_cam(dt: float, subito := false) -> void:
 	_alto = G.segui(_alto, 1.12 if sella else 0.0, 7, dt) if not subito else (1.12 if sella else 0.0); var my := p.y + OCCHI + _alto; _cam_y = my if subito or modo != "piedi" or absf(my - _cam_y) > 1.2 else G.segui(_cam_y, my, 22, dt)
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); var don := float(G.opz.get("dondolio", 1.0)); var bo := sin(_bob * 2.0) * 0.022 * don; var bx := cos(_bob) * 0.016 * don
 	if modo == "barca": var q: Basis = G.barca.inclinazione(); b = q * b; p = G.barca.posto_vis(); _cam_y = p.y + 1.25
+	elif modo == "bordo":
+		var T = G.insieme.sedile(0); if T != null: yaw += G.insieme.gira(); b = Basis().slerp((T as Transform3D).basis * Basis(Vector3.UP, -G.insieme.verso()), 0.45) * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch); p = T.origin; _cam_y = p.y + 1.20
 	scossa = maxf(scossa - dt * 1.4, 0.0); var s := scossa * scossa; var t := Time.get_ticks_msec() * 0.001; var sh := Vector3(sin(t * 47.0), sin(t * 53.0 + 1.0), 0) * s * 0.12 * float(G.opz.get("scossa", 1.0))
 	if sella and is_instance_valid(cavallo): _agg_cavallo(p, dt)
 	_sed = float(modo == "seduto") if subito else G.segui(_sed, float(modo == "seduto"), 5, dt); var oc := Vector3(p.x, _cam_y, p.z); if _sed > 0.002 and sede != Vector3.INF: oc = oc.lerp(sede + Vector3(0, 0.76, 0), _sed)

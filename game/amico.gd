@@ -6,6 +6,7 @@ const Fx = preload("res://game/fx.gd")
 const Pg = preload("res://game/pg.gd")
 const Persone = preload("res://game/persone.gd")
 const BACC := Vector3(8, 0, 34)      # in mano, puntata avanti e un poco in su
+const POSTI := [Vector3(0.48, -0.12, 0.26), Vector3(-0.48, -0.12, 0.26), Vector3(0.35, -0.12, -1.86), Vector3(-0.32, -0.12, 1.36)]      # le panche della barca
 const RITARDO := 130.0              # millesimi: il tempo che serve perche' il passo resti liscio anche se un messaggio tarda
 var id := 0
 var nome := ""
@@ -32,11 +33,14 @@ var _tg := 0.0
 var _tf := 0.0
 var _yaw := 0.0
 var _su := 0.0
+var _yb := INF
+var _sede = null                    # il posto in barca, quando e' passeggero
+var _spruzzi: Node3D
 var _bacc: Node3D
 var _cav_an: AnimationPlayer
 
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var k := "amico_%d" % id; var d: Dictionary = (Persone.dati().eroe as Dictionary).duplicate(true); var c: Color = asp.stoffa
+	process_priority = -5; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; var k := "amico_%d" % id; var d: Dictionary = (Persone.dati().eroe as Dictionary).duplicate(true); var c: Color = asp.stoffa
 	d.v = [c.to_html(false), d.v[1], c.darkened(0.28).to_html(false)]; d.oro = (asp.filo as Color).darkened(0.12).to_html(false); d.pelle = (asp.pelle as Color).to_html(false); Persone.dati()[k] = d
 	mod = Persone.crea(k); add_child(mod); anim = AnimationPlayer.new(); mod.add_child(anim); anim.add_animation_library("", Pg.libreria()); _a("fermo3")
 	for m in mod.find_children("*", "GeometryInstance3D", true, false): m.visibility_range_end = 260.0
@@ -80,20 +84,25 @@ func _process(dt: float) -> void:
 	if _vero != Vector3.INF and dt > 0.0:
 		var salto := p - (_vero + _passo * dt); var q := salto.length(); if q > 0.05 + _passo.length() * dt * 0.5: _resto = _resto - salto if q < 14.0 else Vector3.ZERO
 		var pa := (p - _vero) / dt; _passo = _passo.lerp(pa, 0.35) if pa.length() < 60.0 else vel
-	_vero = p; _resto = _resto.limit_length(14.0) * exp(-dt * 7.0); p += _resto
+	_vero = p; _resto = _resto.limit_length(14.0) * exp(-dt * 7.0); p += _resto; var T = null
+	if modo == 6:
+		T = G.insieme.sedile(id); if T != null: p = T.origin; _resto = Vector3.ZERO
+	elif modo == 2: _yb = G.segui(_yb, G.mare.livello(p.x, p.z), 4.5, dt) if _yb != INF else G.mare.livello(p.x, p.z); p.y = _yb      # le onde sono le mie
 	global_position = p; var o: Vector3 = G.pg.cam.global_position if G.vista == Vector3.INF else G.vista; var d := o.distance_to(p); visible = d < 420.0; if not visible: return
 	anim.active = d < 140.0; _tg -= dt; if _tg <= 0.0: _gesto = ""
 	_tf -= dt; if _tf <= 0.0: fumetto.visible = false
-	targa.visible = d > 1.2; _aspetto(dt, y); _luci(dt)
+	targa.visible = d > (3.4 if modo in [2, 6] else 1.2); _sede = T; _aspetto(dt, y); _luci(dt)
 
 func _cambia() -> void:
 	## sale in sella, in barca, sulla scopa: quello che ha sotto
 	for n in [cavallo, scopa, barca]: if is_instance_valid(n): n.queue_free()
-	cavallo = null; scopa = null; barca = null; mod.transform = Transform3D(); _gesto = ""; _an = ""
+	cavallo = null; scopa = null; barca = null; _spruzzi = null; _yb = INF; process_priority = -4 if modo == 6 else -5; mod.transform = Transform3D(); _gesto = ""; _an = ""
 	match modo:
 		5: cavallo = Mats.scena("creature/nuvola"); add_child(cavallo); cavallo.scale = Vector3.ONE * 0.47; _cav_an = cavallo.find_children("*", "AnimationPlayer", true, false)[0]
 		3: scopa = Mats.scena("oggetti/scopa"); add_child(scopa); Fx.magia_aria(scopa, Color(0.7, 0.6, 1.0), 0.3, 18)
-		2: barca = Node3D.new(); add_child(barca); barca.add_child(Mats.scena("oggetti/barca")); var v := Mats.scena("oggetti/barca_vela"); barca.add_child(v); v.position = Vector3(0, 0, 1.05)
+		2:
+			barca = Node3D.new(); add_child(barca); barca.add_child(Mats.scena("oggetti/barca")); var v := Mats.scena("oggetti/barca_vela"); barca.add_child(v); v.position = Vector3(0, 0, 1.05); v.scale.z = 0.9
+			_spruzzi = Fx.emetti(barca, {"n": 30, "vita": 0.8, "m": Fx.mat(0, 0.9), "dim": 0.22, "vel": 1.6, "vel2": 3.6, "dir": Vector3(0, 1, -0.4), "spread": 48, "grav": Vector3(0, -8, 0), "box": Vector3(0.7, 0.1, 0.3), "pos": Vector3(0, 0.1, 2.9), "col": [Color(0.85, 0.96, 1, 0.75), Color(0.85, 0.96, 1, 0)], "vis": 90}); _spruzzi.emitting = false
 
 func _aspetto(dt: float, y: float) -> void:
 	var v := Vector2(vel.x, vel.z).length(); var f := y + PI; var alza := 0.0      # le persone guardano verso +Z, il giocatore verso -Z
@@ -115,7 +124,8 @@ func _aspetto(dt: float, y: float) -> void:
 			var n := "Gallop" if v > 7.0 else ("Walk" if v > 0.6 else "Idle"); if _cav_an.current_animation != "AnimalArmature|" + n: _cav_an.play("AnimalArmature|" + n, 0.25)
 			_cav_an.speed_scale = clampf(v / 13.0, 0.8, 1.5) if n == "Gallop" else (clampf(v / 3.0, 0.7, 2.0) if n == "Walk" else 1.0); alza = 0.86 + (sin(Time.get_ticks_msec() * 0.018) * 0.05 if n == "Gallop" else 0.0); _a("guida")
 		3: if v > 1.0: f = atan2(vel.x, vel.z); _a("seduto"); alza = sin(Time.get_ticks_msec() * 0.0016) * 0.07
-		2: f = y; alza = 0.02; _a("guida")
+		2: f = y; _a(_gesto if _gesto != "" else "seduto")
+		6: _a(_gesto if _gesto != "" else "seduto")
 	_yaw = lerp_angle(_yaw, f, 1.0 - exp(-dt * 10.0)); var b := Basis(Vector3.UP, _yaw); mod.transform = Transform3D(b, Vector3(0, alza, 0))
 	if cavallo:
 		var av := Vector3(sin(_yaw), 0, cos(_yaw)); var g := global_position; var t := atan2(G.alt(g.x + av.x * 1.2, g.z + av.z * 1.2) - G.alt(g.x - av.x * 1.2, g.z - av.z * 1.2), 2.4) if absf(g.y - G.alt(g.x, g.z)) < 0.8 else 0.0
@@ -123,8 +133,10 @@ func _aspetto(dt: float, y: float) -> void:
 	if scopa:
 		var inc := clampf(-vel.y * 0.05, -0.5, 0.5); var bb := b * Basis(Vector3.RIGHT, inc); scopa.transform = Transform3D(bb * Basis(Vector3.UP, PI) * Basis.from_scale(Vector3(1.7, 1.7, 1.25)), Vector3(0, 0.40 + alza, 0)); mod.basis = bb
 	if barca:
-		var nn: Vector3 = G.mare.normale(global_position.x, global_position.z, 2.0); barca.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3.UP.lerp(nn, 0.45).normalized())) * b, Vector3.ZERO); mod.transform = barca.transform * Transform3D(Basis(), Vector3(0, 0.02, -1.35))
-	targa.position.y = 2.18 + alza + (0.1 if modo == 5 else 0.0) - (0.35 if modo in [3, 4] else 0.0); fumetto.position.y = targa.position.y + 0.26
+		var nn: Vector3 = G.mare.normale(global_position.x, global_position.z, 2.0); barca.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3.UP.lerp(nn, 0.45).normalized())) * b, Vector3.ZERO); mod.transform = barca.transform * Transform3D(Basis(), Vector3(-0.36, -0.12, -1.86))
+		_spruzzi.emitting = v > 3.5; _spruzzi.amount_ratio = clampf(v / 14.0, 0.05, 1.0); if v > 1.0: G.mare.scia(global_position - b * Vector3(0, 0, 2.6), v / 11.0)
+	if _sede != null: var sb: Basis = (_sede as Transform3D).basis.orthonormalized(); var ya := atan2(sb.z.x, sb.z.z); mod.transform = Transform3D(sb * Basis(Vector3.UP, clampf(wrapf(y + PI - ya, -PI, PI), -1.0, 1.0)), Vector3.ZERO)
+	targa.position.y = 2.18 + alza + (0.1 if modo == 5 else 0.0) - (0.35 if modo in [2, 3, 4, 6] else 0.0) + (0.20 * (1 + int(G.insieme.amici.get(id, {}).get("sedia", 0))) if modo == 6 else 0.0); fumetto.position.y = targa.position.y + 0.26
 
 func _luci(dt: float) -> void:
 	if segni & 2 and globo == null:

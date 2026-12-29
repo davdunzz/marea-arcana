@@ -77,7 +77,7 @@ func _process(dt: float) -> void:
 		var T: Array = TIPI[b.t]
 		if b.m == null: b.m = Mats.scena("creature/" + b.t); n.add_child(b.m); b.m.scale = Vector3.ONE * T[0]; b.a = b.m.find_children("*", "AnimationPlayer", true, false)[0]; b.an = ""
 		b.att -= dt; b.fuga = maxf(b.fuga - dt, 0.0); var vel := 0.0; var dir := Vector3.ZERO
-		if T[2] > 0.0 and dist < T[2] and G.pg.modo != "barca" and (b.t != "cavallo" or G.pg.velocity.length() > 5.6): b.fuga = 3.5      # i cavalli si lasciano avvicinare, a passo d'uomo
+		if T[2] > 0.0 and dist < T[2] and not G.pg.modo in ["barca", "bordo"] and (b.t != "cavallo" or G.pg.velocity.length() > 5.6): b.fuga = 3.5      # i cavalli si lasciano avvicinare, a passo d'uomo
 		var se: float = b.get("segue", 0.0); if se > 0.0: b.segue = se - dt; b.casa = n.position; b.meta = n.position      # il cane accarezzato viene con te per un pezzo
 		if b.fuga > 0.0: dir = Vector3(-v.x, 0, -v.z).normalized(); vel = T[1]
 		elif se > 0.0 and b.att <= 0.0 and dist > 2.6: dir = Vector3(v.x, 0, v.z).normalized(); vel = 1.6 if dist < 5.0 else 5.2

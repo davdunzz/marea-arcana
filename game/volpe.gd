@@ -70,7 +70,7 @@ func _scappa() -> void:
 	meta = b
 
 func _segui(dt: float) -> void:
-	var v_: bool = not G.pg.modo in ["barca", "scopa", "acqua"] and not (G.in_scuola() and G.scuola.dentro in ["cripta", "muto"]) and G.lezioni.corso in ["", "libri", "pozioni"]; visible = v_
+	var v_: bool = not G.pg.modo in ["barca", "bordo", "scopa", "acqua"] and not (G.in_scuola() and G.scuola.dentro in ["cripta", "muto"]) and G.lezioni.corso in ["", "libri", "pozioni"]; visible = v_
 	if not v_: global_position = G.pg.global_position; return
 	var b := Basis(Vector3.UP, G.pg.yaw); var t: Vector3 = G.pg.global_position + b * Vector3(1.5, 0, 1.4); var w := t - global_position; var dy := absf(w.y); w.y = 0; var d := w.length()
 	if d > 24.0 or dy > 6.0: _y = G.pg.global_position.y; global_position = G.pg.global_position + b * Vector3(0.8, 0, 1.8); return

@@ -155,7 +155,8 @@ class Tela extends Control:
 				MOUSE_BUTTON_WHEEL_UP: if e.pressed: _zooma(1.28, e.position)
 				MOUSE_BUTTON_WHEEL_DOWN: if e.pressed: _zooma(1.0 / 1.28, e.position)
 				MOUSE_BUTTON_LEFT:
-					if e.pressed: giu = e.position; mosso = false; if e.double_click: _zooma(2.0, e.position)
+					if e.pressed:
+						giu = e.position; mosso = false; if e.double_click: _zooma(2.0, e.position)
 					else:
 						if giu != Vector2.INF and not mosso: tocca(e.position)
 						giu = Vector2.INF

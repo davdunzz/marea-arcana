@@ -5,9 +5,9 @@ const G = preload("res://game/g.gd")
 const Amico = preload("res://game/amico.gd")
 const Codice = preload("res://game/codice.gd")
 const Mago = preload("res://game/mago.gd")
-const PROTO := 1                    # cambia quando le versioni non si capiscono piu'
+const PROTO := 2                    # cambia quando le versioni non si capiscono piu'
 const MASSIMO := 8
-const MODI := ["piedi", "acqua", "barca", "scopa", "seduto", "cavallo"]
+const MODI := ["piedi", "acqua", "barca", "scopa", "seduto", "cavallo", "bordo"]
 const GESTI := [["Saluta", "saluto"], ["Applaudi", "applaude"], ["Esulta", "esulta"], ["Balla", "balla"], ["Balla meglio", "balla2"], ["Di' di sì", "annuisce"], ["Di' di no", "nega"], ["Siediti per terra", "siede_terra"], ["Inchinati", "inginocchia"]]
 const COLORI := [Color(1.0, 0.62, 0.45), Color(0.55, 0.85, 1.0), Color(0.72, 1.0, 0.55), Color(1.0, 0.80, 0.35), Color(0.86, 0.65, 1.0), Color(0.45, 1.0, 0.85), Color(1.0, 0.55, 0.75)]
 const FORMA := {"dardo": [TYPE_STRING, TYPE_FLOAT, TYPE_FLOAT, TYPE_VECTOR3, TYPE_VECTOR3, TYPE_BOOL, TYPE_COLOR, TYPE_FLOAT], "onda": [TYPE_VECTOR3, TYPE_COLOR, TYPE_FLOAT], "arco": [TYPE_VECTOR3, TYPE_VECTOR3, TYPE_COLOR], "fulmine": [TYPE_VECTOR3], "vento": [TYPE_VECTOR3, TYPE_VECTOR3], "fili": [TYPE_VECTOR3, TYPE_VECTOR3, TYPE_COLOR], "turbine": [TYPE_VECTOR3, TYPE_VECTOR3, TYPE_FLOAT, TYPE_FLOAT, TYPE_COLOR], "brace": [TYPE_VECTOR3, TYPE_FLOAT, TYPE_FLOAT], "lancia": []}
@@ -38,6 +38,10 @@ var _uid := 0
 var _conta := {}
 var _spinte := {}                   # indirizzi a cui aprire la porta, finche' non entrano
 var _sfida := {}
+var bordo := 0                      # sulla barca di chi sono seduto
+var sedia := 0
+var scafo_mare: Node3D              # la barca di un amico, se e' piu' vicina della mia: dentro non ci deve entrare acqua
+var _verso := 0.0
 var _t_mio := 0.0
 var _t_sec := 0.0
 var sentite: Array = []             # le ultime cose dette: [nome, parole]
@@ -124,7 +128,8 @@ func _chiudi_filo() -> void: stato = "solo"; cambiato.emit()
 func _fine(perche: String) -> void:
 	if stato == "solo": return
 	var era := vivo(); for id in amici.keys(): _togli(id)
-	amici.clear(); duello = {}; _sfida = {}; _spinte.clear(); stato = "solo"; codice = ""; ritorno = ""; difficile = false; var p := _peer; _peer = null; multiplayer.multiplayer_peer = null; if p: p.close()
+	if bordo != 0 and G.pg and G.pg.modo == "bordo": scendi(true)
+	bordo = 0; scafo_mare = null; amici.clear(); duello = {}; _sfida = {}; _spinte.clear(); stato = "solo"; codice = ""; ritorno = ""; difficile = false; var p := _peer; _peer = null; multiplayer.multiplayer_peer = null; if p: p.close()
 	if era and not _dove.is_empty() and _dove.get("aperta", false) and (rete_vera or not G.prova): var po := int(_dove.locale); _in_disparte(func(): Codice.router(po, false))
 	_dove = {}; if G.nemici: G.nemici.via_ombre()
 	if G.cielo: G.cielo.fretta_amici = 1.0
@@ -164,7 +169,7 @@ func _ciao(n: String, a: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id(); if amici.size() >= MASSIMO: return
 	var b := {}; for k in ["stoffa", "filo", "pelle", "magia"]: b[k] = a[k] if a.get(k) is Color else Color(0.2, 0.25, 0.4)
 	b["bacchetta"] = clampi(int(a.bacchetta), 0, 8) if a.get("bacchetta") is int else 1; var nuovo := not amici.has(id); n = _nome_buono(n)
-	if nuovo: amici[id] = {"nome": n, "asp": b, "nodo": null, "luogo": 0, "visto": 0, "colore": COLORI[(id - 1) % COLORI.size()] if id > 1 else COLORI[1], "posto": Vector3.INF, "fretta": 1.0, "vita": 1.0}
+	if nuovo: amici[id] = {"nome": n, "asp": b, "nodo": null, "luogo": 0, "visto": 0, "colore": COLORI[(id - 1) % COLORI.size()] if id > 1 else COLORI[1], "posto": Vector3.INF, "fretta": 1.0, "vita": 1.0, "bordo": 0, "sedia": 0}
 	else: _togli(id); amici[id].nome = n; amici[id].asp = b
 	if nuovo:
 		if G.ui: G.ui.notifica(G.Lingua.gia(G.t("%s è qui") % n)); G.suono.fai("s_campana", -10, 1.4)
@@ -197,6 +202,7 @@ func _process(dt: float) -> void:
 		elif not si and is_instance_valid(a.nodo): _togli(id)
 		if Time.get_ticks_msec() - int(a.visto) < 6000: fr = maxf(fr, a.fretta)
 	if qui != 0: G.cielo.fretta_amici = fr if ospite() else 1.0
+	_a_bordo(qui)
 	_duella()
 
 func _metti(id: int) -> void:
@@ -206,16 +212,16 @@ func _togli(id: int) -> void:
 	amici[id].nodo = null
 
 func _manda(qui: int) -> void:
-	var pg = G.pg; if qui == 0 or pg == null: _sono.rpc(0, Time.get_ticks_msec(), Vector3.ZERO, 0.0, 0.0, 0, Vector3.ZERO, 0, 1.0); return
+	var pg = G.pg; if qui == 0 or pg == null: _sono.rpc(0, Time.get_ticks_msec(), Vector3.ZERO, 0.0, 0.0, 0, Vector3.ZERO, 0, 1.0, 0, 0); return
 	var m: int = 5 if pg.sella else maxi(MODI.find(pg.modo), 0); var p: Vector3 = pg.global_position; var y: float = pg.yaw; var v: Vector3 = pg.get_real_velocity() if m in [0, 1, 3, 5] else Vector3.ZERO
 	if m == 2: p = G.barca.global_position; y = G.barca.rotta; v = G.barca.avanti() * G.barca.vel
-	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0); _sono.rpc(qui, Time.get_ticks_msec(), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta)
+	var s := (1 if pg.is_on_floor() or m != 0 else 0) | (2 if G.magia.luce_on else 0) | (4 if G.magia.scudo_attivo() else 0) | (8 if pg.immerso else 0); _sono.rpc(qui, Time.get_ticks_msec(), p, wrapf(y, -PI, PI), pg.pitch, m, v, s, clampf(pg.vita / maxf(pg.vita_max, 1.0), 0.0, 1.0) if G.cielo.fretta < 1.05 else -G.cielo.fretta, bordo, sedia)
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 2)
-func _sono(l: int, t: int, p: Vector3, y: float, b: float, m: int, v: Vector3, s: int, vi: float) -> void:
+func _sono(l: int, t: int, p: Vector3, y: float, b: float, m: int, v: Vector3, s: int, vi: float, di: int, se: int) -> void:
 	var id := multiplayer.get_remote_sender_id(); if not amici.has(id) or not p.is_finite() or not v.is_finite() or not is_finite(y) or not is_finite(b) or not is_finite(vi): return
 	var a: Dictionary = amici[id]; a.luogo = l; a.visto = Time.get_ticks_msec(); a.posto = p.clamp(Vector3.ONE * -9000.0, Vector3.ONE * 9000.0); a.fretta = clampf(-vi, 1.0, 60.0) if vi < 0.0 else 1.0; a.vita = clampf(vi, 0.0, 1.0) if vi >= 0.0 else a.vita
-	a.ultimo = [t, a.posto, y, b, clampi(m, 0, 5), v.limit_length(80.0), s]; if is_instance_valid(a.nodo): a.nodo.ricevi(a.ultimo)
+	a.bordo = di if m == 6 else 0; a.sedia = clampi(se, 0, Amico.POSTI.size() - 1); a.ultimo = [t, a.posto, y, b, clampi(m, 0, 6), v.limit_length(80.0), s]; if is_instance_valid(a.nodo): a.nodo.ricevi(a.ultimo)
 
 @rpc("authority", "call_remote", "unreliable", 0)
 func _ora_di(o: float, te: float) -> void:
@@ -276,7 +282,7 @@ func _manda_branco(qui: int) -> void:
 	for id in amici: if amici[id].luogo == qui: vic.append(id)
 	if vic.is_empty(): return
 	for e in G.nemici.vivi:
-		if not is_instance_valid(e) or e.morto or e.padrone != 0: continue
+		if G.nemici.di_chi(e) != 0 or e.morto: continue
 		if not vic.any(func(id): return (amici[id].posto as Vector3).distance_to(e.global_position) < 150.0): continue
 		l.append(e.ritratto()); if l.size() >= 14: break
 	for id in vic: _branco.rpc_id(id, qui, l)
@@ -288,7 +294,7 @@ func al_padrone(e: Node3D, cosa: String, d: Array) -> void: if amici.has(e.padro
 @rpc("any_peer", "call_remote", "reliable", 2)
 func _al_padrone(uid: int, cosa: String, d: Array) -> void:
 	var id := multiplayer.get_remote_sender_id(); if not amici.has(id) or G.nemici == null: return
-	for e in G.nemici.vivi: if is_instance_valid(e) and e.padrone == 0 and e.uid == uid and not e.morto: e.aiutato(id, cosa, d); return
+	for e in G.nemici.vivi: if G.nemici.di_chi(e) == 0 and e.uid == uid and not e.morto: e.aiutato(id, cosa, d); return
 func morto(e: Node3D, chi: int) -> void: if vivo() and not amici.is_empty(): _morto.rpc(e.uid, chi)
 @rpc("any_peer", "call_remote", "reliable", 2)
 func _morto(uid: int, chi: int) -> void:
@@ -320,17 +326,75 @@ func _gesto(n: int) -> void:
 	var id := multiplayer.get_remote_sender_id(); if amici.has(id) and n >= 0 and n < GESTI.size() and is_instance_valid(amici[id].nodo): amici[id].nodo.gesto(GESTI[n][1])
 func raggiungi(id: int) -> void:
 	if not puo_raggiungere(id): return
-	var p: Vector3 = amici[id].posto; G.ui.chiudi(); await G.ui.dissolvi(1.0, 0.35)
+	var p: Vector3 = amici[id].posto; var nave := _nave(id); G.ui.chiudi(); await G.ui.dissolvi(1.0, 0.35)
 	if G.pg.sella: G.pg.smonta()
 	if G.pg.modo == "scopa": G.pg.scendi_scopa()
 	G.pg.alzati()
+	if nave != 0 and posto_libero(nave) >= 0: G.gioco._posa(p, G.pg.yaw); sali(nave); await G.ui.dissolvi(0.0, 0.5); return
 	for i in 16:
 		var a := i * 2.4; var q := p + Vector3(cos(a), 0, sin(a)) * (1.8 + i * 0.25); q.y = maxf(G.alt(q.x, q.z), p.y) + 0.3
 		if G.alt(q.x, q.z) > -0.3 and _libero(q): p = q; break
 	var v: Vector3 = amici[id].posto - p; G.gioco._posa(p, atan2(-v.x, -v.z)); await G.ui.dissolvi(0.0, 0.5)
 func _libero(p: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new(); q.collision_mask = 1; q.shape = CapsuleShape3D.new(); q.shape.radius = 0.36; q.shape.height = 1.7; q.transform.origin = p + Vector3(0, 1.05, 0); q.exclude = [G.pg.get_rid()]; return G.pg.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
-func puo_raggiungere(id: int) -> bool: return amici.has(id) and G.pg.modo in ["piedi", "seduto", "scopa"] and amici[id].luogo == _luogo() and not G.in_scuola() and amici[id].posto != Vector3.INF and amici[id].get("ultimo", [0, 0, 0, 0, 0])[4] in [0, 4, 5] and not (G.regia and G.regia.attiva) and G.ui.dial.is_empty() and G.lavori != null and G.lavori.cor.is_empty()
+func puo_raggiungere(id: int) -> bool: return amici.has(id) and G.pg.modo in ["piedi", "acqua", "seduto", "scopa"] and amici[id].luogo == _luogo() and not G.in_scuola() and amici[id].posto != Vector3.INF and (amici[id].get("ultimo", [0, 0, 0, 0, 0])[4] in [0, 4, 5] or (_nave(id) != 0 and posto_libero(_nave(id)) >= 0)) and not (G.regia and G.regia.attiva) and G.ui.dial.is_empty() and G.lavori != null and G.lavori.cor.is_empty()
+
+# ---------- nella stessa barca
+func scafo(di: int) -> Node3D:
+	## la barca di qualcuno: la mia, o quella che vedo sotto di lui
+	if di == multiplayer.get_unique_id(): return G.barca if G.pg != null and G.pg.modo == "barca" else null
+	var n = amici.get(di, {}).get("nodo"); return n.barca if is_instance_valid(n) and n.modo == 2 and is_instance_valid(n.barca) else null
+func sedile(chi: int) -> Variant:
+	## dove sta seduto un passeggero, nel mondo (0: io). Niente se la barca non c'e'
+	var di: int = bordo if chi == 0 else int(amici.get(chi, {}).get("bordo", 0)); if di == 0: return null
+	var b := scafo(di); return null if b == null else b.global_transform * Transform3D(Basis(), Amico.POSTI[sedia if chi == 0 else int(amici[chi].sedia)])
+func posto_libero(di: int) -> int:
+	for k in Amico.POSTI.size(): if not amici.values().any(func(x): return int(x.bordo) == di and int(x.sedia) == k): return k
+	return -1
+func _nave(id: int) -> int:
+	## chi porta la barca su cui sta questo amico: lui, o quello che lo porta
+	var m: int = amici.get(id, {}).get("ultimo", [0, 0, 0, 0, 0])[4]; if m == 2: return id
+	return int(amici[id].bordo) if m == 6 and scafo(int(amici[id].bordo)) != null and int(amici[id].bordo) != multiplayer.get_unique_id() else 0
+func invito() -> Dictionary:
+	## la barca di un amico a portata di mano
+	if not G.pg.modo in ["piedi", "acqua"] or G.pg.sella or in_duello(): return {}
+	var o: Vector3 = G.pg.cam.global_position; var m := 0; var md := 6.0
+	for id in amici:
+		var b := scafo(id); if b == null: continue
+		var v := b.global_position + Vector3(0, 0.6, 0) - o; var d := Vector2(v.x, v.z).length(); if d < md and v.normalized().dot(G.pg.guarda()) > 0.3 and posto_libero(id) >= 0: md = d; m = id
+	return {} if m == 0 else {"id": "bordo", "t": G.Lingua.gia(G.t("Sali in barca con %s") % amici[m].nome), "f": sali.bind(m)}
+func sali(di: int) -> void:
+	var k := posto_libero(di); var b := scafo(di); if k < 0 or b == null: return
+	bordo = di; sedia = k; G.pg.smonta(); if G.pg.immerso: G.pg._emergi()
+	G.pg.modo = "bordo"; _verso = _imbardata(b); G.suono.fai("s_cigolio", -4); G.pg.yaw = _verso + PI; G.ui.suggerisci("Ventus soffia nella vela · {usa} scendi", 6.0)
+func scendi(persa := false) -> void:
+	## a riva se c'e', se no in acqua. Se la barca e' sparita in mare aperto si torna dov'era la terra
+	var b := scafo(bordo); bordo = 0; if G.pg.modo != "bordo": return
+	var y: float = G.pg.yaw; var ferma: Vector3 = G.pg.sicuro; var p: Vector3 = G.barca.riva(b.global_transform if b else Transform3D(Basis(), G.pg.global_position)); G.pg.modo = "piedi"
+	if persa and p.y < 0.0 and ferma != Vector3.INF: G.gioco._posa(ferma, y); G.ui.notifica("La barca non c'è più: sei tornato a riva")
+	else: G.pg.teletrasporta(p, y); G.pg.sicuro = ferma; G.pg._cam_y = p.y + 1.6
+func _imbardata(b: Node3D) -> float: var a := b.global_basis.z; return atan2(a.x, a.z)
+func verso() -> float: return _verso
+func gira() -> float:
+	## di quanto ha virato la barca dall'ultima volta: chi e' seduto gira con lei
+	var b := scafo(bordo); if b == null: return 0.0
+	var y := _imbardata(b); var d := wrapf(y - _verso, -PI, PI); _verso = y; return d
+func _a_bordo(qui: int) -> void:
+	if bordo != 0 and G.pg != null:
+		if G.pg.modo != "bordo": bordo = 0
+		elif scafo(bordo) == null: scendi(true)
+		elif amici.keys().any(func(x): return int(amici[x].bordo) == bordo and int(amici[x].sedia) == sedia and x < multiplayer.get_unique_id()):
+			var k := posto_libero(bordo); if k >= 0: sedia = k
+			else: scendi()
+	# l'acqua non entra nella barca piu' vicina
+	scafo_mare = null; if qui == 0 or G.pg == null or G.in_scuola(): return
+	var o: Vector3 = G.pg.cam.global_position; var md := o.distance_to(G.barca.global_position) if G.barca.pronta else 1e9
+	for id in amici: var b := scafo(id); if b != null and b.global_position.distance_to(o) < md: md = b.global_position.distance_to(o); scafo_mare = b
+	if scafo_mare: G.mare.mat.set_shader_parameter("barca", scafo_mare.global_transform.affine_inverse()); G.mare.mat.set_shader_parameter("barca_on", 1.0)
+func soffia() -> void: if amici.has(bordo): _soffio.rpc_id(bordo)
+@rpc("any_peer", "call_remote", "reliable", 2)
+func _soffio() -> void:
+	var id := multiplayer.get_remote_sender_id(); if amici.has(id) and int(amici[id].bordo) == multiplayer.get_unique_id() and G.pg != null and G.pg.modo == "barca": G.barca.raffica(); G.suono.fai("s_ventus", -4)
 
 # ---------- duelli fra amici
 func in_duello() -> bool: return not duello.is_empty() and Time.get_ticks_msec() >= int(duello.dal)

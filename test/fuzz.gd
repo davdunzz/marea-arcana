@@ -180,13 +180,13 @@ func _scuola() -> void:
 			if randf() < 0.35: g._cerca(); if not g.vicino.is_empty(): g.usa()
 			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_mappa(randf() < 0.3); await fr(3); _premi_a_caso()
 			if randf() < 0.05 and not G.pg.fermo and G.ui.dial.is_empty(): G.ui.mostra_diario(G.ui.Diario.pagine().filter(func(q): return q[1] != 9).pick_random()[1]); await fr(3); _premi_a_caso()
-			await fr(randi_range(15, 60)); _ctrl_s(che)
+			await fr(randi_range(15, 60)); await _ctrl_s(che)
 			if randf() < 0.3: G.magia.rilascia()
 			if G.pg.fermo: await _calma_s()
 		G.pg.auto_mov = Vector2.ZERO
 		if randf() < 0.05 and G.in_scuola() and not G.pg.fermo: G.opz["_prova_salva"] = true; g.salva(); var sv: Dictionary = g._leggi(); if sv.get("dentro", "") != S.dentro: male("salvataggio interno diverso|%s %s" % [sv.get("dentro", ""), S.dentro])
-		if randf() < 0.02 and not G.pg.fermo: G.pg.colpisci(900.0); await fr(10); await _calma_s(); _ctrl_s(che + " svenuto")
-		if randf() < 0.02 and not G.pg.fermo: g.sblocca(); await fr(80); _ctrl_s(che + " sbloccato")
+		if randf() < 0.02 and not G.pg.fermo: G.pg.colpisci(900.0); await fr(10); await _calma_s(); await _ctrl_s(che + " svenuto")
+		if randf() < 0.02 and not G.pg.fermo: g.sblocca(); await fr(80); await _ctrl_s(che + " sbloccato")
 		G.nemici.svuota("")
 	print("FUZZ scuola %s: %d prove, %d problemi %s" % [tp, fatte, err.size(), err]); get_tree().quit(1 if err.size() else 0)
 func _ind(n: String) -> int:
@@ -212,7 +212,10 @@ func _ctrl_s(che: String) -> void:
 		if G.pg.modo in ["piedi", "scopa"] and p.y < G.alt(p.x, p.z) - 1.0: male("sotto terra|%s %s" % [che, p])
 		return
 	var l: Vector3 = S.to_local(p); var pav: float = S.pavimento(p.x, p.z) - S.global_position.y
-	if l.y < pav - 1.2 and not (S.dentro == "cripta" and l.z < -84.0 and l.z > -110.0): male("sotto il pavimento|%s %s" % [che, l.snapped(Vector3.ONE * 0.01)])
+	if l.y < pav - 1.2 and not (S.dentro == "cripta" and l.z < -84.0 and l.z > -110.0):
+		# puo' succedere per un attimo: la rete di sicurezza deve riportarlo su da sola
+		var dov := l; await fr(150); if not G.in_scuola() or S._transito or G.pg.fermo: return
+		p = G.pg.global_position; l = S.to_local(p); pav = S.pavimento(p.x, p.z) - S.global_position.y; if l.y < pav - 0.6: male("sotto il pavimento|%s %s" % [che, dov.snapped(Vector3.ONE * 0.01)])
 	var q: Dictionary = S.STANZE[S.dentro]; if l.x < q.a.x - 3 or l.x > q.b.x + 3 or l.z < q.a.z - 3 or l.z > q.b.z + 3: male("fuori dalla stanza|%s %s %s" % [che, S.dentro, l.snapped(Vector3.ONE * 0.01)])
 	if G.pg.modo != "piedi": male("modo strano dentro|%s %s" % [che, G.pg.modo])
 	if G.mondo.visible: male("mondo visibile da dentro|" + che)

@@ -25,7 +25,8 @@ if sys.argv[1] == 'script':
     # l'inglese: ogni frase del gioco ha la sua traduzione, e quelle composte si riconoscono
     m = subprocess.run([sys.executable, str(R / 'tools/lingua.py'), 'manca'], capture_output=True, text=True); print(m.stdout[-1500:])
     o = subprocess.run([G, '--headless', '--path', str(R), '--script', 'res://test/lingua.gd'], capture_output=True, text=True); print('\n'.join(l for l in o.stdout.split('\n') if 'LINGUA' in l or 'DIVERSO' in l))
-    sys.exit(0 if bene and m.returncode == 0 and o.returncode == 0 else 1)
+    import trappole; tr = trappole.main()      # gli else attaccati all'if sbagliato
+    sys.exit(0 if bene and m.returncode == 0 and o.returncode == 0 and tr == 0 else 1)
 if sys.argv[1] == 'caso':
     # menu, tasti e salvataggi come un giocatore vero, poi migliaia di prove con azioni a caso
     seme = os.environ.get('GITHUB_RUN_NUMBER', '1'); ok = True
