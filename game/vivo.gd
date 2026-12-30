@@ -224,6 +224,7 @@ func lume(e: Dictionary, acceso: bool) -> void:
 	var n: Node3D = e.n
 	if acceso: e.erase("spento"); n.remove_meta("spento"); G.suono.qui("s_ignis", e.p, -8, 1.3, 9); _conta("lumi")
 	else: e.spento = true; n.set_meta("spento", true); G.suono.qui("s_soffio", e.p, -6, 1.2, 8); Fx.emetti(self, {"pos": e.p + Vector3(0, 0.8 if e.che == "braciere" else 1.7, 0), "una": true, "espl": 0.4, "n": 6, "vita": 1.8, "m": Fx.mat_fumo(), "dim": 0.5, "vel": 0.4, "grav": Vector3(0, 0.5, 0), "col": [Color(0.3, 0.3, 0.3, 0), Color(0.3, 0.3, 0.3, 0.4), Color(0.3, 0.3, 0.3, 0)], "anim": true})
+	if G.luoghi.aloni: G.luoghi.aloni.spegni(n, not acceso)
 	for c in n.get_children(): if c is Node3D and c.has_meta("fuoco"): c.visible = acceso
 	if acceso and e.che == "braciere" and not n.get_children().any(func(c): return c.has_meta("fuoco")): Fx.fuoco(n, Vector3(0, 1.0, 0), 0.8)
 	for m in n.find_children("*", "MeshInstance3D", true, false):

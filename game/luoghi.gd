@@ -4,10 +4,15 @@ const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Isole = preload("res://game/isole.gd")
+const Aloni = preload("res://game/aloni.gd")
 var P := {}                        # luoghi della mappa: nome -> Vector3
 var nodi := {}                     # nodi con nome, usati dalle missioni
 var luci: Array = []               # [nodo, scarto, colore, energia, raggio, sempre, fiamma]
 var attive: Array[OmniLight3D] = []
+var faro_l: Node3D                  # la lampada del faro di Portolume: di notte gira sul mare
+const S_LUMI := 1 << 16            # strato di lampioni e lanterne: non fanno ombra alla propria luce
+var aloni: Aloni                    # il velo di luce attorno ai lumi
+const VERE := [[8, 60.0], [12, 80.0], [20, 110.0], [28, 120.0]]      # luci vere accese insieme e fin dove, per livello di qualita'
 var base_luci: Node3D              # fuori da qui: restano accese anche quando il mondo e' nascosto (dentro la scuola)
 var _scene := {}
 var pale: Array = []
@@ -33,6 +38,7 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	if vis <= 0.0: vis = 95.0 if p.begins_with("oggetti/") else 2200.0
 	Mats.portata(n, vis)
 	if p.begins_with("oggetti/") or p == "edifici/fontana": n.set_meta("cosa", p.get_file())
+	if p in ["oggetti/lampione", "oggetti/lanterna"]: _lume(n)
 	if p.begins_with("alberi/") and p != "alberi/madre": _due_modelli(n, vis)
 	elif p.begins_with("oggetti/"): _ombre_corte(n, vis)
 	add_child(n)
@@ -74,7 +80,20 @@ func maga(n: Node3D) -> void: Mats.tinteggia(n, int(absf(n.position.x) * 3.0 + a
 func luce(n: Node3D, sc: Vector3, c: Color, e: float, r: float, sempre := false, fiamma := false) -> void: luci.append([n, sc, c, e, r, sempre, fiamma])
 
 func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
-	var n := metti("oggetti/lampione", x, z, ry, 0, 1, 160, "", y); luce(n, n.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.68, 0.36), 2.4, 12.0)
+	var n := metti("oggetti/lampione", x, z, ry, 0, 1, 160, "", y); luce(n, n.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.66, 0.34), 4.6, 15.0)
+
+func _lume(n: Node3D) -> void: for m in n.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).layers = S_LUMI
+func _lampada_faro() -> void:
+	faro_l = Node3D.new(); add_child(faro_l); faro_l.position = nodi.faro.position + Vector3(0, 30.0, 0)
+	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.86, 0.58, 0.34), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (1 if s else -1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
+	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.82, 0.5)), 7.0); faro_l.add_child(q)
+
+func _fanale(n: Node3D, p: Vector3, s: float) -> void:
+	## un lume a bordo: una lanterna appesa, o (s = 0) la fiamma dentro un fanale che lo scafo ha gia'
+	var f: Node3D
+	if s > 0.0: f = _modello("oggetti/lanterna"); f.scale = Vector3.ONE * s; Mats.portata(f, 160); _lume(f)
+	else: var m := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.17; q.height = 0.46; q.radial_segments = 10; q.rings = 5; q.material = Mats.prendi("lampada"); m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 220; f = m
+	f.position = p; n.add_child(f); luce(f, Vector3(0, 0.22 * maxf(s, 0.4), 0), Color(1.0, 0.66, 0.34), 1.5 + 0.4 * s, 9.0 + 2.0 * s)
 
 func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node3D:
 	var n := metti("oggetti/braciere", x, z, 0, dy, 1, 160, nome)
@@ -97,8 +116,8 @@ func costruisci(nome: String) -> void:
 	for k in G.mondo.dati.luoghi: var v: Array = G.mondo.dati.luoghi[k]; P[k] = Vector3(v[0], v[2], v[1])
 	if nome == "brumaria": load("res://game/paesi.gd").segna_posti(P)
 	base_luci = Node3D.new(); base_luci.name = "luci"; (G.gioco if G.gioco else get_parent()).add_child(base_luci)
-	for i in 8:
-		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
+	for i in VERE[3][0]:
+		var l := OmniLight3D.new(); l.visible = false; l.shadow_enabled = i < 2; l.omni_attenuation = 1.4; l.shadow_caster_mask = 0xFFFFF & ~S_LUMI; l.light_specular = 0.4; l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; base_luci.add_child(l); attive.append(l)
 	if nome == "isola": _isola()
 	elif nome == "arcipelago": var i := Isole.new(); i.name = "isole"; add_child(i); G.isole = i; i.costruisci(self)
 	else:
@@ -106,6 +125,7 @@ func costruisci(nome: String) -> void:
 		for n in _verdi: remove_child(n); n.queue_free()
 		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
+	aloni = Aloni.new(); add_child(aloni); aloni.prepara(luci, galla)
 	G.mondo.radure(load("res://game/erbario.gd").radure(G.mondo.nome))
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -202,7 +222,7 @@ func _brumaria() -> void:
 	var o: Vector3 = P.molo
 	_porto(o); _porto_fitto(o)
 	_interno_taverna(); _interno_bottega()
-	metti("edifici/faro", P.faro.x, P.faro.z, 160, -0.2, 1.25, 4000, "faro")
+	metti("edifici/faro", P.faro.x, P.faro.z, 160, -0.2, 1.25, 4000, "faro"); _lampada_faro()
 	for q in G.mondo.dati.ponti:
 		var a := Vector3(q[0], 0, q[1]); var b := Vector3(q[2], 0, q[3]); var c := (a + b) * 0.5; var l := a.distance_to(b); var an := rad_to_deg(atan2(b.x - a.x, b.z - a.z))
 		var ya := maxf(G.alt(a.x, a.z), 1.2); var yb := maxf(G.alt(b.x, b.z), 1.2)
@@ -312,7 +332,7 @@ func _porto(o: Vector3) -> void:
 	for q in [[-310, 1212], [-298, 1234.6], [-238, 1234.6], [-214, 1212]]: metti("oggetti/bastione", q[0], q[1], 0, 0, 1.0, 700, "", 1.55); lampione(q[0], q[1], rad_to_deg(atan2(-(o.x - 6.0 - q[0]), -(o.z - 20.0 - q[1]))) - 90, 2.5)
 	for i in 3: metti("edifici/molo", o.x - 24 + i * 24, o.z + 31.6, 0, 0, 1, 900, "molo%d" % i, 1.55)
 	a_galla(metti("oggetti/veliero", o.x + 12, o.z + 43, 4, 0, 0.9, 2000, "nave_porto", -2.0), -2.0, 0.45); a_galla(metti("oggetti/veliero2", o.x + 74, o.z + 52, -58, 0, 0.92, 2400, "nave_rada", -2.0), -2.0, 0.45)
-	for q in [[-14, 34, 20], [-33, 36, -30], [31, 31, 8], [-20.6, 41, 4], [45, 20, 48], [57, 4, 66]]: a_galla(metti("oggetti/barchetta", o.x + q[0], o.z + q[1], q[2], 0, 1, 420, "", -0.16), -0.16)
+	for q in [[-14, 34, 20], [-33, 36, -30], [31, 31, 8], [-20.6, 41, 4], [45, 20, 48], [57, 4, 66]]: var b := a_galla(metti("oggetti/barchetta", o.x + q[0], o.z + q[1], q[2], 0, 1, 420, "", -0.16), -0.16); if q[0] in [-14, 31]: _fanale(b, Vector3(0.0, 0.52, 1.1), 1.0)
 	# edifici attorno al piazzale
 	casa("magazzino", o.x - 32, o.z - 26, 90); casa("magazzino", o.x - 29, o.z - 40, 84); casa("casa7", o.x + 49, o.z - 34, -88); casa("casa3", o.x + 50, o.z - 21, -80); metti("oggetti/loggia", o.x + 33, o.z - 19, 90, 0.02, 1, 900, "loggia")
 	for q in [["banco3", 35.4, -19.6, 180], ["banco3", 30.6, -18.4, 0]]: metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], 0.07, 1, 200)
@@ -329,6 +349,10 @@ func _porto(o: Vector3) -> void:
 			metti("oggetti/" + k, o.x + c[0] + u * cos(a) + w * sin(a), o.z + c[1] - u * sin(a) + w * cos(a), c[2] + rng.randf_range(-7, 7), su, 1, 200, "", 1.55 if c[1] > 11.0 else INF)
 	spargi(["sacchi", "sacco", "cesta", "cesta2", "barile3", "sacco_grano", "secchio", "cassa2"], o.x - 12, o.z + 1, 9, 13); spargi(["cesta", "sacchi", "barile2", "cassa3", "secchio", "vaso2"], o.x + 16, o.z - 4, 9, 11)
 	for i in 4: lampione(o.x - 26 + i * 17, o.z + 9.4, 90)
+	# di notte il porto vive di lumi: lampioni sui pontili, fanali e lanterne sulle navi, una lanterna in barca
+	for i in 3: var x: float = o.x - 24 + i * 24; lampione(x + 1.32, o.z + 42.4, 180, 1.55); lampione(x - 1.32, o.z + 30.6, 0, 1.55)
+	for s in [-1.0, 1.0]: _fanale(nodi.nave_porto, Vector3(1.75 * s, 11.72, -17.45), 0.0); _fanale(nodi.nave_porto, Vector3(4.2 * s, 7.75, 0.2), 1.6); _fanale(nodi.nave_rada, Vector3(3.9 * s, 7.35, -0.6), 1.6)
+	_fanale(nodi.nave_rada, Vector3(0, 11.7, -12.7), 2.4)
 
 func _dentro(base: Node3D, lista: Array) -> void:
 	for q in lista: var n := _modello("oggetti/" + q[0]); n.position = Vector3(q[1], q[4] if q.size() > 4 else 0.06, q[2]); n.rotation_degrees.y = q[3]; base.add_child(n); Mats.portata(n, 45.0, 0.0)
@@ -382,24 +406,27 @@ func _process(dt: float) -> void:
 	# accendi solo le luci piu' vicine
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
 	if G.mare and not galla.is_empty(): _dondola(o)
+	if faro_l: faro_l.visible = buio > 0.2 and not G.in_scuola(); faro_l.rotation.y = _t * 0.30; for q in 2: ((faro_l.get_child(q) as MeshInstance3D).mesh as CylinderMesh).material.set_shader_parameter("forza", smoothstep(0.2, 0.7, buio))
+	var dentro: bool = G.in_scuola(); var ve: Array = VERE[0 if dentro else clampi(int(G.opz.get("qualita", 2)), 0, 3)]; var quante: int = ve[0]; var fin: float = ve[1] * ve[1]
+	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density)
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue
 		var w: Vector3 = l[0].global_position + l[1]; var d := w.distance_squared_to(o)
-		if d < 3600.0 and not l[0].has_meta("spento"): c.append([d, w, l])
-	c.sort_custom(func(a, b): return a[0] < b[0])
+		if d < fin and not l[0].has_meta("spento"): c.append([d, w, l])
+	c.sort_custom(func(a, b): return a[0] < b[0]); var oltre: float = c[quante][0] if c.size() > quante else INF      # la prima che resta fuori: chi le si avvicina si spegne piano, senza scatti
 	for i in attive.size():
 		var L := attive[i]
-		if i < c.size():
-			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
+		if i < mini(c.size(), quante):
+			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
-			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((3600.0 - c[i][0]) / 900.0, 0, 1)
+			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
 		else: L.visible = false
 
 func svuota() -> void:
 	for c in get_children(): c.queue_free()
 	if is_instance_valid(base_luci): base_luci.queue_free()
-	nodi.clear(); luci.clear(); attive.clear(); pale.clear()
+	nodi.clear(); luci.clear(); attive.clear(); pale.clear(); faro_l = null; aloni = null
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_PREDELETE:

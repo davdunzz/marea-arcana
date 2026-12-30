@@ -16,5 +16,7 @@ void fragment(){
 	vec3 v=mix(vec3(.030,.040,.036),vec3(.060,.070,.050),r2);v+=vec3(.04,.035,.022)*smoothstep(.45,.8,texture(rumore,u*.6+COLOR.a*7.).r);
 	ALBEDO=mix(v,vec3(.10,.10,.105),pb);ROUGHNESS=mix(.07+.10*r,.55,pb);METALLIC=pb*.6;SPECULAR=mix(.72,.5,pb);
 	float ac=step(.34,h1(vec2(COLOR.a*31.,floor(wp.x/9.)+floor(wp.z/9.)*3.)));vec2 g=vec2(u.x*1.1,u.y*.8);
-	float li=ac*smoothstep(.15,.7,notte)*(.85+.15*sin(TIME*(2.+COLOR.a*2.)+COLOR.a*40.));EMISSION=mix(vec3(1.,.50,.17),vec3(1.,.64,.30),r)*li*(1.-pb)*(1.05+.75*texture(rumore,g*.35+COLOR.a*3.).r)*(.75+.5*r2);
+	float li=ac*smoothstep(.15,.7,notte)*(.85+.15*sin(TIME*(2.+COLOR.a*2.)+COLOR.a*40.));// il lume sta in basso, da qualche parte nella stanza: vicino a lui la lastra e' piu' chiara
+	vec2 lu=u-vec2(.30+.5*h1(vec2(COLOR.a*17.,3.)),.62);float vi=exp(-dot(lu,lu)*2.2);
+	EMISSION=mix(vec3(1.,.44,.13),vec3(1.,.58,.23),r)*li*(1.-pb)*(1.5+1.1*texture(rumore,g*.35+COLOR.a*3.).r+2.2*vi)*(.75+.5*r2);
 }

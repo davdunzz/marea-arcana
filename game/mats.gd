@@ -126,7 +126,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"rete": var m := StandardMaterial3D.new(); m.albedo_texture = _tx("rete_d"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.95; m.metallic_specular = 0.2; return m
 		"veleP", "veleD":
 			var m := StandardMaterial3D.new(); m.albedo_texture = _tx("vele_d"); m.albedo_color = Color(1.55, 1.42, 1.20); m.normal_enabled = true; m.normal_texture = _tx("vele_n"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.roughness = 0.92; m.metallic_specular = 0.25; m.backlight_enabled = true; m.backlight = Color(0.52, 0.45, 0.33); return m
-		"vetroL": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.88, 0.70, 0.16); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.12; m.metallic_specular = 0.7; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.25); m.emission_energy_multiplier = 0.12; return m
+		"vetroL": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.95, 0.88, 0.70, 0.16); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.12; m.metallic_specular = 0.7; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.emission_enabled = true; m.emission = Color(1.0, 0.62, 0.25); m.emission_energy_multiplier = lerpf(0.10, 7.0, _sera); return m
 		"vetroF": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.72, 0.86, 0.80, 0.22); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.05; m.metallic_specular = 0.85; m.rim_enabled = true; m.rim = 0.6; m.rim_tint = 0.2; return m
 		"pozV", "pozR", "pozA", "pozG", "pozP", "pozC":
 			var c: Color = {"pozV": Color(0.10, 0.50, 0.14), "pozR": Color(0.55, 0.03, 0.04), "pozA": Color(0.05, 0.20, 0.62), "pozG": Color(0.75, 0.42, 0.04), "pozP": Color(0.32, 0.07, 0.52), "pozC": Color(0.04, 0.42, 0.46)}[nome]
@@ -191,7 +191,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"oroP": return piatto(Color(0.90, 0.60, 0.18), "metallo", 0.32, 0.85)
 		"rame": return piatto(Color(0.72, 0.38, 0.20), "metallo", 0.35, 0.8)
 		"gemma": return piatto(Color(0.35, 0.85, 1.0), "", 0.1, 0.0, 1.6)
-		"lampada": return piatto(Color(1.0, 0.62, 0.25), "", 0.5, 0.0, 3.2)
+		"lampada": return piatto(Color(1.0, 0.62, 0.25), "", 0.5, 0.0, lerpf(1.2, 5.0, _sera))
 		"vetroV", "vetroR", "vetroA": return piatto(col, "", 0.08, 0.1, 0.35)
 		"pietraR": var m := piatto(col, "pietra", 0.85, 0.0, 0.0, 0.8); m.set_shader_parameter("grana", _tx("terreno_roccia")) if false else null; return m
 		"stendA", "stendV", "stendO", "arazzo", "cuoio", "carta", "cera", "paglia", "nero", "libroR", "libroB", "libroV", "libroG", "libroP": return piatto(col, "stoffa", 0.9)
@@ -319,6 +319,14 @@ static func interno(nome: String, base: Material) -> Material:
 		if smorza.has(nome): s.set_shader_parameter("tinta", (m.get_shader_parameter("colore") as Color) * smorza[nome])
 	_int[k] = o; return o
 
+static var _sera := 0.0
+static func sera(v: float) -> void:
+	## i vetri delle lanterne: accesi col buio (e nelle stanze), appena tiepidi di giorno
+	if absf(v - _sera) < 0.01 and not (v in [0.0, 1.0] and v != _sera): return
+	_sera = v
+	for k in _c:
+		if k.begins_with("vetroL"): (_c[k] as StandardMaterial3D).emission_energy_multiplier = lerpf(0.10, 7.0, v)
+		elif k.begins_with("lampada") and not k.begins_with("lampadaV"): (_c[k] as ShaderMaterial).set_shader_parameter("luminoso", lerpf(1.2, 5.0, v))
 static func lume_nomi(v: float) -> void:
 	## i nomi incisi nei muri si accendono quando arriva Lux
 	for k in _int: if k.begins_with("nomi"): _int[k].set_shader_parameter("lume", v)
