@@ -11,7 +11,7 @@ const ASPETTI := {
 	"notte": [0.42, 0.54, 0.57, 0.60, 0.52, 0.40, 1.0, 0.10, 1.62],
 	"tempesta": [0.47, 0.52, 0.54, 0.49, 0.51, 0.52, 0.80, 0.16, 1.05],
 	"interno": [0.475, 0.50, 0.535, 0.55, 0.51, 0.455, 1.0, 0.08, 1.0],
-	"scuola": [0.475, 0.50, 0.54, 0.545, 0.51, 0.46, 1.0, 0.10, 1.0],
+	"scuola": [0.475, 0.50, 0.53, 0.545, 0.51, 0.46, 1.0, 0.04, 1.05],
 	"sotto": [0.45, 0.535, 0.56, 0.48, 0.525, 0.53, 1.0, 0.10, 1.0],
 }
 var env: Environment
@@ -24,7 +24,7 @@ var _posto := ""; var _centri := PackedFloat32Array()
 func _init(e: Environment) -> void:
 	for i in N: _centri.append((0.25 if i == 0 else N - 0.25 if i == N - 1 else i + 0.5) / N)
 	env = e; for k in ASPETTI: _asp[k] = PackedFloat32Array(ASPETTI[k])
-	_mira = _asp.giorno.duplicate(); _fatto = _mira.duplicate(); _ora = _mira.duplicate(); _fette = _tutta(_ora); _tav["mondo"] = _nuova(_fette)
+	_mira = _asp.giorno.duplicate(); _fatto = _mira.duplicate(); _fatto[0] = 9.0; _ora = _mira.duplicate(); _fette = _tutta(_ora); _tav["mondo"] = _nuova(_fette)
 	for k in ["scuola", "sotto"]: _tav[k] = _nuova(_tutta(_asp[k]))
 	env.adjustment_enabled = true
 
@@ -38,7 +38,7 @@ func passo(s: float, mattina: bool, notte: float, tempesta: float, interno: floa
 		var kg := smoothstep(0.08, 0.42, s); var kn := 1.0 - smoothstep(-0.20, -0.03, s); var kt := tempesta * lerpf(0.9, 0.5, kn); var scarto := 0.0
 		for i in 9: var v := lerpf(lerpf(lerpf(a[i], g[i], kg), n[i], kn), t[i], kt if i < 8 else kt * (1.0 - kn)); v = lerpf(v, d[i], interno); _mira[i] = v; if i < 8: scarto = maxf(scarto, absf(v - _fatto[i]))
 		env.tonemap_exposure = LUCE * lerpf(_mira[8], 1.15, gufo * 0.6)
-		if scarto > 0.10 or subito and scarto > 0.0: _ora = _mira.duplicate(); _fatto = _ora; _b = 0; _fette = _tutta(_ora); _tav.mondo.update(_fette)      # un salto d'ora: tutta e subito, che nessuno la veda arrivare
+		if scarto > 0.10 or subito and scarto > 0.0: _ora = _mira.duplicate(); _fatto = _ora; _b = 0; _fette = _tutta(_ora); _tav.mondo.update(_fette)      # la prima volta, o un salto d'ora: tutta e subito, che nessuno la veda arrivare
 		elif _b > 0 or scarto > 0.003:
 			if _b == 0: _ora = _mira.duplicate()
 			_fette[_b] = _fetta(_b, _ora); _b = (_b + 1) % N
