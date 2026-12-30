@@ -20,7 +20,7 @@ func _ready() -> void:
 			if f.has("pre"): var s := GDScript.new(); s.source_code = "extends RefCounted\nconst G = preload(\"res://game/g.gd\")\nfunc vai(o) -> void:\n\t" + String(f.pre).replace("\n", "\n\t") + "\n"; s.reload(); await s.new().vai(self)
 			if piove >= 0.0 or f.has("pre"): await assesta(14)
 			await foto(f.n, int(f.get("giri", 6)))
-		get_tree().quit(); return
+		print("FINITO"); await get_tree().create_timer(0.5).timeout; OS.kill(OS.get_process_id()); return      # senza salutare: l'uscita normale a volte resta appesa
 	while true:
 		await get_tree().process_frame; OS.delay_msec(60); var f := dir + "/cmd.gd"
 		if not FileAccess.file_exists(f): continue
