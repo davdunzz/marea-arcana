@@ -13,7 +13,7 @@ Ti svegli su uno scoglio senza ricordi. Un diario con le pagine strappate dice c
 
 **Erbe e pozioni.** Dodici erbe da cercare, ognuna col suo posto e la sua ora: funghi che si accendono di notte, foglie di brina sulle nevi, conchiglie che chiacchierano. Un calderone in ogni paese e dieci pozioni da scoprire, tre erbe alla volta: per correre, vedere al buio, respirare sott'acqua, diventare piccoli piccoli.
 
-**Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Ottanta abitanti con facce ed età diverse, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare. Porti, laghi e strade bagnate riflettono quello che hanno davanti, di notte ogni lampione ha il suo alone e fra le case pendono lumini, bandierine e panni stesi.
+**Come appare.** Terreni, pietre, legni, cortecce, foglie, stoffe, mobili, navi, pelle e volti vengono da scansioni e fotografie di oggetti veri. Ottanta abitanti con facce ed età diverse, capelli e barbe ciocca per ciocca, vestiti drappeggiati uno per uno, animali col pelo, un castello e una scuola interi da esplorare, con una Sala Comune dove luci e ombre sono calcolate punto per punto. Porti, laghi e strade bagnate riflettono quello che hanno davanti, di notte ogni lampione ha il suo alone e fra le case pendono lumini, bandierine e panni stesi.
 
 **Le voci.** Più di millenovecento battute recitate in italiano da voci sintetiche: una diversa per ogni personaggio, con le labbra che la seguono. Si regolano da Opzioni › Suono.
 
