@@ -17,8 +17,8 @@ void fragment(){
 	c*=mix(.38,1.75,a.r)*(1.-.62*a.g);c*=mix(1.,.16,smoothstep(.76,1.02,r));c*=smoothstep(pupilla-.035,pupilla+.03,r);
 	vec3 s=vec3(.66,.60,.56)*mix(vec3(1.),vec3(.98,.80,.74),smoothstep(.50,1.,abs(p.x)));s=mix(s,vec3(.48,.13,.10),b.b*.42);s*=mix(.62,1.,smoothstep(.98,1.22,lr));
 	// le palpebre fanno ombra: molta sopra, poca sotto e agli angoli
-	float o=smoothstep(.02,.62,p.y)*.80+smoothstep(-.32,-.75,p.y)*.40+smoothstep(.45,.95,abs(p.x))*.45;o=clamp(o,0.,.88);
-	ALBEDO=mix(s*.82,c*.62,ir)*(1.-o*.84);ROUGHNESS=mix(.16,.045,ir);SPECULAR=mix(.38,.55,ir)*(1.-o*.7);oc=1.-o*.85;AO=oc;AO_LIGHT_AFFECT=.35;
+	float o=smoothstep(-.04,.50,p.y)*.84+smoothstep(-.32,-.75,p.y)*.40+smoothstep(.45,.95,abs(p.x))*.45;o=clamp(o,0.,.88);
+	ALBEDO=mix(s*.60,c*.36,ir)*(1.-o*.84);ROUGHNESS=mix(.16,.045,ir);SPECULAR=mix(.38,.55,ir)*(1.-o*.7);oc=1.-o*.85;AO=oc;AO_LIGHT_AFFECT=.35;
 	ni=normalize((VIEW_MATRIX*MODEL_MATRIX*vec4(normalize(vec3(-i*.75,1.)),0.)).xyz);
 	AMBIENTE
 }

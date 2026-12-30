@@ -83,6 +83,25 @@ def cappe(nome):
             for _ in range(26):Y=Y+(media(Y)-Y)*.55*np.clip(w*1.4,0,1)*(gr>0)
             nv,_=norme(Y);m_=np.isin(g,np.unique(F))&(w[g][:,0]>.01);tot+=int(m_.sum());P=np.where(m_[:,None],Y[g],P);N=np.where(m_[:,None],unit(N*(1-w[g])+nv[g]*w[g]),N);k=w[g][:,0]*m_;M=float(np.iinfo(C.dtype).max) if C.dtype.kind=='u' else 1.;C[:,1]=np.maximum(C[:,1],(np.clip(.82*k,0,1)*M).astype(C.dtype));B[o:o+12*len(P)]=P.astype(np.float32).tobytes();B[on:on+12*len(P)]=N.astype(np.float32).tobytes();B[oc:oc+C.nbytes]=C.tobytes();a['min']=[float(v) for v in P.min(0)];a['max']=[float(v) for v in P.max(0)]
     from scipy.spatial import cKDTree
+    CA=[];NA=[]
+    for m in j['meshes']:
+        for q in m['primitives']:
+            mt=j['materials'][q['material']]['name']
+            if not mt.startswith(('vell3r','lana3r')):continue
+            _,_,P=prendi(q['attributes']['POSITION']);_,_,N=prendi(q['attributes']['NORMAL']);_,_,I=prendi(q['indices']);I=I.reshape(-1,3).astype(int);P=P.astype(float);k=(P[I].mean(1)[:,1]>1.15);X=P[I[k]];n_=unit(np.cross(X[:,1]-X[:,0],X[:,2]-X[:,0]));su=(n_*unit(N[I[k]].mean(1).astype(float))).sum(1)>0
+            for w in((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7)):CA.append(np.einsum('c,ncd->nd',w,X)[su]);NA.append(n_[su])
+    if CA:
+        CA,NA=np.concatenate(CA),np.concatenate(NA);k3=cKDTree(CA);dentro=0
+        for m in j['meshes']:
+            for q in m['primitives']:
+                mt=j['materials'][q['material']]['name']
+                if mt.startswith(('vell3','lana3','cute','jac','cuoio','fibbia','filo')) or not mt.startswith(STOFFE):continue
+                a,o,P=prendi(q['attributes']['POSITION']);P=P.astype(float);z=np.where((P[:,1]>1.18)&(P[:,1]<1.56)&(np.abs(P[:,0])<.52))[0]
+                if not len(z):continue
+                for _ in range(2):
+                    d,i=k3.query(P[z],k=4);f=((P[z][:,None]-CA[i])*NA[i]).sum(2);la=np.sqrt(np.maximum(d**2-f**2,0));sp=np.where((la<.016)&(f>-.007)&(np.abs(f)<.06),f+.0085,0).max(1);n_=NA[i[:,0]];P[z]-=n_*np.maximum(sp,0)[:,None];dentro+=int((sp>0).sum())
+                B[o:o+12*len(P)]=P.astype(np.float32).tobytes();a['min']=[float(v) for v in P.min(0)];a['max']=[float(v) for v in P.max(0)]
+        print('   sotto la cappa',dentro,flush=True)
     if stoffe:
         k=cKDTree(np.concatenate(stoffe))
         for m in j['meshes']:
@@ -90,6 +109,50 @@ def cappe(nome):
                 if j['materials'][q['material']]['name']!='cute':continue
                 a,o,P=prendi(q['attributes']['POSITION']);_,_,N=prendi(q['attributes']['NORMAL']);P=P.astype(float);z=(P[:,1]>1.28)&(P[:,1]<1.53)&(np.abs(P[:,0])<.22);d,_=k.query(P,k=3);d=d.mean(1);s_=np.where(z,sm(.030,.010,d)*.0085,0);giu=int((s_>.001).sum());P=P-unit(N.astype(float))*s_[:,None];B[o:o+12*len(P)]=P.astype(np.float32).tobytes();a['min']=[float(v) for v in P.min(0)];a['max']=[float(v) for v in P.max(0)]
     j['asset'].setdefault('extras',{})['cappe']=1;s=json.dumps(j,separators=(',',':')).encode();s+=b' '*(-len(s)%4);open(p,'wb').write(b'glTF'+struct.pack('<II',2,12+8+len(s)+8+len(B))+struct.pack('<I4s',len(s),b'JSON')+s+struct.pack('<I4s',len(B),b'BIN\0')+bytes(B));print('   pieghe riaperte',tot,' pelle sotto l orlo',giu,flush=True)
+def ricami(nome,periodo=.104):
+    """la strada lungo l'orlo misurata sui lati, non sui punti: il ricamo non si storce, e il giro si chiude su un disegno intero"""
+    from scipy.spatial import cKDTree;from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
+    p=D+nome+'.glb';b=open(p,'rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);t=20+n;B=bytearray(b[t+8:]);tot=0
+    if j['asset'].get('extras',{}).get('ricami'):return
+    for m in j['meshes']:
+        for q in m['primitives']:
+            if not j['materials'][q['material']]['name'].endswith('r'):continue
+            dat={}
+            for k,i in list(q['attributes'].items())+[('I',q['indices'])]:
+                a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];o=v.get('byteOffset',0)+a.get('byteOffset',0);d=CT[a['componentType']];c=1 if k=='I' else {'VEC2':2,'VEC3':3,'VEC4':4}[a['type']];dat[k]=np.frombuffer(bytes(B[o:o+a['count']*c*d().itemsize]),d).reshape(-1,3 if k=='I' else c).copy()
+            P=dat['POSITION'].astype(float);I=dat['I'].astype(int);V=dat['TEXCOORD_1'].astype(float);U=dat['TEXCOORD_0'];_,g=np.unique(np.round(P,5),axis=0,return_inverse=True);g=g.ravel();ng=g.max()+1;X=np.zeros((ng,3));X[g]=P;db=np.full(ng,9.);np.minimum.at(db,g,V[:,0]);F=g[I]
+            # lati di bordo veri: quelli del filo esterno (il risvolto ha la stessa distanza zero, ma sta piu' in dentro)
+            e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);z=(db[e]<1e-5).all(1)&(e[:,0]!=e[:,1]);e=np.unique(np.sort(e[z],1),axis=0);fuori=np.zeros(ng,bool);w=np.unique(F[(db[F]>1e-5).any(1)&(db[F]<9).all(1)]);fuori[w]=True;e=e[fuori[e].all(1)]
+            if len(e)<20:continue
+            vv=np.unique(e);ix=np.full(ng,-1);ix[vv]=np.arange(len(vv));cc=connected_components(coo_matrix((np.ones(len(e)),(ix[e[:,0]],ix[e[:,1]])),(len(vv),len(vv))),False)[1];G=[[] for _ in vv]
+            for a_,b_ in e:G[ix[a_]].append(ix[b_]);G[ix[b_]].append(ix[a_])
+            S0=[];S1=[];A0=[];A1=[];LL=[]
+            for c in np.unique(cc):
+                l=np.where(cc==c)[0]
+                if len(l)<12:continue
+                est=[x for x in l if len(G[x])==1];a_=est[0] if est else l[0];gi=[a_];visti={a_}
+                while True:
+                    s_=[x for x in G[gi[-1]] if x not in visti]
+                    if not s_:break
+                    gi.append(s_[0]);visti.add(s_[0])
+                chi=not est and gi[0] in G[gi[-1]];Y=X[vv[gi]];Y2=np.concatenate([Y,Y[:1]]) if chi else Y;le=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Y2,axis=0),axis=1))];L=le[-1];f=max(1,round(L/periodo))*periodo/L if chi else 1.
+                S0.append(Y2[:-1]);S1.append(Y2[1:]);A0.append(le[:-1]*f);A1.append(le[1:]*f);LL.append(np.full(len(le)-1,L*f if chi else 0.))
+            if not S0:continue
+            S0,S1,A0,A1,LL=[np.concatenate(x) for x in(S0,S1,A0,A1,LL)];vic=np.where(db<.080)[0];kd=cKDTree((S0+S1)/2);_,i=kd.query(X[vic],k=min(8,len(S0)));d_=S1[i]-S0[i];tt=np.clip(((X[vic][:,None]-S0[i])*d_).sum(2)/np.maximum((d_*d_).sum(2),1e-12),0,1);di=np.linalg.norm(S0[i]+d_*tt[...,None]-X[vic][:,None],axis=2);h=np.argmin(di,1);r_=np.arange(len(vic));s1=i[r_,h];ar=A0[s1]+(A1[s1]-A0[s1])*tt[r_,h];AR=np.full(ng,np.nan);AR[vic]=ar;GI=np.zeros(ng);GI[vic]=LL[s1]
+            # si ammorbidisce lungo la stoffa (senza passare la giuntura)
+            e2=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]);e2=np.unique(np.sort(e2,1),axis=0);e2=e2[np.isfinite(AR[e2]).all(1)&(e2[:,0]!=e2[:,1])];bo=db<1e-5
+            for _ in range(10):
+                da=AR[e2[:,1]]-AR[e2[:,0]];ok=np.abs(da)<.12;s_=np.zeros(ng);c_=np.zeros(ng);np.add.at(s_,e2[ok,0],da[ok]);np.add.at(s_,e2[ok,1],-da[ok]);np.add.at(c_,e2[ok,0],1);np.add.at(c_,e2[ok,1],1);AR=AR+np.where(bo,0,s_/np.maximum(c_,1)*.5)
+            V[:,1]=np.where(np.isfinite(AR[g]),AR[g],V[:,1]);T3=V[I][...,1];L3=GI[g[I]].max(1);sal=(T3.max(1)-T3.min(1)>L3*.5)&(L3>0)&(V[I][...,0].min(1)<.075);chi=np.stack([I.ravel(),(np.repeat(sal[:,None],3,1)&(T3<L3[:,None]*.5)).ravel().astype(int)],1);u,inv=np.unique(chi,axis=0,return_inverse=True);inv=inv.ravel();nuovi={k:w[u[:,0]] for k,w in dat.items() if k!='I'};V2=V[u[:,0]];V2[:,1]+=np.where(u[:,1]>0,GI[g[u[:,0]]],0);nuovi['TEXCOORD_1']=V2.astype(np.float32);nuovi['I']=inv.reshape(-1,3).astype(np.uint32);tot+=len(vic)
+            for k,w in nuovi.items():
+                while len(B)%4:B.append(0)
+                i=q['indices'] if k=='I' else q['attributes'][k];a=j['accessors'][i];j['bufferViews'].append({'buffer':0,'byteOffset':len(B),'byteLength':w.nbytes,'target':34963 if k=='I' else 34962});B.extend(w.tobytes());a['bufferView']=len(j['bufferViews'])-1;a.pop('byteOffset',0)
+                if k=='I':a['count']=int(w.size);a['componentType']=5125;a.pop('min',0);a.pop('max',0)
+                else:
+                    a['count']=len(w)
+                    if k=='POSITION':a['min']=[float(x) for x in w.min(0)];a['max']=[float(x) for x in w.max(0)]
+    if not tot:return
+    j['buffers'][0]['byteLength']=len(B)+(-len(B)%4);B.extend(b'\0'*(-len(B)%4));j['asset'].setdefault('extras',{})['ricami']=1;s=json.dumps(j,separators=(',',':')).encode();s+=b' '*(-len(s)%4);open(p,'wb').write(b'glTF'+struct.pack('<II',2,12+8+len(s)+8+len(B))+struct.pack('<I4s',len(s),b'JSON')+s+struct.pack('<I4s',len(B),b'BIN\0')+bytes(B));print('   ricamo liscio su',tot,'punti',flush=True)
 _corpi={}
 def misure(nome):
     """le misure del corpo che il guardaroba ha vestito (sesso, eta', peso, muscoli)"""
@@ -126,7 +189,7 @@ def sottopelle(nome):
                     for f in np.unique(fx):z=fx==f;ce[z]=(F[z][:,1:].max(0)+F[z][:,1:].min(0))/2
                     F[:,1:]=ce+(F[:,1:]-ce)*(1-.13*sm(.36,.44,np.abs(F[:,0]))*sm(.668,.650,np.abs(F[:,0])))[:,None];P[kk]=F
                 B[o:o+12*len(P)]=P.astype(np.float32).tobytes()
-    k_=cKDTree(np.concatenate(st));reg=(P0[Q0][...,1]>1.30).all(1)&(P0[Q0][...,1]<1.565).all(1)&(np.abs(P0[Q0][...,0])<.215).all(1);Q=Q0[reg];UQ=c.uq0[reg];d,_=k_.query(P0,k=3);d=d.mean(1);giu=.0014+.0065*sm(.034,.012,d)+.004*sm(1.545,1.565,P0[:,1]);P1=P0-N0*giu[:,None];ch=np.stack([Q.ravel(),UQ.ravel()],1);u,inv=np.unique(ch,axis=0,return_inverse=True);inv=inv.ravel().reshape(-1,4);v,uu=u.T;I=np.concatenate([inv[:,[0,1,2]],inv[:,[0,2,3]]]);w=W0[v];jj=np.argsort(-w,1)[:,:4];wj=np.take_along_axis(w,jj,1);wj/=np.maximum(wj.sum(1,keepdims=True),1e-9);U=np.c_[c.u0[uu][:,0],1-c.u0[uu][:,1]]
+    k_=cKDTree(np.concatenate(st));reg=(P0[Q0][...,1]>1.352).all(1)&(P0[Q0][...,1]<1.532).all(1)&(np.abs(P0[Q0][...,0])<.215).all(1);Q=Q0[reg];UQ=c.uq0[reg];d,_=k_.query(P0,k=3);d=d.mean(1);giu=.0014+.0065*sm(.034,.012,d)+.016*sm(1.482,1.528,P0[:,1])+.022*sm(1.425,1.365,P0[:,1]);P1=P0-N0*giu[:,None];ch=np.stack([Q.ravel(),UQ.ravel()],1);u,inv=np.unique(ch,axis=0,return_inverse=True);inv=inv.ravel().reshape(-1,4);v,uu=u.T;I=np.concatenate([inv[:,[0,1,2]],inv[:,[0,2,3]]]);w=W0[v];jj=np.argsort(-w,1)[:,:4];wj=np.take_along_axis(w,jj,1);wj/=np.maximum(wj.sum(1,keepdims=True),1e-9);U=np.c_[c.u0[uu][:,0],1-c.u0[uu][:,1]]
     nu={'POSITION':P1[v].astype(np.float32),'NORMAL':N0[v].astype(np.float32),'TEXCOORD_0':U.astype(np.float32),'TEXCOORD_1':np.tile([9.,0.],(len(v),1)).astype(np.float32),'COLOR_0':None,'JOINTS_0':jj,'WEIGHTS_0':wj.astype(np.float32)}
     if cute is None or 'POSITION' not in cute['attributes']:return
     _,_,I0=prendi(cute['indices']);base=0
@@ -174,4 +237,4 @@ def tessuto(nome):
     N.extend(b'\0'*(-len(N)%4));B=N;j['bufferViews']=bv;j['buffers'][0]['byteLength']=len(B);j['asset'].setdefault('extras',{})['tessuto']=1;s=json.dumps(j,separators=(',',':')).encode();s+=b' '*(-len(s)%4);open(p,'wb').write(b'glTF'+struct.pack('<II',2,12+8+len(s)+8+len(B))+struct.pack('<I4s',len(s),b'JSON')+s+struct.pack('<I4s',len(B),b'BIN\0')+bytes(B));print('   trama dritta su',tot,'triangoli',flush=True)
 if __name__=='__main__':
     for n in sys.argv[1:] or [os.path.basename(p)[:-4] for p in sorted(glob.glob(D+'*.glb'))]:
-        if n not in('silente','armatura'):busto(n);cappe(n);sottopelle(n);tessuto(n)
+        if n not in('silente','armatura'):busto(n);cappe(n);sottopelle(n);ricami(n);tessuto(n)

@@ -199,7 +199,7 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
     f=F0[F0[:,5]==MN.index('helper-upper-teeth')];v2,u2,q2=unici(f[:,1:5],f[:,6:10]);R['denti_p']=q3(gioco(V[v2],c));R['denti_n']=qn(normali(V,f[:,1:5])[v2])
     if 'denti' not in COM:comune('denti',uv=UV0[u2],i=tri(q2).ravel(),**{'d_'+k:dl(gioco(VM[k][v2],c)/S,gioco(V[v2],c)/S) for k in FORME})
     k_=f'sopra_{ciglio:02d}';z=np.load(CHIOME+k_+'.npz');R['sopra_p']=q3(gioco((V[z['r']]*z['w'][...,None]).sum(1)+z['o'],c))
-    if k_ not in COM:f=z['f'][:,:4];comune(k_,uv=np.c_[z['uv'][:,0],1-z['uv'][:,1]],i=tri(f).ravel(),c=z['c'],n0=np.round(z['nn']*127)/127,tg=np.c_[np.round(z['tg']*127)/127,np.ones(len(z['tg']))].ravel(),**{'d_'+k:q3(((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1)*S,32768) for k in FORME});lontano(COM[k_],z['k'],f)
+    if k_ not in COM:f=z['f'][:,:4];comune(k_,uv=np.c_[z['uv'][:,0],1-z['uv'][:,1]],i=tri(f).ravel(),c=z['c'],n0=np.round(z['nn']*127)/127,tg=np.c_[np.round(z['tg']*127)/127,np.ones(len(z['tg']))].ravel(),**(lambda X0:{'d_'+k:q3(gioco(X0+((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1),c)-gioco(X0,c),32768) for k in FORME})((V[z['r']]*z['w'][...,None]).sum(1)+z['o']));lontano(COM[k_],z['k'],f)
     for p,m_,kk in(('eyelashes/eyelashes02/eyelashes02.json' if sesso=='f' else 'eyelashes/eyelashes04/eyelashes04.json','ciglia_'+sesso,'ciglia'),):
         A,uv,f=adatta(p,V);v2,u2,q2=unici(f[:,:4],f[:,4:]);R[kk+'_p']=q3(gioco(A[v2],c));R[kk+'_n']=qn(normali(A,f[:,:4])[v2])
         if m_ not in COM:comune(m_,uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),**{'d_'+k:dl(gioco(adatta(p,VM[k])[0][v2],c)/S,gioco(A[v2],c)/S) for k in FORME})
@@ -211,7 +211,8 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
         k_='barba_'+barba_;z=np.load(CHIOME+k_+'.npz');R['barba_p']=q3(gioco((V[z['r']]*z['w'][...,None]).sum(1)+z['o'],c));TT['barba']=k_
         if k_ not in COM:
             f=z['f'][:,:4];K=z['k'];di=1-.35*z['rr'][:,3:4];x=dict(uv=np.c_[z['uv'][:,0],1-z['uv'][:,1]],i=tri(f).ravel(),c=z['c'],n0=np.round(z['nn']*127)/127,tg=np.c_[np.round(z['tg']*127)/127,np.ones(len(z['tg']))].ravel())
-            for k in FB:x['d_'+k]=q3(((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1)*S*di,32768)
+            X0=(V[z['r']]*z['w'][...,None]).sum(1)+z['o'];g0=gioco(X0,c)
+            for k in FB:x['d_'+k]=q3(gioco(X0+((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1)*di,c)-g0,32768)
             comune(k_,**x);lontano(COM[k_],K,f)
     cz=.006
     if capelli:
