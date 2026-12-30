@@ -24,7 +24,7 @@ if __name__=='__main__':
     elif c=='manda':
         sh('git','merge','-q','--no-edit','-X','theirs','interni');l=[]
         for a in sys.argv[2:]:k,_,op=a.partition(':');print(k,round(chiudi(k)/1e6,2),'MB');l.append({'stanza':k,'op':op.replace(',',' '),'n':int(time.time())})
-        json.dump(l,open(F+'forno/lista.json','w'),indent=1);sh('git','add','-A');sh('git','commit','--allow-empty','-qm','Forno: '+' '.join(x['stanza'] for x in l)+');sh('git','push','-q','-u','origin','forno');print('spinto')
+        json.dump(l,open(F+'forno/lista.json','w'),indent=1);sh('git','add','-A');sh('git','commit','--allow-empty','-qm','Forno: '+' '.join(x['stanza'] for x in l));sh('git','push','-q','-u','origin','forno');print('spinto')
     elif c=='ritira':
         T='/tmp/w/ritirate/';shutil.rmtree(T,ignore_errors=True);sh('gh','run','download',sys.argv[2],'-R','davdunzz/marea-arcana','-D',T,dove=R);J=R+'assets/dati/scuola.json';dati=json.load(open(J))
         for g in sorted(glob.glob(T+'*/')):
