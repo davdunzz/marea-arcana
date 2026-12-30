@@ -1,14 +1,14 @@
 {
  "gruppi": [
   {
-   "nome": "dopo-comune",
+   "nome": "q0",
    "ref": "foto",
    "mappa": "brumaria",
-   "q": 3,
+   "q": 0,
    "ris": "1280x720",
    "foto": [
     {
-     "n": "dopo_porta",
+     "n": "q0_porta",
      "l": "cancello",
      "da": [
       0,
@@ -24,7 +24,7 @@
      "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     },
     {
-     "n": "dopo_fuoco",
+     "n": "q0_fuoco",
      "l": "cancello",
      "da": [
       0,
@@ -37,10 +37,19 @@
       -10
      ],
      "ora": 21.0,
-     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-0.4,7.1,25.6), 0.92)\nawait o.fr(90)\nG.pg.pitch = -0.062\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    },
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-2.6,7.1,23.6), 1.25)\nawait o.fr(90)\nG.pg.pitch = -0.05\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    }
+   ]
+  },
+  {
+   "nome": "q1",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 1,
+   "ris": "1280x720",
+   "foto": [
     {
-     "n": "dopo_alto",
+     "n": "q1_porta",
      "l": "cancello",
      "da": [
       0,
@@ -53,10 +62,10 @@
       -10
      ],
      "ora": 21.0,
-     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(2.5,10.6,28.2), 0.567)\nawait o.fr(90)\nG.pg.pitch = -0.327\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     },
     {
-     "n": "dopo_giorno",
+     "n": "q1_fuoco",
      "l": "cancello",
      "da": [
       0,
@@ -68,8 +77,90 @@
       2,
       -10
      ],
-     "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-0.4,7.1,25.6), 0.92)\nawait o.fr(90)\nG.pg.pitch = -0.062\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-2.6,7.1,23.6), 1.25)\nawait o.fr(90)\nG.pg.pitch = -0.05\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    }
+   ]
+  },
+  {
+   "nome": "q2",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 2,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "q2_porta",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    },
+    {
+     "n": "q2_fuoco",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-2.6,7.1,23.6), 1.25)\nawait o.fr(90)\nG.pg.pitch = -0.05\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    }
+   ]
+  },
+  {
+   "nome": "q3",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "q3_porta",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    },
+    {
+     "n": "q3_fuoco",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-2.6,7.1,23.6), 1.25)\nawait o.fr(90)\nG.pg.pitch = -0.05\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     }
    ]
   }
