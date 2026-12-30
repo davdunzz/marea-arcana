@@ -238,7 +238,9 @@ func _a_piedi(dt: float) -> void:
 		if modo != "acqua": modo = "acqua"; if velocity.y < -3.0: G.suono.fai("s_tuffo", -4); Fx.spruzzo(get_parent(), Vector3(global_position.x, li, global_position.z), 0.6, Vector3.UP, 90.0)
 		if (immerso or _t_tetto > 0.6 or ((Input.is_action_pressed("scendi") or auto_scendi) and not fermo and li - G.alt(global_position.x, global_position.z) > 2.6)) and prof > 1.0: _sotto(dt, i, li, correre); return
 		var v := d * (4.6 if correre else 3.2); velocity.x = G.segui(velocity.x, v.x, 4, dt); velocity.z = G.segui(velocity.z, v.z, 4, dt); var su := (prof - 1.32) * 4.0
-		if (Input.is_action_pressed("salta") or auto_salta) and not fermo: su = maxf(su, 1.6); if d.length() > 0.2 and _sporgenza(d.normalized()): velocity = Vector3(d.x * 3.0, 7.6, d.z * 3.0); global_position.y += 0.12; modo = "piedi"; G.suono.fai("s_tuffo", -12, 1.4); move_and_slide(); return
+		var bordo := _sporgenza(d.normalized()) if d.length() > 0.2 and not fermo else -INF; _spinge = _spinge + dt if bordo > -INF and Vector2(get_real_velocity().x, get_real_velocity().z).length() < 1.2 else 0.0
+		if (Input.is_action_pressed("salta") or auto_salta) and not fermo: su = maxf(su, 1.6); _spinge = maxf(_spinge, 1.0)
+		if bordo > -INF and _spinge > 0.35: _spinge = 0.0; velocity = Vector3(d.x * 3.0, sqrt(36.0 * (bordo - global_position.y + 0.25)), d.z * 3.0); global_position.y += 0.12; modo = "piedi"; G.suono.fai("s_tuffo", -12, 1.4); move_and_slide(); return      # si tira su, anche solo spingendo contro la banchina
 		velocity.y = G.segui(velocity.y, clampf(su, -2.5, 3.5), 5, dt); _sciacquo -= dt * d.length()
 		if _sciacquo <= 0.0 and d.length() > 0.2: _sciacquo = 0.85; G.suono.fai("s_bracciata", -10)
 		floor_snap_length = 0.0; move_and_slide(); floor_snap_length = 0.45; _t_tetto = _t_tetto + dt if prof > 2.2 and get_real_velocity().y < 0.25 else 0.0; return      # sotto uno scafo, o sotto la testa della tartaruga: da li' si esce nuotando
@@ -294,10 +296,13 @@ func bolle(p: Vector3, n := 7, dim := 0.07) -> void:
 func _emergi() -> void:
 	immerso = false; _t_tetto = 0.0; spinta_sub = Vector3.ZERO; motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED; floor_snap_length = 0.45; G.suono.fai("s_bracciata", -9, 0.8)
 
-func _sporgenza(d: Vector3) -> bool:
-	## c'e' un bordo basso davanti, su cui tirarsi fuori dall'acqua?
-	var o := global_position + d * 0.95; var li := _acqua(); var q := PhysicsRayQueryParameters3D.create(Vector3(o.x, li + 1.7, o.z), Vector3(o.x, li - 1.2, o.z), 1); q.exclude = [get_rid()]; var h := get_world_3d().direct_space_state.intersect_ray(q)
-	return h and h.normal.y > 0.55 and h.position.y > global_position.y + 0.35 and h.position.y < li + 1.0
+func _sporgenza(d: Vector3) -> float:
+	## c'e' un bordo davanti (uno scoglio, una banchina) su cui tirarsi fuori dall'acqua? A che altezza
+	var o := global_position + d * 0.95; var li := _acqua(); var sp := get_world_3d().direct_space_state; var q := PhysicsRayQueryParameters3D.create(Vector3(o.x, li + 2.3, o.z), Vector3(o.x, li - 1.2, o.z), 1); q.exclude = [get_rid()]; var h := sp.intersect_ray(q)
+	if not h or h.normal.y < 0.55 or h.position.y < global_position.y + 0.35 or h.position.y > li + 1.95: return -INF
+	q.from = h.position + Vector3(0, 0.1, 0); q.to = h.position + Vector3(0, 1.75, 0)
+	return -INF if sp.intersect_ray(q) or test_move(global_transform, Vector3(0, h.position.y - global_position.y + 0.1, 0)) else h.position.y
+var _spinge := 0.0                 # da quanto si nuota contro un bordo
 
 func _gradino(dt: float, d: Vector3) -> void:
 	## sale i gradini bassi senza saltare
