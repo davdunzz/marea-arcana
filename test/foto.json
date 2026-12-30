@@ -1,14 +1,14 @@
 {
  "gruppi": [
   {
-   "nome": "prima-comune",
-   "ref": "main",
+   "nome": "dopo-comune",
+   "ref": "foto",
    "mappa": "brumaria",
    "q": 3,
    "ris": "1280x720",
    "foto": [
     {
-     "n": "prima_porta",
+     "n": "dopo_porta",
      "l": "cancello",
      "da": [
       0,
@@ -24,7 +24,7 @@
      "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     },
     {
-     "n": "prima_fuoco",
+     "n": "dopo_fuoco",
      "l": "cancello",
      "da": [
       0,
@@ -40,7 +40,7 @@
      "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-0.4,7.1,25.6), 0.92)\nawait o.fr(90)\nG.pg.pitch = -0.062\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     },
     {
-     "n": "prima_alto",
+     "n": "dopo_alto",
      "l": "cancello",
      "da": [
       0,
@@ -56,7 +56,7 @@
      "pre": "G.scuola.metti_dentro(\"comune\", Vector3(2.5,10.6,28.2), 0.567)\nawait o.fr(90)\nG.pg.pitch = -0.327\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     },
     {
-     "n": "prima_giorno",
+     "n": "dopo_giorno",
      "l": "cancello",
      "da": [
       0,
