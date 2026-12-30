@@ -8,7 +8,7 @@ func fr(n: int) -> void: for i in n: await get_tree().physics_frame
 func _ready() -> void:
 	get_viewport().disable_3d = true; var opz := {"q": "2", "mappa": "brumaria", "tappa": "libero", "punti": "1.0", "nubi": "1"}
 	for a in OS.get_cmdline_user_args(): var q := a.split("="); if q.size() == 2: opz[q[0]] = q[1]
-	dir = opz.get("dir", dir); DirAccess.make_dir_recursive_absolute(dir); load("res://game/cielo.gd").nubi_q = int(opz.nubi); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; G.opz.qualita = int(opz.q)
+	dir = opz.get("dir", dir); DirAccess.make_dir_recursive_absolute(dir); load("res://game/cielo.gd").nubi_q = int(opz.nubi); G.prova = true; g = load("res://game/gioco.tscn").instantiate(); add_child(g); G.ui.auto_avanza = true; G.opz.qualita = int(opz.q); if opz.has("mezze"): load("res://game/mats.gd").meta_tex = true      # tavole a meta', per computer con poca memoria
 	G.dati = {"tappa": opz.tappa, "incantesimi": G.magia.ORDINE.duplicate(), "mappa": opz.mappa, "pos": [-268, 6, 1205], "yaw": 0.0, "bacchetta": 1, "sigilli": ["a", "b", "c"], "nome": "Davide", "casa": 1, "monete": 40, "ora": 21.0, "cavallo": true, "sveglio2": true}
 	await g._carica_mappa(opz.mappa); await g._entra(); G.nemici.liberi = false; g.applica_opzioni("*")
 	if opz.punti != "no": var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_DISABLED; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA; vp.scaling_3d_scale = float(opz.punti); RenderingServer.directional_shadow_atlas_set_size(2048, true)
