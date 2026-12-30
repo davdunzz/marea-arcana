@@ -1,14 +1,14 @@
 {
  "gruppi": [
   {
-   "nome": "dopo-brumaria-0",
-   "ref": "foto",
+   "nome": "prima-comune",
+   "ref": "main",
    "mappa": "brumaria",
    "q": 3,
    "ris": "1280x720",
    "foto": [
     {
-     "n": "dopo_sc_studio",
+     "n": "prima_porta",
      "l": "cancello",
      "da": [
       0,
@@ -20,118 +20,43 @@
       2,
       -10
      ],
-     "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"studio\", Vector3(15.4,14.1,0), -1.571)\nawait o.fr(90)\nG.pg.pitch = 0.0\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    },
-    {
-     "n": "dopo_sc_scale",
-     "l": "cancello",
-     "da": [
-      0,
-      2,
-      0
-     ],
-     "a": [
-      0,
-      2,
-      -10
-     ],
-     "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"scale\", Vector3(0,0.1,11), 0.0)\nawait o.fr(90)\nG.pg.pitch = 0.1\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    }
-   ]
-  },
-  {
-   "nome": "dopo-brumaria-1",
-   "ref": "foto",
-   "mappa": "brumaria",
-   "q": 3,
-   "ris": "1280x720",
-   "foto": [
-    {
-     "n": "dopo_sc_duelli",
-     "l": "cancello",
-     "da": [
-      0,
-      2,
-      0
-     ],
-     "a": [
-      0,
-      2,
-      -10
-     ],
-     "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"duelli\", Vector3(16.5,0.1,0.6), -1.571)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    },
-    {
-     "n": "dopo_sc_duelli_n",
-     "l": "cancello",
-     "da": [
-      0,
-      2,
-      0
-     ],
-     "a": [
-      0,
-      2,
-      -10
-     ],
-     "ora": 21.5,
-     "pre": "G.scuola.metti_dentro(\"duelli\", Vector3(16.5,0.1,0.6), -1.571)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    }
-   ]
-  },
-  {
-   "nome": "dopo-brumaria-2",
-   "ref": "foto",
-   "mappa": "brumaria",
-   "q": 3,
-   "ris": "1280x720",
-   "foto": [
-    {
-     "n": "dopo_sc_biblioteca",
-     "l": "cancello",
-     "da": [
-      0,
-      2,
-      0
-     ],
-     "a": [
-      0,
-      2,
-      -10
-     ],
-     "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"biblioteca\", Vector3(-16,7.1,0.4), 1.571)\nawait o.fr(90)\nG.pg.pitch = 0.02\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    },
-    {
-     "n": "dopo_sc_comune",
-     "l": "cancello",
-     "da": [
-      0,
-      2,
-      0
-     ],
-     "a": [
-      0,
-      2,
-      -10
-     ],
-     "ora": 12.0,
+     "ora": 21.0,
      "pre": "G.scuola.metti_dentro(\"comune\", Vector3(0,7.1,15), 3.1416)\nawait o.fr(90)\nG.pg.pitch = -0.04\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
-    }
-   ]
-  },
-  {
-   "nome": "dopo-brumaria-3",
-   "ref": "foto",
-   "mappa": "brumaria",
-   "q": 3,
-   "ris": "1280x720",
-   "foto": [
+    },
     {
-     "n": "dopo_sc_pozioni2",
+     "n": "prima_fuoco",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-0.4,7.1,25.6), 0.92)\nawait o.fr(90)\nG.pg.pitch = -0.062\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    },
+    {
+     "n": "prima_alto",
+     "l": "cancello",
+     "da": [
+      0,
+      2,
+      0
+     ],
+     "a": [
+      0,
+      2,
+      -10
+     ],
+     "ora": 21.0,
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(2.5,10.6,28.2), 0.567)\nawait o.fr(90)\nG.pg.pitch = -0.327\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+    },
+    {
+     "n": "prima_giorno",
      "l": "cancello",
      "da": [
       0,
@@ -144,7 +69,7 @@
       -10
      ],
      "ora": 12.0,
-     "pre": "G.scuola.metti_dentro(\"pozioni\", Vector3(-21.6,-3.9,0), 1.571)\nawait o.fr(90)\nG.pg.pitch = -0.02\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
+     "pre": "G.scuola.metti_dentro(\"comune\", Vector3(-0.4,7.1,25.6), 0.92)\nawait o.fr(90)\nG.pg.pitch = -0.062\nG.pg.set_physics_process(false)\nG.pg.velocity = Vector3.ZERO\nawait o.fr(4)\nG.pg._agg_cam(0.0, true)"
     }
    ]
   }
