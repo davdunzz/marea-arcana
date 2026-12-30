@@ -14,6 +14,7 @@ uniform float alto=1.;    // scala
 uniform vec4 case_[8];   // pavimenti delle case aperte: centro x,z e coseno, seno della rotazione
 uniform int n_case=0;
 uniform float ombra_bosco=0.;
+uniform float fissa=0.;   // 1: ciuffi messi a mano ai piedi dei muri (game/minuzie.gd): ci sono anche dove il prato non arriva
 uniform vec4 prato=vec4(0.,0.,1.,1.);   // un prato curato: centro x,z, raggio, quanto e' bassa l'erba
 global uniform vec4 vento;
 global uniform float orologio;
@@ -27,12 +28,12 @@ void vertex(){
 	vec4 ct=textureLod(controllo,mu,0.),bio=textureLod(bioma,mu,0.);float r=INSTANCE_CUSTOM.x,r2=INSTANCE_CUSTOM.y;
 	float y=alt(p);float d=distance(vec3(p.x,y,p.y),occhio);
 	float mac=vn(p*.16),mac2=vn(p*.045+4.);
-	float den=ct.a*(.50+.85*mac);
+	float den=fissa>.5?2.:ct.a*(.50+.85*mac);
 	float k=step(r,den)*(1.-smoothstep(a*.80,a,d+r2*3.))*(da>0.?smoothstep(da-3.,da,d+r2*2.5):1.)*step(.25,y);
 	if(k>0.)for(int i=0;i<n_case;i++){vec2 q=p-case_[i].xy;if(abs(dot(q,vec2(case_[i].z,-case_[i].w)))<3.15&&abs(dot(q,vec2(case_[i].w,case_[i].z)))<4.15)k=0.;}
 	if(k<.02){VERTEX=vec3(0.,-9999.,0.);col=vec3(0.);t=0.;gn=vec3(0.,1.,0.);lon=0.;}
 	else{
-		float hh=alto*(.50+.62*mac2+.42*r2)*mix(.70,1.15,ct.a)*(1.+bio.g*.6)*mix(prato.w,1.,smoothstep(prato.z-8.,prato.z,distance(p,prato.xy)));
+		float hh=alto*(.50+.62*mac2+.42*r2)*mix(fissa>.5?.92:.70,1.15,ct.a)*(1.+bio.g*.6)*mix(prato.w,1.,smoothstep(prato.z-8.,prato.z,distance(p,prato.xy)));
 		t=COLOR.r;vec3 v=mat3(MODEL_MATRIX)*VERTEX*hh;v.y*=k;v.xz*=mix(.6,1.,k);
 		float raff=sin(orologio*1.5+dot(p,vento.xy)*.22)*.5+.5;raff*=sin(orologio*.63+dot(p,vento.xy)*.07+mac*5.)*.35+.75;
 		vec2 pie=vento.xy*(.08+raff*.34)*vento.z+vec2(sin(orologio*4.+r*40.+COLOR.g*9.),cos(orologio*3.6+r2*40.+COLOR.g*7.))*.045*vento.z;

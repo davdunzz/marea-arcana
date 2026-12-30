@@ -41,7 +41,7 @@ func costruisci(l: Node3D) -> void:
 func _casa(p: String, x: float, z: float, ry: float, nome := "", dy := 0.05) -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9
 	for o in [Vector2(0, 0), Vector2(3, 4), Vector2(-3, 4), Vector2(3, -4), Vector2(-3, -4)]: y = maxf(y, G.alt(x + o.x * cos(a) + o.y * sin(a), z - o.x * sin(a) + o.y * cos(a)))
-	var n: Node3D = L.metti("edifici/" + p, x, z, ry, dy, 1.0, 1800.0, nome, y); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0), 8); return n
+	var n: Node3D = L.metti("edifici/" + p, x, z, ry, dy, 1.0, 1800.0, nome, y); Mats.tinteggia(n, int(absf(x) * 3.0 + absf(z) * 5.0), 8); n.set_meta("che", p); n.set_meta("muri", true); return n
 
 func _asse(a: Vector3, b: Vector3, larga := 1.3) -> Node3D:
 	## una passerella: tavola inclinata fra due punti, ci si cammina

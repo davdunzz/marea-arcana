@@ -12,6 +12,7 @@ uniform float cella=2.;
 uniform float da=0.;
 uniform float a=34.;
 uniform float alto=1.;
+uniform float fissa=0.;   // 1: messe a mano ai piedi dei muri (game/minuzie.gd): solo erbacce e qualche fiore, anche dove il prato non arriva
 uniform vec4 case_[8];
 uniform int n_case=0;
 global uniform vec4 vento;
@@ -26,13 +27,14 @@ void vertex(){
 	vec4 ct=textureLod(controllo,mu,0.),bio=textureLod(bioma,mu,0.);float r=INSTANCE_CUSTOM.x,r2=INSTANCE_CUSTOM.y;
 	float y=alt(p),d=distance(vec3(p.x,y,p.y),occhio);float bosco=smoothstep(.3,.7,ct.b),umido=smoothstep(.35,.7,bio.g);
 	float pz=vn(p*.10+31.),fi=ct.a*bio.a*smoothstep(.42,.72,pz),er=ct.a*.22*smoothstep(.35,.8,vn(p*.21+3.)),bo=bosco*.55*smoothstep(.30,.75,vn(p*.13+9.))*(1.-ct.r)*(1.-ct.g),um=umido*ct.a*.5;
-	float den=max(max(fi*.75+er,bo),um)*(1.-bio.b);
+	float den=fissa>.5?2.:max(max(fi*.75+er,bo),um)*(1.-bio.b);
 	float k=step(r,den)*(1.-smoothstep(a*.80,a,d+r2*3.))*step(.25,y);
 	if(k>0.)for(int i=0;i<n_case;i++){vec2 q=p-case_[i].xy;if(abs(dot(q,vec2(case_[i].z,-case_[i].w)))<3.15&&abs(dot(q,vec2(case_[i].w,case_[i].z)))<4.15)k=0.;}
 	if(k<.02){VERTEX=vec3(0.,-9999.,0.);t=0.;gn=vec3(0.,1.,0.);tin=vec3(1.);}
 	else{
 		// quale pianta: a chiazze, con qualche intrusa
 		float s=floor(clamp(vn(p*.045+77.)*1.25-.12+(r2-.5)*.55,0.,.999)*4.);float riga=um>max(fi,bo)?3.:(bo>max(fi*.75,er)?2.:(fract(r2*9.7)<fi/(fi+er+.001)?0.:1.));
+		if(fissa>.5){riga=fract(r2*9.7)<.20?0.:1.;s=floor(fract(r2*13.7+r*3.1)*3.999);}
 		float id=riga*4.+s;float m=MIS[int(id)]*alto*(.70+.55*fract(r2*5.3+r*3.));t=COLOR.r;
 		vec3 v=mat3(MODEL_MATRIX)*VERTEX*m;v.y*=k;UV=(vec2(s,riga)+UV)/4.;
 		vec2 pie=vento.xy*(.05+.16*(.5+.5*sin(orologio*1.4+dot(p,vento.xy)*.25+r*6.)))*vento.z;vec2 g=p-giocatore.xz;pie+=normalize(g+vec2(.001))*(1.-smoothstep(.15,.95,length(g)))*step(abs(y-giocatore.y),1.6)*.9;

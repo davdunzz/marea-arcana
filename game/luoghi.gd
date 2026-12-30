@@ -5,12 +5,16 @@ const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Isole = preload("res://game/isole.gd")
 const Aloni = preload("res://game/aloni.gd")
+const Minuzie = preload("res://game/minuzie.gd")
 var P := {}                        # luoghi della mappa: nome -> Vector3
 var nodi := {}                     # nodi con nome, usati dalle missioni
 var luci: Array = []               # [nodo, scarto, colore, energia, raggio, sempre, fiamma]
 var attive: Array[OmniLight3D] = []
 var faro_l: Node3D                  # la lampada del faro di Portolume: di notte gira sul mare
 const S_LUMI := 1 << 16            # strato di lampioni e lanterne: non fanno ombra alla propria luce
+var lavate: Array = []              # le luci larghe sulle mura della scuola
+var stella: MeshInstance3D          # e la stella in cima
+var minuzie: Minuzie                # erbacce, panni tesi, fumo dei comignoli
 var aloni: Aloni                    # il velo di luce attorno ai lumi
 const VERE := [[8, 60.0], [12, 80.0], [20, 110.0], [28, 120.0]]      # luci vere accese insieme e fin dove, per livello di qualita'
 var base_luci: Node3D              # fuori da qui: restano accese anche quando il mondo e' nascosto (dentro la scuola)
@@ -84,6 +88,9 @@ func luce(n: Node3D, sc: Vector3, c: Color, e: float, r: float, sempre := false,
 func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
 	var n := metti("oggetti/lampione", x, z, ry, 0, 1, 160, "", y); luce(n, n.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.66, 0.34), 4.6, 15.0)
 
+func _lavata(n: Node3D, p: Vector3, e: float, r: float, c := Color(1.0, 0.64, 0.34)) -> void:
+	## una luce larga e senza ombre: di notte scalda un muro grande, anche visto da lontano
+	var l := OmniLight3D.new(); l.position = p; l.light_color = c; l.omni_range = r; l.omni_attenuation = 0.9; l.light_specular = 0.2; l.light_volumetric_fog_energy = 0.3; l.visible = false; l.set_meta("e", e); l.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; n.add_child(l); lavate.append(l)
 func _lume(n: Node3D) -> void: for m in n.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).layers = S_LUMI
 func _lampada_faro() -> void:
 	faro_l = Node3D.new(); add_child(faro_l); faro_l.position = nodi.faro.position + Vector3(0, 30.0, 0)
@@ -128,6 +135,7 @@ func costruisci(nome: String) -> void:
 		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
 	aloni = Aloni.new(); add_child(aloni); aloni.prepara(luci, galla)
+	minuzie = Minuzie.new(); minuzie.prepara(self); add_child(minuzie)
 	G.mondo.radure(load("res://game/erbario.gd").radure(G.mondo.nome))
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -306,6 +314,11 @@ func _brumaria() -> void:
 	_interno_sala(cast)
 	metti("oggetti/statua", 0, 0, ry, 0, 1.35, 900, "", 0).position = cast.transform * Vector3(0, 1.9, 34)
 	for q in [[-14, 20], [14, 20], [-14, 50], [14, 50], [-6, 60], [6, 60], [-9, 4], [9, 4]]: var w: Vector3 = cast.transform * Vector3(q[0], 0, q[1]); var l := metti("oggetti/lampione", w.x, w.z, rng.randf() * 360, 0, 1, 200, "", 92.0); luce(l, l.basis * Vector3(0.55, 2.75, 0), Color(1.0, 0.68, 0.36), 2.4, 13.0)
+	# di notte la scuola si vede da lontano: lampioni lungo il ponte, bracieri sotto le mura, luci larghe che scaldano le torri e una stella sulla guglia piu' alta
+	for i in 10: var w: Vector3 = g - dir * (41 + i * 11.0) + dir.cross(Vector3.UP) * (1.82 if i % 2 else -1.82); lampione(w.x, w.z, ry if i % 2 else ry + 180.0, lerpf(g.y, 92.0, (i + 0.5) / 10.0) + 0.02)
+	for q in [[-16, 79], [16, 79], [-35, 68], [35, 68]]: var w: Vector3 = cast.transform * Vector3(q[0], 0, q[1]); braciere(w.x, w.z)
+	for q in [[-15, 5, 84, 5.0, 30], [15, 5, 84, 5.0, 30], [-42, 5, 76, 4.0, 30], [42, 5, 76, 4.0, 30], [-24, 6, 4, 5.0, 46], [24, 6, 4, 5.0, 46], [0, 46, -30, 5.0, 44]]: _lavata(cast, Vector3(q[0], q[1], q[2]), q[3], q[4])
+	luce(cast, cast.basis * Vector3(0.05, 109.6, -72.0), Color(0.62, 0.82, 1.0), 3.0, 34.0); stella = MeshInstance3D.new(); stella.mesh = Fx.quad(Fx.mat(3, 2.4, "", Color(0.62, 0.82, 1.0)), 5.0); cast.add_child(stella); stella.position = Vector3(0.05, 109.6, -72.0)
 	for i in 4: var w: Vector3 = cast.transform * Vector3([-17, 17, -17, 17][i], 0, [28, 28, 42, 42][i]); metti("alberi/" + ["betulla1", "quercia3"][i % 2], w.x, w.z, i * 80, 0, 0.6, 700, "", 92.0)
 	# ---------- isole e relitto
 	p = P.naufragio; metti("oggetti/veliero", p.x - 70, p.z + 90, 130, -2.5, 1, 2000, "", 0.0).rotation_degrees = Vector3(6, 130, -28); metti("oggetti/tenda", p.x, p.z, 20); campo_fuoco(p.x + 4, p.z + 3)
@@ -411,8 +424,11 @@ func _process(dt: float) -> void:
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
 	if G.mare and not galla.is_empty(): _dondola(o)
 	if faro_l: faro_l.visible = buio > 0.2 and not G.in_scuola(); faro_l.rotation.y = _t * 0.30; for q in 2: ((faro_l.get_child(q) as MeshInstance3D).mesh as CylinderMesh).material.set_shader_parameter("forza", smoothstep(0.2, 0.7, buio))
+	for l in lavate: l.visible = buio > 0.25 and not G.in_scuola(); l.light_energy = l.get_meta("e") * smoothstep(0.25, 0.7, buio)
+	if stella: stella.visible = buio > 0.35
+	if minuzie: minuzie.visible = not G.in_scuola() and int(G.opz.get("qualita", 2)) >= 1; minuzie.passo(G.cielo.ora if G.cielo else 12.0)
 	var dentro: bool = G.in_scuola(); var ve: Array = VERE[0 if dentro else clampi(int(G.opz.get("qualita", 2)), 0, 3)]; var lucido: float = 0.4 - 0.22 * (G.mare.specchio.forza if G.mare and G.mare.specchio else 0.0); var quante: int = ve[0]; var fin: float = ve[1] * ve[1]
-	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density)
+	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density, G.cielo.lumi if G.cielo.env.volumetric_fog_enabled else 0.0)
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue
@@ -423,7 +439,7 @@ func _process(dt: float) -> void:
 	for i in attive.size():
 		var L := attive[i]
 		if i < mini(c.size(), quante):
-			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; var ap: bool = l[6] and l[0].has_meta("all_aperto"); L.omni_range = l[4] * (1.0 + 0.55 * buio if ap else 1.0); L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_volumetric_fog_energy = 1.0 if l[5] else 3.2; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
+			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; var ap: bool = l[6] and l[0].has_meta("all_aperto"); L.omni_range = l[4] * (1.0 + 0.55 * buio if ap else 1.0); L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_volumetric_fog_energy = 1.0 if l[5] else 1.5; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
 			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 + 0.8 * buio if ap else 1.0) * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
 		else: L.visible = false
@@ -431,7 +447,7 @@ func _process(dt: float) -> void:
 func svuota() -> void:
 	for c in get_children(): c.queue_free()
 	if is_instance_valid(base_luci): base_luci.queue_free()
-	nodi.clear(); luci.clear(); attive.clear(); pale.clear(); faro_l = null; aloni = null
+	nodi.clear(); luci.clear(); attive.clear(); pale.clear(); faro_l = null; aloni = null; minuzie = null; stella = null; lavate.clear()
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_PREDELETE:

@@ -106,6 +106,18 @@ func radure(l: Array) -> void:
 			for i in range(maxi(0, int((q[0] - 3.2 + meta) / px)), mini(n - 1, int((q[0] + 3.2 + meta) / px)) + 1):
 				var w := 1.0 - smoothstep(1.3, 3.0, Vector2((i + 0.5) * px - meta - q[0], (j + 0.5) * px - meta - q[1]).length()); if w <= 0.01: continue
 				var p := img_ctrl.get_pixel(i, j); p.a *= 1.0 - w * 0.96; p.r = maxf(p.r, w * 0.38); img_ctrl.set_pixel(i, j, p)
+func solchi(linee: Array) -> void:
+	## quanto si e' lontani dal centro della strada, col segno: sta nel blu della mappa dei campi, da -8 a 8 metri. Serve ai solchi dei carri e all'erba in mezzo
+	var w := img_campi.get_width(); var px := 2.0 * meta / w; if img_campi.has_mipmaps(): img_campi.clear_mipmaps()
+	var vic := {}
+	for l in linee:
+		for s in l.size() - 1:
+			var a := Vector2(l[s][0], l[s][1]); var b := Vector2(l[s + 1][0], l[s + 1][1]); var u := (b - a).normalized(); if u == Vector2.ZERO: continue
+			for j in range(maxi(0, int((minf(a.y, b.y) - 11.0 + meta) / px)), mini(w - 1, int((maxf(a.y, b.y) + 11.0 + meta) / px)) + 1):
+				for i in range(maxi(0, int((minf(a.x, b.x) - 11.0 + meta) / px)), mini(w - 1, int((maxf(a.x, b.x) + 11.0 + meta) / px)) + 1):
+					var q := Vector2((i + 0.5) * px - meta, (j + 0.5) * px - meta); var d := q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b)); if d > 11.0 or vic.get(j * w + i, 99.0) <= d: continue
+					vic[j * w + i] = d; var p := img_campi.get_pixel(i, j); p.b = clampf(0.5 + (d if u.cross(q - a) > 0.0 else -d) / 16.0, 0.0, 1.0); img_campi.set_pixel(i, j, p)
+	var im: Image = img_campi.duplicate(); im.generate_mipmaps(); tex_campi = ImageTexture.create_from_image(im); mat.set_shader_parameter("campi", tex_campi)
 func lastrica(paesi: Dictionary) -> void:
 	## le strade nuove dei paesi: selciato (verde) o terra battuta (rosso), coi bordi irregolari
 	var n := img_ctrl.get_width(); var px := 2.0 * meta / n; if img_ctrl.has_mipmaps(): img_ctrl.clear_mipmaps()

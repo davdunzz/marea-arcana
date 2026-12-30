@@ -24,8 +24,9 @@ static func _fuori(n: Node) -> bool:
 func _metti(i: int, p: Vector3, s: float) -> void: multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), p))
 func spegni(n: Node3D, si: bool) -> void:
 	for i in _posto.get(n, []): multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0) if si else _tinte[i])
-func passo(buio: float, foschia: float) -> void:
-	var f := smoothstep(0.25, 0.7, buio); visible = f > 0.01 and multimesh != null and multimesh.instance_count > 0
+func passo(buio: float, foschia: float, aria: float) -> void:
+	## aria: in ultra la foschia vera attorno ai lumi fa gia' una parte del lavoro
+	var f := smoothstep(0.25, 0.7, buio) * (1.0 - 0.4 * aria); visible = f > 0.01 and multimesh != null and multimesh.instance_count > 0
 	if not visible: return
 	if absf(f - _forza) > 0.005: _forza = f; (material_override as ShaderMaterial).set_shader_parameter("forza", f)
 	(material_override as ShaderMaterial).set_shader_parameter("foschia", foschia)
