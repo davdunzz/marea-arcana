@@ -16,6 +16,7 @@ uniform float lucido=1.;
 varying vec3 wp;
 void vertex(){vec2 q=UV;if(tri){vec3 a=abs(NORMAL);q=(a.y>.6?VERTEX.xz:(a.x>a.z?VERTEX.zy:VERTEX.xy))/metri;}UV=(gira?q.yx:q)*metri*SC[strato];wp=VERTEX;}
 void fragment(){
+	if(rotto(NORMAL))NORMAL=VIEW;
 	vec2 u=UV;float s=float(strato),di=length(VERTEX),ri=RI[strato]*.7*rilievo*(1.-smoothstep(5.,10.,di));vec2 dx=dFdx(UV),dy=dFdy(UV);
 	if(RG[strato]>0.&&!tri)u.x+=fract(sin(floor((UV.y-RO[strato])*RG[strato])*12.9898)*43758.5453);
 	if(ri>.0005&&!tri){vec3 v=vec3(dot(VIEW,TANGENT),dot(VIEW,BINORMAL),dot(VIEW,NORMAL));if(gira)v=v.yxz;float nz=max(abs(v.z),.2);int n=int(mix(16.,7.,nz));vec2 p=vec2(v.x,-v.y)/nz*ri/float(n);float h=0.,pa=1./float(n),z=1.,b=0.,bz=1.;u+=p*float(n)*.30;
@@ -26,4 +27,5 @@ void fragment(){
 	vec3 c=d.rgb*tinta*mix(.80,1.18,m1)*mix(.92,1.06,m2);vec2 nn=gira?n.yx:n.xy;
 	float me=ME[strato];ALBEDO=c;ROUGHNESS=clamp(n.b*RU[strato]*lucido,.08,1.);METALLIC=me;SPECULAR=.42;NORMAL_MAP=vec3(nn,1.);NORMAL_MAP_DEPTH=1.;
 	EMISSION=illumina(c,COLOR,(nn*2.-1.)*1.1,ROUGHNESS,NORMAL,VIEW)*mix(.55,1.,n.a);
+	EMISSION=sano(EMISSION);ALBEDO=sano(ALBEDO);
 }

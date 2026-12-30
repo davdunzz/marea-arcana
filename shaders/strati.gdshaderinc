@@ -36,7 +36,7 @@ void fragment(){
 		c=mix(c,mix(vec3(.040,.046,.018),vec3(.110,.112,.044),d.a*.6+m2*.5)*(.6+.7*m3),mu*.92);ro=mix(ro,.96,mu);n.xy=mix(n.xy,vec2(.5),mu*.45);
 		float w=bagnato*(.55+.45*max(wn.y,0.))*(1.-me);float pz=smoothstep(.55,.35,d.a)*max(wn.y,0.)*bagnato;c*=mix(1.,.58,w*(1.-mu*.4));ro=mix(ro,mix(.34,.10,pz),w*.85);n.xy=mix(n.xy,vec2(.5),pz*.8);}
 #ifdef COTTA
-	c=mix(vec3(dot(c,vec3(.33))),c,.92);EMISSION=illumina(c,COLOR,vec2(n.xy*2.-1.),ro,NORMAL,VIEW)*mix(.55,1.,ao);
+	c=mix(vec3(dot(c,vec3(.33))),c,.92);EMISSION=sano(illumina(c,COLOR,vec2(n.xy*2.-1.),ro,NORMAL,VIEW)*mix(.55,1.,ao));c=sano(c);
 #endif
 	if(me<.5)c=mix(c,.50+.27*(1.-exp((.50-c)/.27)),step(vec3(.50),c));      // nessuna stoffa e nessun muro rimanda piu' luce di quanta ne riceve: i bianchi non brillano da soli
 	ALBEDO=c;ROUGHNESS=clamp(ro,.06,1.);METALLIC=me*(1.-smoothstep(.35,.75,d.r-d.b)*.8);NORMAL_MAP=vec3(n.xy,1.);NORMAL_MAP_DEPTH=1.;
