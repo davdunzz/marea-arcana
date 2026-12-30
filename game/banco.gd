@@ -18,6 +18,8 @@ static func _voci(vp: Viewport) -> Array:
 	r.append(["Erba", func(): return _nascondi(erba)]); r.append(["Alberi e cespugli", func(): return _nascondi(alberi)]); r.append(["Pareti di roccia", func(): return _nascondi(rocce)])
 	if G.luoghi: r.append(["Case, oggetti e persone", func(): return _nascondi([G.luoghi])])
 	if G.mare: r.append(["Mare", func(): return _nascondi([G.mare])])
+	var sp = G.mare.specchio if G.mare else null; r.append(["Riflesso nel porto", func(): sp.spento = true; return func(): sp.spento = false] if sp and sp.forza > 0.0 else [])
+	if G.luoghi and G.luoghi.base_luci and G.cielo.notte > 0.3: r.append(["Lumi accesi", func(): return _nascondi([G.luoghi.base_luci, G.luoghi.aloni])])
 	r.append(["Ombre del sole", func(): l.shadow_enabled = false; return func(): l.shadow_enabled = true] if l.shadow_enabled else [])
 	r.append(["Nebbia nell'aria", func(): e.volumetric_fog_enabled = false; return func(): e.volumetric_fog_enabled = true] if e.volumetric_fog_enabled else [])
 	r.append(["Luce riflessa", func(): e.ssil_enabled = false; return func(): e.ssil_enabled = true] if e.ssil_enabled else [])
@@ -33,7 +35,7 @@ static func _gpu(nodo: Node, vp: Viewport, attesa: int, quanti: int) -> float:
 	while n < attesa or (simili < 3 and n < attesa + 40):
 		await nodo.get_tree().process_frame; var o := Time.get_ticks_usec(); simili = simili + 1 if absi(o - u - prec) < maxi(prec, o - u) * 0.35 else 0; prec = o - u; u = o; n += 1
 	var l := []
-	for i in quanti: await nodo.get_tree().process_frame; l.append(RenderingServer.viewport_get_measured_render_time_gpu(id))
+	for i in quanti: await nodo.get_tree().process_frame; l.append(RenderingServer.viewport_get_measured_render_time_gpu(id) + (G.mare.specchio.ms() if G.mare and G.mare.specchio else 0.0))
 	l.sort(); return l[l.size() / 2]
 
 static func prova(nodo: Node, avviso: Callable) -> void:

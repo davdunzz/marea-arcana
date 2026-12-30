@@ -2748,6 +2748,8 @@
 "Ombre negli angoli": "Corner shadows",
 "Cielo e nuvole": "Sky and clouds",
 "Bagliori": "Glow",
+"Riflesso nel porto": "Harbour reflection",
+"Lumi accesi": "Lit lamps",
 "Bordi lisci": "Smooth edges",
 "*Prova della scheda*": "*Graphics card test*",
 "%s (%d, %d, %d): %.1f ms a fotogramma, con metà dei punti %.1f": "%s (%d, %d, %d): %.1f ms per frame, %.1f with half the pixels",

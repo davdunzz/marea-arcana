@@ -630,7 +630,8 @@ var _flu_giu := 0
 func _fluido(dt: float) -> void:
 	_flu_t += dt; _flu_n += 1; _flu_s = maxf(_flu_s, dt)
 	if _flu_t < 1.0: return
-	var fps := _flu_n / _flu_t; var vp := get_viewport(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()); G.ui.conta(fps, gpu, _flu_s * 1000.0, vp.scaling_3d_scale); G.rapporto.scheda(gpu); _flu_t = 0.0; _flu_n = 0; _flu_s = 0.0
+	var fps := _flu_n / _flu_t; var vp := get_viewport(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()); if gpu > 0.0 and G.mare and G.mare.specchio: gpu += G.mare.specchio.ms()
+	G.ui.conta(fps, gpu, _flu_s * 1000.0, vp.scaling_3d_scale); G.rapporto.scheda(gpu); _flu_t = 0.0; _flu_n = 0; _flu_s = 0.0
 	if not bool(G.opz.get("fluido", true)) or gpu <= 0.0 or G.prova: return
 	var meta := 1000.0 / (float([60, 60, 120, 60][int(G.opz.fps)])) * 0.88; var q := int(G.opz.qualita); var base: float = [0.62, 0.85, 1.0, 1.0][q] * float(G.opz.scala); var nuovo := clampf(_flu * sqrt(meta / gpu), 0.62, 1.0)
 	if nuovo < _flu - 0.03: _flu = lerpf(_flu, nuovo, 0.6)

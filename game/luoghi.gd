@@ -40,7 +40,9 @@ func metti(p: String, x: float, z: float, ry := 0.0, dy := 0.0, s := 1.0, vis :=
 	if p.begins_with("oggetti/") or p == "edifici/fontana": n.set_meta("cosa", p.get_file())
 	if p in ["oggetti/lampione", "oggetti/lanterna"]: _lume(n)
 	if p.begins_with("alberi/") and p != "alberi/madre": _due_modelli(n, vis)
-	elif p.begins_with("oggetti/"): _ombre_corte(n, vis)
+	elif p.begins_with("oggetti/"):
+		_ombre_corte(n, vis)
+		if vis <= 130.0: for m in n.find_children("*", "GeometryInstance3D", true, false): if m.layers == 1: m.layers = 1 << 17      # le minuzie nello specchio d'acqua non si vedrebbero (game/riflesso.gd)
 	add_child(n)
 	if nome != "": nodi[nome] = n
 	return n

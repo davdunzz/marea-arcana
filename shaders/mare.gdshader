@@ -70,7 +70,7 @@ void fragment(){
 	float spes=max(lz-qui,0.);float eff=min(spes,prof*2.2+.05);if(dist>400.)eff=max(eff,prof);
 	vec3 tr=exp(-eff*vec3(.42,.115,.095));
 	vec3 bg=textureLod(schermo,su,0.).rgb;
-	float luce=mix(1.,.035,notte)*(1.-bagnato*.45);
+	float luce=mix(1.,.055,notte)*(1.-bagnato*.45);
 	vec3 dif=mix(basso,fondo,1.-exp(-prof*.105));
 	float sss=pow(clamp(dot(vd,-normalize(vec3(sole.x,.15,sole.z))),0.,1.),3.)*clamp(h*amp*1.4+.25,0.,1.);
 	dif+=vec3(.02,.22,.18)*sss*(1.-notte);dif*=luce;

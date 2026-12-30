@@ -13,13 +13,16 @@ var cam := Camera3D.new()
 var luce := DirectionalLight3D.new()
 var _env: Environment
 var _mani := 0.0
+var spento := false                # la prova della scheda lo ferma un attimo per misurare quanto pesa
 
 func _ready() -> void:
 	use_hdr_2d = true; msaa_3d = Viewport.MSAA_DISABLED; positional_shadow_atlas_size = 0; mesh_lod_threshold = 4.0; render_target_update_mode = SubViewport.UPDATE_DISABLED; size = Vector2i(64, 36); process_priority = 1000; process_mode = Node.PROCESS_MODE_ALWAYS
 	cam.cull_mask = VEDE; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.make_current()
 	luce.shadow_enabled = false; luce.layers = S_SPECCHIO; luce.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; luce.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(luce)
 	_env = G.cielo.env.duplicate(); _env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; _env.tonemap_exposure = 1.0; _env.adjustment_enabled = false; _env.adjustment_color_correction = null; _env.glow_enabled = false
-	_env.ssao_enabled = false; _env.ssil_enabled = false; _env.ssr_enabled = false; _env.volumetric_fog_enabled = false; cam.environment = _env
+	_env.ssao_enabled = false; _env.ssil_enabled = false; _env.ssr_enabled = false; _env.volumetric_fog_enabled = false; cam.environment = _env; RenderingServer.viewport_set_measure_render_time(get_viewport_rid(), true)
+
+func ms() -> float: return RenderingServer.viewport_get_measured_render_time_gpu(get_viewport_rid()) if render_target_update_mode == SubViewport.UPDATE_ALWAYS else 0.0
 
 func _quanto(o: Vector3) -> float:
 	## 1 vicino al porto, sfuma a zero prima di spegnersi
@@ -37,13 +40,13 @@ func _si_vede(c: Camera3D) -> bool:
 
 func _process(dt: float) -> void:
 	var occhio := get_tree().root.get_camera_3d(); var q := int(G.opz.get("qualita", 2)); var f := 0.0
-	if occhio and q >= 2 and not zone.is_empty() and G.mondo and G.mondo.nome == "brumaria" and not G.cielo.sotto and not G.in_scuola() and occhio.global_position.y > 0.12: f = _quanto(occhio.global_position)
+	if occhio and q >= 2 and not spento and not zone.is_empty() and G.mondo and G.mondo.nome == "brumaria" and not G.cielo.sotto and not G.in_scuola(): f = _quanto(occhio.global_position) * smoothstep(0.10, 0.40, occhio.global_position.y)
 	if f != forza:
 		forza = f; G.mare.mat.set_shader_parameter("specchio_f", f)
 		if G.mondo: G.mondo.mat.set_shader_parameter("specchiato", 1.0 if f > 0.0 else 0.0)
 	var va := f > 0.0 and _si_vede(occhio); render_target_update_mode = SubViewport.UPDATE_ALWAYS if va else SubViewport.UPDATE_DISABLED
 	if not va: return
-	var vp := get_tree().root; var s := vp.get_visible_rect().size * minf(vp.scaling_3d_scale, 1.0); var k := (0.5 if q < 3 else minf(0.75, 810.0 / maxf(s.y, 1.0))); var g := Vector2i(maxi(int(s.x * k / 8.0) * 8, 64), maxi(int(s.y * k / 8.0) * 8, 36))
+	var vp := get_tree().root; var s := Vector2(vp.size) * minf(vp.scaling_3d_scale, 1.0); var k := (0.5 if q < 3 else minf(0.75, 810.0 / maxf(s.y, 1.0))); var g := Vector2i(maxi(int(s.x * k / 8.0) * 8, 64), maxi(int(s.y * k / 8.0) * 8, 36))
 	if absi(g.y - size.y) > 24 or absi(g.x - size.x) > 24: size = g
 	var t := occhio.global_transform; var b := t.basis.orthonormalized(); var m := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
 	cam.fov = occhio.fov; cam.near = maxf(occhio.near, 0.1); cam.far = LONTANO[q]; cam.global_transform = Transform3D(Basis(m.call(b.x), -m.call(b.y), m.call(b.z)), Vector3(t.origin.x, -t.origin.y, t.origin.z))
