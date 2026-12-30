@@ -225,11 +225,8 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"quadriA": var m := _std("quadriA_d", "quadriA_n", "", 0.42); m.normal_scale = 0.7; m.metallic_specular = 0.5; return m
 		"fiamma": var m := ShaderMaterial.new(); m.shader = sh("fiammella"); return m
 		"brace": return piatto(Color(1.0, 0.20, 0.03), "pietra", 0.95, 0.0, 1.6)
-	if nome.begins_with("ciglia") or nome.begins_with("sopracciglia"): var m := ShaderMaterial.new(); m.shader = sh("ciglia"); m.set_shader_parameter("tex", _tx(nome)); m.set_shader_parameter("forza", {"ciglia_f": 0.72, "ciglia_m": 0.42}.get(nome, 0.92)); return m
+	if nome.begins_with("ciglia"): var m := ShaderMaterial.new(); m.shader = sh("ciglia"); m.set_shader_parameter("tex", _tx(nome)); m.set_shader_parameter("forza", {"ciglia_f": 0.72, "ciglia_m": 0.42}.get(nome, 0.72)); return m
 	if nome == "barba" or nome.begins_with("sopra_") or nome.begins_with("cap_") and nome.substr(4) in CHIOME: var m := ShaderMaterial.new(); m.shader = sh("chioma"); m.set_shader_parameter("tex", _tx("chioma")); return m
-	if nome.begins_with("cap_") or nome.begins_with("ciglia") or nome.begins_with("sopracciglia") or nome.begins_with("barba"):
-		var m := ShaderMaterial.new(); m.shader = sh("capelli"); m.set_shader_parameter("tex", _tx(nome if nome != "barba_ciocche" else "cap_long01")); if not nome.begins_with("cap_"): m.set_shader_parameter("soglia", 0.80 if nome == "ciglia_m" else (0.55 if nome == "ciglia_f" else 0.30)); m.set_shader_parameter("lucido", 0.15)
-		return m
 	if e_panno(nome) and nome != "cuoio" or nome == "cuoio" and base != null and base.resource_name == "cuoio" and base.albedo_color == Color(1, 1, 1): return _panno(nome)
 	if nome in ["stoffa1", "stoffa2", "stoffa3", "stoffaG", "pagliaC"]:       # cappelli e fazzoletti: un'unita' di UV sono tredici centimetri
 		var m := _panno("lino1" if nome == "pagliaC" else "vell1"); m.set_shader_parameter("trama", 0.24 if nome == "pagliaC" else 0.13); m.set_shader_parameter("ombra_v", 0.0); m.set_shader_parameter("orlo", 0.0)
