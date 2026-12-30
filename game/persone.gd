@@ -75,13 +75,16 @@ static func tintura(c: Color, n := "") -> Color:
 
 static func _tinta(n: String, d: Dictionary, b: Material = null) -> Material:
 	## ogni superficie ha un nome: qui prende il colore di questa persona
-	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25); var rame := smoothstep(0.35, 0.75, peli.s) * smoothstep(0.075, 0.045, peli.h); peli = Color.from_hsv(lerpf(peli.h, 0.070, rame * 0.6), peli.s * (1.0 - 0.45 * peli.s) * (1.0 - 0.26 * rame), peli.v * 0.94)      # il bianco dei vecchi non e' una lampadina
+	var v: Array = d.v; var peli := Color.html(d.peli); var rame := smoothstep(0.35, 0.75, peli.s) * smoothstep(0.075, 0.045, peli.h)
+	if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25)      # il bianco dei vecchi non e' una lampadina
+	peli = Color.from_hsv(lerpf(peli.h, 0.070, rame * 0.6), peli.s * (1.0 - 0.30 * peli.s) * (1.0 - 0.20 * rame), peli.v * 0.94)      # i capelli veri sono piu' smorti di come li si scrive
 	if n == "cute": return _mat("cute" + eta(d), {"tono": Color.html(d.pelle)})
 	if Mats.e_panno(n) and not n.begins_with("cuoio") and n != "maglia" and n != "acciaioP": return _mat(n, {"colore": tintura(Color.html(v[int(n.trim_suffix("r").trim_suffix("o").right(1)) - 1]), n), "oro": tintura(Color.html(d.oro), "oro")})
 	if n.begins_with("stoffa"): return _mat(n, {"colore": tintura(Color.html(v[clampi(int(n.right(1)) - 1, 0, 2) if n != "stoffaG" else 2]), "vell")})
 	if n == "ricamo": return _mat(n, {"colore": tintura(Color.html(v[0]), "vell"), "oro": tintura(Color.html(d.oro), "oro")})
-	if n.begins_with("cap_") or n == "barba": return _mat(n, {"colore": peli})
-	if n.begins_with("sopra_"): return _mat(n, {"colore": peli.lerp(Color(0.10, 0.07, 0.05), 0.18).lerp(Color.html(d.pelle), 0.20), "lucido": 0.35})
+	if n == "barba": return _mat(n, {"colore": peli, "corta": {"corta": 1.0, "pizzetto": 0.8, "ispida": 0.45, "piena": 0.6}.get(String(d.get("testa", {}).get("barba", "")), 0.35)})
+	if n.begins_with("cap_"): return _mat(n, {"colore": peli})
+	if n.begins_with("sopra_"): return _mat(n, {"colore": peli.lerp(Color(0.10, 0.07, 0.05), 0.18).lerp(Color.html(d.pelle), 0.20), "lucido": 0.35, "corta": 0.5})
 	if n.begins_with("ciglia"): return _mat(n, {"colore": Color(0.09, 0.06, 0.045) if n == "ciglia_f" else Color(0.16, 0.11, 0.085)})
 	if n.begins_with("MI_"): return Mats.prendi(n + "#" + String(d.get("t", "808080")))
 	return Mats.prendi(n, b)

@@ -4,6 +4,7 @@ const float FINE_PUNTE=13.;   // metri: oltre, il secondo passaggio non si diseg
 uniform sampler2D tex : filter_linear_mipmap_anisotropic,repeat_disable;
 uniform vec3 colore : source_color=vec3(.3,.2,.12);
 uniform float lucido=1.;
+uniform float corta=0.;      // 1: barbe rasate e corte, peli fini e tutti dello stesso colore
 varying vec3 fv;varying vec3 filo;varying float tono;varying float om;varying float crespo;
 #include "res://shaders/ambiente.gdshaderinc"
 uniform float morbida=1.;   // 1: da vicino le punte e le attaccature le sfuma il secondo passaggio (chioma_m)
@@ -14,15 +15,15 @@ void vertex(){
 #endif
 }
 void fragment(){
-	vec4 t=texture(tex,UV);float mip=max(textureQueryLod(tex,UV).x,0.),piena=step(.875,UV.x)*step(UV.y,.5)*smoothstep(.70,1.,COLOR.a),vic=(1.-smoothstep(FINE_PUNTE*.62,FINE_PUNTE,-VERTEX.z))*morbida;
+	crespo=step(.5,UV.y)*step(.375,UV.x)*step(UV.x,.625);float acuto=max(crespo,corta)*1.5;vec4 t=texture(tex,UV,-acuto);float mip=max(textureQueryLod(tex,UV).x-acuto,0.),piena=step(.875,UV.x)*step(UV.y,.5)*smoothstep(.70,1.,COLOR.a),vic=(1.-smoothstep(FINE_PUNTE*.62,FINE_PUNTE,-VERTEX.z))*morbida;
 #ifdef PUNTE
-	ALPHA=clamp(t.a*(1.+mip*.08)*1.08*COLOR.a,0.,1.)*vic;
+	ALPHA=clamp(t.a*(1.+mip*.08)*mix(1.08,.66,corta)*COLOR.a,0.,1.)*vic;
 #else
-	ALPHA=t.a*(1.+mip*mix(.24,.06,vic))*COLOR.a+piena;ALPHA_SCISSOR_THRESHOLD=mix(.40,.66,vic);ALPHA_ANTIALIASING_EDGE=mix(.22,.10,vic);ALPHA_TEXTURE_COORDINATE=UV*vec2(textureSize(tex,0));
+	ALPHA=t.a*(1.+mip*mix(.24,.06,vic))*COLOR.a+piena;ALPHA_SCISSOR_THRESHOLD=mix(.40,.66+.24*corta,vic);ALPHA_ANTIALIASING_EDGE=mix(.22,.10-.06*corta,vic);ALPHA_TEXTURE_COORDINATE=UV*vec2(textureSize(tex,0));
 #endif
 	if(!FRONT_FACING)NORMAL=-NORMAL;
-	filo=normalize(fv+vec3(1e-6));crespo=step(.5,UV.y)*step(.375,UV.x)*step(UV.x,.625);tono=t.r;om=COLOR.r*mix(.46,1.,t.g);
-	vec3 c=colore*colore*.35+colore*.42;c*=mix(mix(.40,1.46,t.r),mix(.35,2.6,t.r*t.r),crespo)*mix(.84,1.18,COLOR.b)*mix(.68,1.12,COLOR.g);c=mix(c,c*vec3(1.10,1.,.86),(COLOR.b-.5)*.7+COLOR.g*.25);
+	filo=normalize(fv+vec3(1e-6));tono=t.r;om=COLOR.r*mix(.46,1.,t.g);
+	vec3 c=colore*colore*.35+colore*.42;c*=mix(mix(.40,1.46,t.r),mix(.35,2.6,t.r*t.r),crespo)*mix(1.,mix(.84,1.18,COLOR.b),1.-.7*corta)*mix(.68,1.12,COLOR.g);c=mix(c,c*vec3(1.10,1.,.86),(COLOR.b-.5)*.7*(1.-corta)+COLOR.g*.25);
 	ALBEDO=c;ROUGHNESS=mix(.50,.85,crespo);SPECULAR=mix(.26,.12,crespo)*lucido;AO=om;AO_LIGHT_AFFECT=.55;BACKLIGHT=c*.10;
 	AMBIENTE
 }

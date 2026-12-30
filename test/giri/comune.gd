@@ -7,7 +7,7 @@ const SCENE := [
 	[95, [Vector3(-1.9, 8.25, 24.3), Vector3(-7.4, 8.15, 20.9)], [Vector3(-2.9, 8.05, 23.7), Vector3(-7.6, 8.25, 21.0)], 52.0, []],
 	[95, [Vector3(1.75, 8.58, 20.35), Vector3(2.28, 8.52, 21.95)], [Vector3(2.0, 8.57, 20.45), Vector3(2.28, 8.53, 21.95)], 33.0, [2.0, 0.09]],
 	[95, [Vector3(2.7, 8.35, 16.0), Vector3(5.6, 7.95, 18.0)], [Vector3(3.2, 8.15, 16.25), Vector3(5.3, 7.90, 17.8)], 48.0, [2.9, 0.07]],
-	[95, [Vector3(-6.25, 7.98, 21.95), Vector3(-3.98, 8.04, 20.80)], [Vector3(-5.95, 8.00, 21.75), Vector3(-3.96, 8.06, 20.78)], 31.0, [3.0, 0.08]]]
+	[95, [Vector3(-6.30, 8.07, 19.85), Vector3(-3.95, 8.17, 20.94)], [Vector3(-6.00, 8.10, 20.02), Vector3(-3.95, 8.19, 20.90)], 21.0, [3.0, 0.08]]]
 func vai(o) -> void:
 	var k := int(OS.get_environment("SCENA")); var prova := OS.get_environment("PROVA") != ""; var s: Array = SCENE[k]; var n: int = s[0]; var da := int(OS.get_environment("DA")); var fin := int(OS.get_environment("A")) if OS.get_environment("A") != "" else n; seed(77 + k)
 	var chi := [["olmo", Vector3(2.75, 7, 21.85), -140.0, "fermo2", true], ["viola", Vector3(1.75, 7, 22.05), 118.0, "fermo3", false], ["nico", Vector3(-3.95, 7, 20.75), -90.0, "seduto", true], ["kofi", Vector3(-5.55, 7, 24.35), 170.0, "conserte", false], ["fiammetta", Vector3(-6.35, 7, 23.25), 150.0, "seduto", false], ["eudora", Vector3(-1.2, 7, 26.6), -30.0, "fermo3", false], ["livio", Vector3(5.7, 7, 17.4), -90.0, "seduto", false], ["bianca", Vector3(3.5, 7, 17.4), 90.0, "seduto", false], ["tommaso", Vector3(0.55, 7, 23.9), 90.0, "seduto", false]]
