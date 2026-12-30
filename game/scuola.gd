@@ -141,7 +141,7 @@ func _anticipa(l: Array) -> void:
 		if stanze.has(k) or k == "muto" or not (_pacchi.has(k) or _chieste.has(k) and ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_LOADED): continue
 		_prep = k; var s: Node3D = _pacco(k).instantiate(); var t := Time.get_ticks_usec()
 		for m in s.find_children("*", "MeshInstance3D", true, false):
-			Mats.applica_interno(m, false)
+			Mats.applica_interno(m, false, k)
 			if Time.get_ticks_usec() - t > 2500: await get_tree().process_frame; t = Time.get_ticks_usec()
 		await get_tree().process_frame
 		if _prep != k or stanze.has(k):      # nel frattempo si e' usciti, o ci si e' entrati per un'altra via
@@ -155,7 +155,7 @@ func monta(nome: String, s: Node3D = null) -> void:
 	var d: Dictionary = STANZE[nome]; var n := Node3D.new(); n.name = nome; add_child(n); stanze[nome] = n
 	if nome == "muto": _mare_muto(n)
 	else:
-		if s == null: s = _pacco(nome).instantiate(); Mats.applica_interno(s)
+		if s == null: s = _pacco(nome).instantiate(); Mats.applica_interno(s, true, nome)
 		n.add_child(s)
 		for m in s.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nome == "cripta" and int(G.opz.get("qualita", 2)) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # la luce cotta ha gia' le sue ombre: qui servono solo a Lux nella cripta
 		n.set_meta("mesh", s.find_children("*", "MeshInstance3D", true, false))
@@ -163,7 +163,7 @@ func monta(nome: String, s: Node3D = null) -> void:
 	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
 	for q in dati.get(nome, {}).get("fuochi", []): Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome != "muto" and nome != "cripta":
-		var r := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); r.interior = true; r.box_projection = true; r.enable_shadows = false; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = STRATO; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_COLOR; r.ambient_color = d.amb; r.ambient_color_energy = d.e; n.add_child(r)
+		var r := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); r.interior = true; r.box_projection = true; r.enable_shadows = false; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = STRATO; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; n.add_child(r)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome in ["scale", "duelli", "biblioteca", "comune", "studio"]: var sp := Spiragli.new(); n.add_child(sp); sp.prepara(n, n.get_meta("mesh"), (d.a + d.b) * 0.5)
 	if nome == "scale": _monta_scale(n)
 	elif nome == "biblioteca": griglia = _anta_griglia(n)

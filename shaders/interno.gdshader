@@ -1,3 +1,3 @@
 shader_type spatial;
-render_mode cull_disabled,diffuse_burley,ambient_light_disabled;
-#include "interno.gdshaderinc"
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
+#include "res://shaders/interno.gdshaderinc"

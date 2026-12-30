@@ -6,11 +6,13 @@ uniform vec3 colore : source_color=vec3(.3,.2,.12);
 uniform float soglia=.42;
 uniform float lucido=.5;
 uniform float ombreggia=1.;
+#include "res://shaders/ambiente.gdshaderinc"
 void fragment(){
 	vec4 t=texture(tex,UV);float l=t.r;float a=t.a*(1.+max(0.,textureQueryLod(tex,UV).x)*.28);
 	ALPHA=a;ALPHA_SCISSOR_THRESHOLD=soglia;
 	ALBEDO=colore*mix(1.,mix(.28,1.55,l),ombreggia);ROUGHNESS=.62-.2*l*lucido;SPECULAR=.35*lucido;BACKLIGHT=colore*.18;
 	if(!FRONT_FACING)NORMAL=-NORMAL;
+	AMBIENTE
 }
 void light(){
 	float d=dot(NORMAL,LIGHT);float w=clamp((d+.25)/1.25,0.,1.);DIFFUSE_LIGHT+=ATTENUATION*LIGHT_COLOR*w/PI;

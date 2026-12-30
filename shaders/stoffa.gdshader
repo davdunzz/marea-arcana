@@ -11,6 +11,7 @@ uniform float mosso=1.;
 uniform float ruvido=.86;
 global uniform vec4 vento;
 global uniform float orologio;
+#include "res://shaders/ambiente.gdshaderinc"
 void vertex(){
 	float l=COLOR.r*mosso;
 	if(l>.001){vec3 w=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;float t=orologio;float r=.55+.45*sin(t*.9+w.x*.35+w.z*.27);float o=sin(t*2.3+w.x*2.1+w.z*1.7+w.y*3.)*.5+sin(t*3.7+w.x*4.3-w.z*3.1+w.y*5.)*.25;vec3 d=vec3(vento.x,0.,vento.y)*(r*.6+o*.5)*.030*vento.z*l+NORMAL*o*.012*l;VERTEX+=(inverse(MODEL_MATRIX)*vec4(d,0.)).xyz;}
@@ -21,4 +22,5 @@ void fragment(){
 	else{vec3 c=colore*texture(trama,uv).rgb*1.12;ALBEDO=c;ROUGHNESS=ruvido;SPECULAR=.22;NORMAL_MAP=n;NORMAL_MAP_DEPTH=.26;float f=pow(1.-clamp(abs(dot(NORMAL,VIEW)),0.,1.),3.);ALBEDO+=(c*.9+vec3(.012))*f*.8;}
 	BACKLIGHT=colore*.05;
 	if(!FRONT_FACING)ALBEDO*=.55;
+	AMBIENTE
 }

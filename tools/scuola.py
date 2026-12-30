@@ -7,7 +7,7 @@ A=np.array;rg=random.Random(5);PC='pietraCastello'
 COL={'oroP':[.80,.55,.16,1],'libroR':[.16,.045,.035,1],'libroB':[.05,.065,.11,1],'libroV':[.055,.085,.045,1],'libroG':[.23,.145,.07,1],'libroP':[.11,.065,.05,1],'cuoio':[.20,.10,.05,1],'cera':[.94,.89,.76,1],'carta':[.86,.78,.60,1],'casaS':[.5,.5,.5,1],'casaC':[.8,.8,.8,1],'nero':[.02,.02,.025,1],'velluto':[.16,.03,.05,1],'verdeL':[.05,.30,.14,1],'osso':[.75,.70,.58,1]}
 CALDO=(1.0,.72,.46);FUOCO=(1.0,.56,.28);VERDE=(.50,1.0,.60);LUNA=(.56,.72,1.0);ORO=(1.0,.82,.54)
 class St:
-    def __init__(s,nome,c,passo=.85):s.n=nome;s.m=Mesh(nome);s.m.colors.update(COL);s.c=A(c,float);s.lum=[];s.rt=[];s.passo=passo;s.fuochi=[];s.posti={}
+    def __init__(s,nome,c,passo=.85):s.n=nome;s.m=Mesh(nome);s.m.colors.update(COL);s.c=A(c,float);s.lum=[];s.rt=[];s.passo=passo;s.fuochi=[];s.posti={};s.omb=[]
     def luce(s,x,y,z,e,c=CALDO,r=.10,rt=0,fiamma=True):
         """e = luminosita' a un metro; rt = energia della luce vera per persone e oggetti mobili"""
         s.lum.append((x,y,z,e,c,r))
@@ -187,15 +187,16 @@ def applique(st,x,y,z,nx,nz,e=2.6,col=CALDO,rt=0,doppia=True):
         px,pz=x+nx*.30+tx*s*.20,z+nz*.30+tz*s*.20;st.m.tube('oroP',[[x+nx*.05,y-.06,z+nz*.05],[x+nx*.22+tx*s*.12,y-.13,z+nz*.22+tz*s*.12],[px,y-.02,pz]],.018,5);st.m.lathe('oroP',[(.015,0),(.075,.02),(.08,.05)],8,T(px,y-.02,pz));candela(st,px,y+.02,pz,.17)
     st.luce(x+nx*.42,y+.34,z+nz*.42,e,col,.07,rt)
 def corona(st,x,y,z,r=1.6,n=12,ys=None,e=26,rt=0,piani=1,col=CALDO):
-    """lampadario ad anello con candele"""
+    """lampadario ad anello con candele: ogni fiamma fa la sua luce"""
+    fia=[]
     for p in range(piani):
         rr=r*(1-.34*p);yy=y+p*.75;st.m.tube('ferro',[[x+rr*math.cos(a),yy,z+rr*math.sin(a)] for a in np.linspace(0,2*math.pi,25)],.045,6);nn=max(5,int(n*(1-.3*p)))
-        for i in range(nn):a=2*math.pi*(i+.5*p)/nn;px,pz=x+rr*math.cos(a),z+rr*math.sin(a);st.m.lathe('ferro',[(.02,0),(.09,.03),(.095,.06)],7,T(px,yy+.02,pz));candela(st,px,yy+.06,pz,.26)
+        for i in range(nn):a=2*math.pi*(i+.5*p)/nn;px,pz=x+rr*math.cos(a),z+rr*math.sin(a);st.m.lathe('ferro',[(.02,0),(.09,.03),(.095,.06)],7,T(px,yy+.02,pz));candela(st,px,yy+.06,pz,.26);fia.append((px,yy+.42,pz))
         for i in range(4):a=math.pi*i/2+p*.4;st.m.tube('ferro',[[x+rr*math.cos(a),yy,z+rr*math.sin(a)],[x,yy+.95+(.0 if p<piani-1 else .5),z]],.018,5)
     if ys:st.m.tube('ferro',[[x,y+(piani-1)*.75+1.4,z],[x,ys,z]],.028,5)
     st.m.lathe('ferro',[(0,-.35),(.10,-.22),(.05,0),(.05,piani*.75+.7)],8,T(x,y+.2,z))
-    k=4 if r>1.2 else 2
-    for i in range(k):a=2*math.pi*(i+.5)/k;st.luce(x+r*.7*math.cos(a),y+.55,z+r*.7*math.sin(a),e/k,col,.16)
+    for q in fia:st.luce(*q,e/len(fia),col,.03)
+    st.omb.append([round(x,2),round(y+.45,2),round(z,2),round(e,1)])
     if rt:st.rt.append([round(x,2),round(y+.3,2),round(z,2)]+list(col)+[rt,round(5+2.0*math.sqrt(e),1),1])
 def lanterna(st,x,y,z,ys=None,e=3.5,col=CALDO,rt=0,mat='lampada',s=1.):
     m=st.m;m.colors.setdefault('lampadaV',[.35,1.,.5,1]);m.lathe(mat,[(.075*s,.05*s),(.10*s,.16*s),(.075*s,.30*s)],8,T(x,y,z));m.lathe('ferro',[(0,0),(.12*s,.02*s),(.12*s,.05*s),(.09*s,.05*s)],8,T(x,y,z));m.lathe('ferro',[(.13*s,.30*s),(.10*s,.36*s),(.02*s,.46*s),(.02*s,.5*s)],8,T(x,y,z))

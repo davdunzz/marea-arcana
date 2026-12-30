@@ -293,17 +293,37 @@ const FUORI := {"pietraCastello": [1, Vector3(0.96, 1.04, 1.22), 2.0, false], "p
 const DENTRO := {"pietraC": [5, Vector3(0.90, 0.88, 0.84), 2.0, false], "pietraCastello": [1, Vector3(0.92, 0.96, 1.06), 2.0, false], "MI_Brick": [1, Vector3(0.92, 0.94, 1.0), 2.0, false], "MI_UnevenBrick": [0, Vector3(0.82, 0.84, 0.88), 2.0, false], "lastrico": [20, Vector3(0.92, 0.94, 0.96), 2.2, false, 0.50],
 	"legnoS": [9, Vector3(0.42, 0.33, 0.26), 1.7, true, 0.85], "legnoC": [9, Vector3(0.74, 0.55, 0.38), 1.7, true, 0.8], "Wood": [9, Vector3(0.62, 0.46, 0.33), 1.0, true, 0.85, true], "DarkWood": [9, Vector3(0.36, 0.28, 0.22), 1.0, true, 0.8, true], "LightWood": [9, Vector3(0.95, 0.76, 0.54), 1.0, true, 0.9, true], "none": [9, Vector3(0.55, 0.41, 0.30), 1.0, true, 0.85, true],
 	"parquet": [23, Vector3(0.44, 0.41, 0.38), 2.0, false, 0.46], "maiolica": [21, Vector3(1.0, 0.98, 0.96), 2.4, false, 0.36], "voltaBlu": [6, Vector3(0.10, 0.16, 0.34), 2.0, false], "cuoio": [26, Vector3(1.0, 0.9, 0.8), 1.0, false], "velluto": [24, Vector3(0.50, 0.08, 0.10), 0.8, false], "calce": [6, Vector3(1.10, 1.06, 0.98), 2.0, false]}
-static var _cera_: Shader
-static func _cera() -> Shader:
-	## i pavimenti: la stessa pietra cotta, ma riflettono la stanza (la sonda della stanza e, dove e' acceso, lo schermo)
-	if _cera_ == null: _cera_ = Shader.new(); _cera_.code = sh("interno_s").code.replace("ambient_light_disabled", "specular_schlick_ggx").replace("	EMISSION=illumina(", "	IRRADIANCE=vec4(0.,0.,0.,1.);SPECULAR=.55;\n	EMISSION=illumina(")
-	return _cera_
-static func interno(nome: String, base: Material) -> Material:
+static var _mappe := {}
+static func _stesa(o: Shader) -> Shader:
+	## lo stesso shader, con la luce presa dalle tavole invece che dai vertici
+	if not _mappe.has(o): var m := Shader.new(); m.code = o.code.replace("shader_type spatial;", "shader_type spatial;\n#define MAPPA"); _mappe[o] = m
+	return _mappe[o]
+static var _luci := {}
+static func luce(stanza: String) -> Array:
+	## le tavole della luce di una stanza, gia' compresse per la scheda video: candele e fuochi, finestre, direzione. Vuoto se non ci sono
+	if _luci.has(stanza): return _luci[stanza]
+	var o := []; _luci[stanza] = o; var f := FileAccess.open("res://assets/luce/%s.bin" % stanza, FileAccess.READ)
+	if f == null or DisplayServer.get_name() == "headless": return o
+	if f.get_32() != 0x3143554C: push_error("[luce] rovinata " + stanza); return o
+	var meta := meta_tex or rilievo < 0.5
+	for k in 6:
+		var w := f.get_32(); var h := f.get_32(); var fo := f.get_32(); var n := f.get_32(); var z := f.get_32()
+		if (k >= 3) != meta: f.seek(f.get_position() + z); continue
+		o.append(ImageTexture.create_from_image(Image.create_from_data(w, h, false, fo, f.get_buffer(z).decompress(n, FileAccess.COMPRESSION_ZSTD))))
+	return o
+static func interno(nome: String, base: Material, stanza := "") -> Material:
+	if stanza != "":      # la stessa superficie, con la luce di quella stanza
+		var ks := "%s@%s%s" % [stanza, nome, base.albedo_color.to_html() if base is BaseMaterial3D else ""]
+		if not _int.has(ks):
+			var b := interno(nome, base)
+			if b is ShaderMaterial and not luce(stanza).is_empty(): b = b.duplicate(); b.shader = _stesa(b.shader); var l := luce(stanza); for i in 3: b.set_shader_parameter(["luce_l", "luce_f", "luce_g"][i], l[i])
+			_int[ks] = b
+		return _int[ks]
 	var k: String = nome + (base.albedo_color.to_html() if base is BaseMaterial3D else "")
 	if _int.has(k): return _int[k]
 	nome = nome.get_slice("~", 0)
 	if DENTRO.has(nome):
-		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = _cera() if nome in ["lastrico", "parquet", "maiolica"] else sh("interno_s"); _int[k] = s
+		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = sh("interno_s"); _int[k] = s
 		for x in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["strato", q[0]], ["tinta", q[1]], ["metri", q[2]], ["gira", q[3]], ["rilievo", rilievo], ["lucido", q[4] if q.size() > 4 else 1.0], ["tri", q.size() > 5]]: s.set_shader_parameter(x[0], x[1])
 		return s
 	if nome.begins_with("strati") or nome.begins_with("arredi"):          # arredi scansionati: stesso materiale, luce dai vertici
@@ -356,10 +376,12 @@ static func prepara_scuola() -> void:
 	for n in ["strati", "strati2", "arrediA", "arrediB", "vetrata", "oroP", "soffitto", "tappetoS", "nero", "gonfaloni", "ferro", "piombo", "voltaBlu", "libri", "mappamondo", "vetroC", "nomi", "muto", "pietraCastello", "pietraS", "legnoS", "legnoC", "pietraC", "lastrico", "parquet", "maiolica"]: _tieni.append(interno(n, null))
 	_tieni.append(_tx("nomi_m"))
 
-static func applica_interno(n: Node, figli := true) -> void:
+static func applica_interno(n: Node, figli := true, stanza := "") -> void:
 	if n is MeshInstance3D and n.mesh:
-		for i in n.mesh.get_surface_count(): var b: Material = n.mesh.surface_get_material(i); n.set_surface_override_material(i, interno(b.resource_name if b else "none", b))
-	if figli: for c in n.get_children(): applica_interno(c)
+		for i in n.mesh.get_surface_count():
+			var b: Material = n.mesh.surface_get_material(i); var stesa: bool = stanza != "" and n.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_CUSTOM0
+			n.set_surface_override_material(i, interno(b.resource_name if b else "none", b, stanza if stesa else ""))
+	if figli: for c in n.get_children(): applica_interno(c, true, stanza)
 
 static var pelo_fin := 30.0         # fin dove si vede il pelo degli animali (0: spento)
 static func applica(n: Node, mappa := {}) -> void:
@@ -398,7 +420,7 @@ static func qualita(q: int, albero: SceneTree) -> void:
 	for m in albero.get_nodes_in_group("pelosi"): m.visibility_range_end = maxf(pelo_fin, 0.01); m.visible = pelo_fin > 0.0
 	rilievo = [0.0, 0.0, 1.0, 1.0][q]
 	for k in _c: if _c[k] is ShaderMaterial and (String(k).begins_with("strati") or _c[k].shader == sh("strato")): _c[k].set_shader_parameter("rilievo", rilievo)
-	for k in _int: if _int[k] is ShaderMaterial and _int[k].shader in [sh("interno_s"), sh("strati_i")]: _int[k].set_shader_parameter("rilievo", rilievo)
+	for k in _int: if _int[k] is ShaderMaterial and _int[k].get_shader_parameter("rilievo") != null and not (_int[k].get_shader_parameter("rilievo") is Texture2D): _int[k].set_shader_parameter("rilievo", rilievo)
 	for m in albero.get_nodes_in_group("due_livelli"): portata(m.get_parent(), 0.0)
 static func portata(n: Node, vis: float, margine := 6.0) -> void:
 	## fin dove si vede un modello, tenendo conto dei due livelli. Tra i due niente margine: chi compare proprio a quella distanza (un taglio di scena, un viaggio) non vedrebbe ne' l'uno ne' l'altro

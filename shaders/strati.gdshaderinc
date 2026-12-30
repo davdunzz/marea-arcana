@@ -15,7 +15,14 @@ instance uniform vec3 muro : instance_index(6)=vec3(1.);      // ogni casa ha il
 instance uniform float scuri : instance_index(7)=-1.;         // e la vernice dei suoi scuri
 instance uniform float tetto_ : instance_index(8)=-1.;        // e il colore del tetto
 varying flat int st;varying flat float scorre;varying flat int tn;varying flat vec3 tv;varying vec3 wp;varying vec3 wn;
-void vertex(){st=clamp(int(UV2.x+.5),0,NS-1);scorre=step(fract(UV2.x+.01),.1)*RG[st];tn=clamp(int(UV2.y+.5),0,NT-1);tv=TI[(st==17&&scuri>=0.)?int(scuri+.5):tn];if(st>=6&&st<=8)tv*=muro;if(st>=12&&st<=14&&tetto_>=0.)tv=TI[int(tetto_+.5)];if(st==14)tv*=.70;UV*=SC[st];wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
+#ifndef COTTA
+#include "res://shaders/ambiente.gdshaderinc"
+#endif
+void vertex(){
+#ifdef COTTA
+	LUCE_V
+#endif
+	st=clamp(int(UV2.x+.5),0,NS-1);scorre=step(fract(UV2.x+.01),.1)*RG[st];tn=clamp(int(UV2.y+.5),0,NT-1);tv=TI[(st==17&&scuri>=0.)?int(scuri+.5):tn];if(st>=6&&st<=8)tv*=muro;if(st>=12&&st<=14&&tetto_>=0.)tv=TI[int(tetto_+.5)];if(st==14)tv*=.70;UV*=SC[st];wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;wn=normalize(MODEL_NORMAL_MATRIX*NORMAL);}
 void fragment(){
 	vec2 u=UV;float s=float(st),di=length(VERTEX);float ri=RI[st]*.75*rilievo*(1.-smoothstep(7.,15.,di))*smoothstep(.06,.38,dot(VIEW,NORMAL));vec2 dx=dFdx(UV),dy=dFdy(UV);
 	// le file orizzontali di pietre e lastre scorrono a caso l'una sull'altra: la scansione non si riconosce mai
@@ -36,9 +43,12 @@ void fragment(){
 		c=mix(c,mix(vec3(.040,.046,.018),vec3(.110,.112,.044),d.a*.6+m2*.5)*(.6+.7*m3),mu*.92);ro=mix(ro,.96,mu);n.xy=mix(n.xy,vec2(.5),mu*.45);
 		float w=bagnato*(.55+.45*max(wn.y,0.))*(1.-me);float pz=smoothstep(.55,.35,d.a)*max(wn.y,0.)*bagnato;c*=mix(1.,.58,w*(1.-mu*.4));ro=mix(ro,mix(.34,.10,pz),w*.85);n.xy=mix(n.xy,vec2(.5),pz*.8);}
 #ifdef COTTA
-	c=mix(vec3(dot(c,vec3(.33))),c,.92);EMISSION=sano(illumina(c,COLOR,vec2(n.xy*2.-1.),ro,NORMAL,VIEW)*mix(.55,1.,ao));c=sano(c);
+	c=mix(vec3(dot(c,vec3(.33))),c,.92);mat3 Mm=mat3(VIEW_MATRIX*MODEL_MATRIX);vec3 Nm=normalize(NORMAL*Mm),Vm=normalize(VIEW*Mm);vec2 nq=(n.xy*2.-1.)*1.;vec3 Pm=normalize((TANGENT*nq.x+BINORMAL*nq.y+NORMAL*sqrt(max(1.-dot(nq,nq),.05)))*Mm);vec3 Lq,Sq;LUCE(ro)IRRADIANCE=vec4(sano(Lq),1.);EMISSION=sano(Sq*ao);c=sano(c);
 #endif
 	if(me<.5)c=mix(c,.50+.27*(1.-exp((.50-c)/.27)),step(vec3(.50),c));      // nessuna stoffa e nessun muro rimanda piu' luce di quanta ne riceve: i bianchi non brillano da soli
 	ALBEDO=c;ROUGHNESS=clamp(ro,.06,1.);METALLIC=me*(1.-smoothstep(.35,.75,d.r-d.b)*.8);NORMAL_MAP=vec3(n.xy,1.);NORMAL_MAP_DEPTH=1.;
 	AO=ao*mix(COLOR.r,1.,cotta);AO_LIGHT_AFFECT=.35;SPECULAR=mix(.42,.5,me)*mix(.5,1.,ao);
+#ifndef COTTA
+	AMBIENTE
+#endif
 }

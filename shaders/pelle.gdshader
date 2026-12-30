@@ -8,6 +8,7 @@ uniform sampler2D rumore : filter_linear_mipmap,repeat_enable;
 uniform vec3 tono : source_color=vec3(.85,.62,.48);
 uniform float sudore=.0;
 
+#include "res://shaders/ambiente.gdshaderinc"
 void fragment(){
 	vec3 t=texture(tex,UV).rgb/.45;vec3 v=COLOR.rgb*1.6;
 	vec3 to=mix(vec3(dot(tono,vec3(.3,.5,.2))),tono,.80);
@@ -16,6 +17,7 @@ void fragment(){
 	float m=texture(rumore,UV*9.).r;c*=mix(.94,1.05,m);float l=dot(t,vec3(.33));
 	ALBEDO=c;ROUGHNESS=mix(clamp(.50+.10*m+(1.-clamp(l,0.,1.))*.25,.3,.9),.30,sudore);SPECULAR=.34;NORMAL_MAP=vec3(nn*.5+.5,1.);NORMAL_MAP_DEPTH=1.;
 	float f=pow(1.-clamp(dot(NORMAL,VIEW),0.,1.),4.);ALBEDO+=tono*f*.08;
+	AMBIENTE
 }
 void light(){
 	float d=dot(NORMAL,LIGHT);vec3 w=clamp((vec3(d)+vec3(.34,.16,.10))/(1.+vec3(.34,.16,.10)),0.,1.);
