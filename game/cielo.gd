@@ -3,6 +3,7 @@ extends Node3D
 const Saetta = preload("res://game/saetta.gd")
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
+const Colore = preload("res://game/colore.gd")
 const POTENZA := 2.5               # il sole prima di entrare nell'aria: la stessa cifra dello shader del cielo
 # la stessa aria dello shader, per la luce del sole e il colore della foschia
 const BR := Vector3(5.802e-6, 13.558e-6, 33.1e-6); const BO := Vector3(0.650e-6, 1.881e-6, 0.085e-6); const RT := 6371e3
@@ -40,6 +41,7 @@ var fosco := 0.0                  # 1: l'alba non colora niente (la notte della 
 var luce: DirectionalLight3D
 var amb: WorldEnvironment
 var env: Environment
+var colore: Colore                 # l'aspetto dell'immagine finita, che cambia con l'ora e col posto
 var sky_m: ShaderMaterial
 var pioggia: GPUParticles3D
 var neve: GPUParticles3D
@@ -73,6 +75,7 @@ func _ready() -> void:
 	env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 1.8; env.ssao_power = 1.6; env.ssao_light_affect = 0.12
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_EXPONENTIAL; env.fog_aerial_perspective = 0.55; env.fog_sky_affect = 0.0; env.fog_sun_scatter = 0.18
 	env.adjustment_enabled = true; env.adjustment_saturation = 1.14; env.adjustment_contrast = 1.02; env.ambient_light_color = Color(0.62, 0.60, 0.55); env.ambient_light_sky_contribution = 0.72
+	colore = Colore.new(env)
 	pioggia = _gocce(3200, Vector3(22, 1, 22), 1.0, Vector3(0.012, 0.55, 1), Color(0.75, 0.85, 0.95, 0.30), 21.0, 0.0)
 	neve = _gocce(1800, Vector3(20, 1, 20), 6.0, Vector3(0.035, 0.035, 1), Color(1, 1, 1, 0.85), 2.4, 1.2)
 
@@ -126,6 +129,7 @@ func _process(dt: float) -> void:
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
 		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02; env.volumetric_fog_enabled = den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3)
+	colore.passo(s, ora < 12.0, notte, tempesta, interno, gufo, "scuola" if not _scuola.is_empty() else "sotto" if sotto else "mondo", dt == 0.0)
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)

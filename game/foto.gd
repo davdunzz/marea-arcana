@@ -38,7 +38,7 @@ func _input(e: InputEvent) -> void:
 
 func _filtra() -> void:
 	var f: Array = FILTRI[filtro]; var e: Environment = G.cielo.env; e.adjustment_saturation = f[1]; e.adjustment_contrast = f[2]; e.adjustment_brightness = f[3]
-	if f[4] == null: e.adjustment_color_correction = null
+	if f[4] == null: e.adjustment_color_correction = G.cielo.colore.tavola()      # senza filtro resta il colore dell'ora
 	else: var g := Gradient.new(); g.colors = PackedColorArray(f[4]); g.offsets = PackedFloat32Array([0, 0.5, 1]); var t := GradientTexture1D.new(); t.gradient = g; t.width = 256; e.adjustment_color_correction = t
 
 func _process(dt: float) -> void:
