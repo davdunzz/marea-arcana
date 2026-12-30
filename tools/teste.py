@@ -48,6 +48,8 @@ FORME={'bocca':{ES+'mouth-open':.62},'o':{ES+'mouth-pursing':.75,ES+'mouth-open'
 ACC={'treccine':'elvs_double_mh_braid','francese':'elvs_french_braid_variation','crocchia':'elvs_reverse_french_braid_bun','nodo':'rehmanpolanski_hair_bun_brown','caschetto':'toigo_curled_under_bob'}
 # le pettinature a ciocche prendono il posto di quelle di MakeHuman, che erano gusci dipinti (tools/umani/chiome.py)
 CHIOME='/home/claude/fonti/chiome/';NUOVI={'short01':['corti'],'short02':['mossi'],'short03':['medi'],'short04':['tirati'],'bob01':['caschetto2'],'bob02':['caschetto2'],'caschetto':['caschetto2'],'long01':['lunghi','ondulati'],'ponytail01':['coda'],'crocchia':['crocchia2'],'nodo':['crocchia2'],'francese':['treccia'],'treccine':['trecce'],'afro01':['ricci']}
+COPRE=('medi','caschetto2','lunghi','ondulati','ricci')
+def schiaccia(G):sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/umani');import chiome;return chiome.schiaccia(G)
 def pettina(nome,capelli):l=NUOVI.get(capelli);return capelli if not l else l[sum(map(ord,nome))%len(l)]
 @functools.lru_cache(None)
 def proxy(p):
@@ -175,16 +177,20 @@ def comune(k,**a):
     if k not in COM:COM[k]={n:(v.astype(np.int32) if v.dtype.kind in 'iu' else v.astype(np.float32)) for n,v in a.items()}
 def gira(P):return q3(P)
 _VN=None
+def lontano(com,K,q2):
+    """da lontano: meno anelli per ciocca, poi una ciocca si' e una no"""
+    for n_,pas,ogni in((1,2,1),(2,4,2)):
+        o=[q2[K[:,0]<0]];m=(K[:,0]>=0)&(K[:,0]%ogni==0);Kq,Qq=K[m],q2[m];g_=Kq[:,0].astype(np.int64)*64+Kq[:,1]//pas;_,i0=np.unique(g_,return_index=True);i1=np.r_[i0[1:],len(g_)]-1;o.append(np.c_[Qq[i0][:,:2],Qq[i1][:,2:]]);com['l%d'%n_]=tri(np.concatenate(o)).reshape(-1,3)[:,::-1].ravel().astype(np.int32)
 def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=None,ciglio=1,capelli=None,rosa=1.0,barba_=None,testa_=None,occhiali_=False,orecchini_=False,lum=.2):
     ws=dict(BUONO);ws.update(tratti or {});V=somma(V0,macro(sesso,eta,etnia or {'caucasian':1.0},peso,muscoli));V=somma(V,ws);c=V[NK].mean(0);N=normali(V,BODY[:,1:5]);R={}
-    VM={k:somma(V,w) for k,w in FORME.items()} if any(k not in COM for k in('viso','denti',f'sopracciglia{ciglio:02d}','ciglia_'+sesso)) or barba_ else None
+    VM={k:somma(V,w) for k,w in FORME.items()} if any(k not in COM for k in('viso','denti',f'sopra_{ciglio:02d}','ciglia_'+sesso)) or barba_ else None
     dl=lambda A,B:np.where((np.linalg.norm((A-B)*S,axis=1)<2.5e-4)[:,None],0,q3((A-B)*S,32768))
     tx=pelle_tex(pelle or {'m':'g' if eta<1.3 else('m' if eta<1.7 else 'v'),'f':'g' if eta<1.3 else('m' if eta<1.7 else 'v')}[sesso]+sesso);CV=campiona(tx,UV0);rif=np.median(CV[np.unique(TUV[(V0[TESTA][...,2]>1.0).all(1)])],0);mos=(MOSSE[TESTA]).any(1)
     for mn,sel in(('viso',mos),('nuca',~mos)):
         v,u,q=unici(TESTA[sel],TUV[sel]);P=gioco(V[v],c);r=np.ones((len(v),3))       # il disegno della pelle sta nella texture: nei vertici restano labbra, guance e ombra della barba
         lb=np.clip(LABBRA[v]*1.5-.35,0,1)[:,None]*(V0[v][:,2:3]>1.0);kl=.42 if sesso=='f' else .16;r=r*(1-lb*kl)+lb*kl*(np.array([.95,.46,.46]) if sesso=='f' else np.array([.90,.58,.53]));gu=(np.clip(GUANCE[v]*1.2,0,1)*.13*rosa)[:,None];r=r*(1+gu*np.array([.35,-.55,-.45]));na=(np.clip(NASO[v]-.3,0,1)*.10*rosa)[:,None];r=r*(1+na*np.array([.3,-.6,-.5]))
         if barba_:b=(np.clip(BARBA+BAFFI if barba_ not in('baffi','baffoni') else BAFFI,0,1)[v]*.50*(1-min(lum*1.25,1)))[:,None];r=r*(1-b)
-        ib=((UV0[u][:,0]<.16)&(UV0[u][:,1]>.5)|(UV0[u][:,0]>.75)&(UV0[u][:,1]<.16))[:,None];r=np.where(ib,r*np.array([.30,.16,.15]),r);R[mn+'_p']=q3(P);R[mn+'_n']=qn(N[v]);R[mn+'_c']=np.c_[np.round(np.clip(r/1.6,0,1)*64)/64,np.ones(len(r))].astype(np.float32)
+        ib=((UV0[u][:,0]<.16)&(UV0[u][:,1]>.5)|(UV0[u][:,0]>.75)&(UV0[u][:,1]<.16))[:,None];r=np.where(ib,r*np.array([.30,.16,.15]),r);R[mn+'_p']=q3(P if capelli is None or pettina(nome,capelli) not in COPRE else schiaccia(P));R[mn+'_n']=qn(N[v]);R[mn+'_c']=np.c_[np.round(np.clip(r/1.6,0,1)*64)/64,np.ones(len(r))].astype(np.float32)
         if mn not in COM:
             j,w=pesi(P);x=dict(id=v,uv=np.c_[UV0[u][:,0],1-UV0[u][:,1]],i=tri(q).ravel(),j=j.ravel(),w=w.ravel())
             if mn=='viso':
@@ -192,32 +198,21 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
             comune(mn,**x)
     f=F0[F0[:,5]==MN.index('helper-upper-teeth')];v2,u2,q2=unici(f[:,1:5],f[:,6:10]);R['denti_p']=q3(gioco(V[v2],c));R['denti_n']=qn(normali(V,f[:,1:5])[v2])
     if 'denti' not in COM:comune('denti',uv=UV0[u2],i=tri(q2).ravel(),**{'d_'+k:dl(gioco(VM[k][v2],c)/S,gioco(V[v2],c)/S) for k in FORME})
-    for p,m_,kk in((f'eyebrows/eyebrow0{ciglio:02d}/eyebrow0{ciglio:02d}.json',f'sopracciglia{ciglio:02d}','sopra'),('eyelashes/eyelashes02/eyelashes02.json' if sesso=='f' else 'eyelashes/eyelashes04/eyelashes04.json','ciglia_'+sesso,'ciglia')):
+    k_=f'sopra_{ciglio:02d}';z=np.load(CHIOME+k_+'.npz');R['sopra_p']=q3(gioco((V[z['r']]*z['w'][...,None]).sum(1)+z['o'],c))
+    if k_ not in COM:f=z['f'][:,:4];comune(k_,uv=np.c_[z['uv'][:,0],1-z['uv'][:,1]],i=tri(f).ravel(),c=z['c'],n0=np.round(z['nn']*127)/127,tg=np.c_[np.round(z['tg']*127)/127,np.ones(len(z['tg']))].ravel(),**{'d_'+k:q3(((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1)*S,32768) for k in FORME});lontano(COM[k_],z['k'],f)
+    for p,m_,kk in(('eyelashes/eyelashes02/eyelashes02.json' if sesso=='f' else 'eyelashes/eyelashes04/eyelashes04.json','ciglia_'+sesso,'ciglia'),):
         A,uv,f=adatta(p,V);v2,u2,q2=unici(f[:,:4],f[:,4:]);R[kk+'_p']=q3(gioco(A[v2],c));R[kk+'_n']=qn(normali(A,f[:,:4])[v2])
         if m_ not in COM:comune(m_,uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),**{'d_'+k:dl(gioco(adatta(p,VM[k])[0][v2],c)/S,gioco(A[v2],c)/S) for k in FORME})
     A,uv,f=adatta('eyes/Low-Poly/Low-Poly.json',V);pv=[]
     for s,b in((1,'l'),(-1,'r')):
         g=f[(A[f[:,:4]][...,0]*s>0).all(1)];v2,u2,q2=unici(g[:,:4],g[:,4:]);P2=gioco(A[v2],c);o=(P2.max(0)+P2.min(0))/2;ra=(P2.max(0)-P2.min(0))[0]/2;N2=P2-o;N2/=np.linalg.norm(N2,axis=1,keepdims=True);pv+=[*o,ra];comune('occhio_'+b,p=q3((P2-o)/ra),n=qn(N2),uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel())
-    R['occhi']=np.array(pv,np.float32);R['tipo']=dict(sopra=f'sopracciglia{ciglio:02d}',ciglia='ciglia_'+sesso);TT=R['tipo']
-    if barba_:
-        r=np.random.default_rng(11);dv={x:i for i,x in reversed(list(enumerate(np.concatenate([COM['viso']['id'],COM['nuca']['id']]))))}
-        def gus(masc,lun,strati,giu=.75):
-            k_=f'pelo_{barba_}'
-            if k_ in COM:return
-            f=TESTA[(masc[TESTA]>.02).sum(1)>=2];v=np.unique(f);ix=np.full(len(V0),-1);ix[v]=np.arange(len(v));comune(k_,da=np.array([dv[x] for x in v]),uv=np.c_[np.arctan2(V0[v][:,0],V0[v][:,2]+.1)*2.6,V0[v][:,1]*1.55],m=masc[v],l=lun[v]*masc[v]**.6,i=tri(ix[f]).ravel(),s=np.array([strati]),g=np.array([giu]))
-        zz=np.zeros(len(V0));M=np.clip(BARBA+BAFFI,0,1)
-        if barba_=='ispida':gus(M*.62,zz+.0045,2,.4)
-        elif barba_=='corta':gus(M*.9,.012+.010*MENTO,5)
-        elif barba_=='pizzetto':gus(np.clip(BARBA*np.exp(-((_ax/.27)**6))+BAFFI,0,1),.012+.030*MENTO,6)
-        elif barba_ in('piena','lunga'):gus(M,.022+.024*MENTO,7)
-        else:gus(BAFFI,zz+.010,5,.6)
-        TT['pelo']=f'pelo_{barba_}';cc=[]
-        if barba_=='lunga':k=np.where((BARBA>.45)&(_y<6.62)&(_zz>.75))[0];k=r.choice(k,min(280,8*len(k)),p=(lambda p:p/p.sum())((.25+MENTO[k])));cc.append(ciocche(V,VM,N,c,k,[(.10+.17*math.exp(-(abs(V0[a][0])/.32)**2))*r.uniform(.8,1.1) for a in k],3,.0115))
-        if barba_ in('baffi','lunga','piena','baffoni'):k=np.where((BAFFI>.35)&(_y>6.68)&(_ax>.015))[0];k=r.choice(k,170 if barba_!='piena' else 120);g=1.35 if barba_=='baffoni' else 1.;cc.append(ciocche(V,VM,N,c,k,[r.uniform(.026,.042)*g for _ in k],5,.0038,lambda p,l,r:np.array([math.copysign(l*.80,p[0]),-l*(.42 if barba_!='baffoni' else .22)+r.normal(0,.002),-.010]),seg=4))
-        if cc:
-            R['ciocche_p']=q3(np.concatenate([x[2] for x in cc]));R['ciocche_n']=qn(np.concatenate([x[3] for x in cc]));TT['ciocche']='ciocche_'+barba_;o=0;I=[]
-            for x in cc:I.append(np.asarray(x[6]).ravel()+o);o+=len(x[2])
-            comune('ciocche_'+barba_,uv=np.concatenate([x[4] for x in cc]),i=np.concatenate(I),**{'d_'+k:q3(np.concatenate([x[9][n][0] for x in cc]),32768) for n,k in enumerate(FB)})
+    R['occhi']=np.array(pv,np.float32);R['tipo']=dict(sopra=f'sopra_{ciglio:02d}',ciglia='ciglia_'+sesso);TT=R['tipo']
+    if barba_:       # ciocche come i capelli (tools/umani/chiome.py), ma la radice segue la bocca
+        k_='barba_'+barba_;z=np.load(CHIOME+k_+'.npz');R['barba_p']=q3(gioco((V[z['r']]*z['w'][...,None]).sum(1)+z['o'],c));TT['barba']=k_
+        if k_ not in COM:
+            f=z['f'][:,:4];K=z['k'];di=1-.35*z['rr'][:,3:4];x=dict(uv=np.c_[z['uv'][:,0],1-z['uv'][:,1]],i=tri(f).ravel(),c=z['c'],n0=np.round(z['nn']*127)/127,tg=np.c_[np.round(z['tg']*127)/127,np.ones(len(z['tg']))].ravel())
+            for k in FB:x['d_'+k]=q3(((VM[k]-V)[z['rt']]*z['rw'][...,None]).sum(1)*S*di,32768)
+            comune(k_,**x);lontano(COM[k_],K,f)
     cz=.006
     if capelli:
         capelli=pettina(nome,capelli);p=f'hair/{capelli}/{capelli}.json';A,uv,f=adatta(p,V);P=gioco(A,c);Q=f;ck=f'cap_{capelli.lower()}'+({'mago':'_h','magos':'_h','paglia':'_h','elmo':'_h','fazzoletto':'_f'}.get(testa_,''))
@@ -227,13 +222,11 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
             r_=gioco(V,c);t=__import__('scipy.spatial',fromlist=['cKDTree']).cKDTree(r_[np.unique(TESTA)]);d,i=t.query(P);vv=np.unique(TESTA)[i];piano=_y[vv]-(7.82+(_zz[vv]-1.45)*.62);su=(piano>.10)[f[:,:4]].all(1);Q=f[~su];k=smo(-.35,.05,piano)[:,None];P=P*(1-k)+(r_[vv]+N[vv]*np.minimum(d,.010)[:,None])*k
         if ck in COM:v2,q2=COM[ck]['v2'],COM[ck]['q2'].reshape(-1,4)
         else:
-            v2,u2,q2=unici(Q[:,:4],Q[:,4:]);j,w=pesi(P[v2]);basso=np.clip((1.60-P[v2][:,1])/.12,0,1);w=w*(1-basso[:,None]);w[:,2]+=basso;cc_=np.load(CHIOME+capelli+'.npz')['c'][v2] if os.path.exists(CHIOME+capelli+'.npz') else None;comune(ck,v2=v2,q2=q2.ravel(),uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),j=j.ravel(),w=w.ravel(),**({} if cc_ is None else {'c':cc_}))
-        if os.path.exists(CHIOME+capelli+'.npz') and 'l1' not in COM[ck]:      # da lontano: meno anelli per ciocca, poi una ciocca si' e una no
-            K=np.load(CHIOME+capelli+'.npz')['k'];K=K if len(K)==len(q2) else K[~su]
-            for n_,pas,ogni in((1,2,1),(2,4,2)):
-                o=[q2[K[:,0]<0]];m=(K[:,0]>=0)&(K[:,0]%ogni==0);Kq,Qq=K[m],q2[m];g_=Kq[:,0].astype(np.int64)*64+Kq[:,1]//pas;_,i0=np.unique(g_,return_index=True);i1=np.r_[i0[1:],len(g_)]-1;o.append(np.c_[Qq[i0][:,:2],Qq[i1][:,2:]]);COM[ck]['l%d'%n_]=tri(np.concatenate(o)).reshape(-1,3)[:,::-1].ravel().astype(np.int32)
-        P2=P[v2];g=np.zeros_like(P2);T_=tri(q2);fn=np.cross(P2[T_[:,1]]-P2[T_[:,0]],P2[T_[:,2]]-P2[T_[:,0]]);[np.add.at(g,T_[:,k],fn) for k in range(3)];N2=g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12);ce=np.repeat((gioco(V[HD],c).mean(0)+np.array([0,.09,.0]))[None],len(P2),0);ce[:,1]=np.minimum(ce[:,1],P2[:,1]);ra=P2-ce;ra/=np.linalg.norm(ra,axis=1,keepdims=True);N2=np.where((N2*ra).sum(1,keepdims=True)<0,-N2,N2);N2=N2*.45+ra*.55;N2/=np.linalg.norm(N2,axis=1,keepdims=True)
-        R['cap_p']=q3(P2);R['cap_n']=qn(N2);TT['cap']=ck
+            v2,u2,q2=unici(Q[:,:4],Q[:,4:]);j,w=pesi(P[v2]);basso=np.clip((1.60-P[v2][:,1])/.12,0,1);w=w*(1-basso[:,None]);w[:,2]+=basso;cc_=(lambda z:dict(c=z['c'][v2],n0=np.round(z['nn'][v2]*127)/127,tg=np.c_[np.round(z['tg'][v2]*127)/127,np.ones(len(v2))].ravel()))(np.load(CHIOME+capelli+'.npz')) if os.path.exists(CHIOME+capelli+'.npz') else {};comune(ck,v2=v2,q2=q2.ravel(),uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),j=j.ravel(),w=w.ravel(),**cc_)
+        if os.path.exists(CHIOME+capelli+'.npz') and 'l1' not in COM[ck]:K=np.load(CHIOME+capelli+'.npz')['k'];lontano(COM[ck],K if len(K)==len(q2) else K[~su],q2)
+        P2=P[v2];R['cap_p']=q3(P2);TT['cap']=ck
+        if not os.path.exists(CHIOME+capelli+'.npz'):
+            g=np.zeros_like(P2);T_=tri(q2);fn=np.cross(P2[T_[:,1]]-P2[T_[:,0]],P2[T_[:,2]]-P2[T_[:,0]]);[np.add.at(g,T_[:,k],fn) for k in range(3)];N2=g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12);ce=np.repeat((gioco(V[HD],c).mean(0)+np.array([0,.09,.0]))[None],len(P2),0);ce[:,1]=np.minimum(ce[:,1],P2[:,1]);ra=P2-ce;ra/=np.linalg.norm(ra,axis=1,keepdims=True);N2=np.where((N2*ra).sum(1,keepdims=True)<0,-N2,N2);N2=N2*.45+ra*.55;N2/=np.linalg.norm(N2,axis=1,keepdims=True);R['cap_n']=qn(N2)
     ac=[];TT['acc']=[]
     if testa_ in('mago','magos','paglia','elmo'):
         k='acc_'+testa_;TT['acc'].append(k)
