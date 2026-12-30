@@ -212,7 +212,7 @@ func tingi_casa() -> void:
 	for m in stanze.comune.get_meta("mesh"):
 		for i in m.mesh.get_surface_count():
 			var b: Material = m.mesh.surface_get_material(i); var nn: String = b.resource_name if b else ""
-			if nn in ["casaS", "casaC", "tappetoC"]: var t: ShaderMaterial = m.get_surface_override_material(i); t.set_shader_parameter("tinta", c if nn == "casaS" else (c2 if nn == "casaC" else c * 2.2))
+			if nn in ["casaS", "casaC", "tappetoC"]: var t: ShaderMaterial = m.get_surface_override_material(i); t.set_shader_parameter("tinta", c * 1.5 if nn == "casaS" else (c2 if nn == "casaC" else c))
 	for q in stanze.comune.get_children(): if q.has_meta("gonf"): q.queue_free()
 	for z in 3:
 		var p: Array = dati.comune.posti["gonf%d" % z]; var g := _gonfalone(k, 1.15); stanze.comune.add_child(g); g.set_meta("gonf", true); g.position = Vector3(p[0], p[1], p[2]); g.rotation_degrees.y = p[3]

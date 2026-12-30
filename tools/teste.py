@@ -46,9 +46,13 @@ def maschera(ns):
 ES='expression/units/caucasian/'
 FORME={'bocca':{ES+'mouth-open':.62},'o':{ES+'mouth-pursing':.75,ES+'mouth-open':.30},'sorriso':{ES+'mouth-corner-puller':.85,ES+'mouth-elevation':.10},'triste':{ES+'mouth-depression':.75,ES+'eyebrows-left-inner-up':.8,ES+'eyebrows-right-inner-up':.8},'palpebre':{ES+'eye-left-closure':1.0,ES+'eye-right-closure':1.0},'sopra':{ES+'eyebrows-left-up':1.0,ES+'eyebrows-right-up':1.0},'cipiglio':{ES+'eyebrows-left-down':1.0,ES+'eyebrows-right-down':1.0}}
 ACC={'treccine':'elvs_double_mh_braid','francese':'elvs_french_braid_variation','crocchia':'elvs_reverse_french_braid_bun','nodo':'rehmanpolanski_hair_bun_brown','caschetto':'toigo_curled_under_bob'}
+# le pettinature a ciocche prendono il posto di quelle di MakeHuman, che erano gusci dipinti (tools/umani/chiome.py)
+CHIOME='/home/claude/fonti/chiome/';NUOVI={'short01':['corti'],'short02':['mossi'],'short03':['medi'],'short04':['tirati'],'bob01':['caschetto2'],'bob02':['caschetto2'],'caschetto':['caschetto2'],'long01':['lunghi','ondulati'],'ponytail01':['coda'],'crocchia':['crocchia2'],'nodo':['crocchia2'],'francese':['treccia'],'treccine':['trecce'],'afro01':['ricci']}
+def pettina(nome,capelli):l=NUOVI.get(capelli);return capelli if not l else l[sum(map(ord,nome))%len(l)]
 @functools.lru_cache(None)
 def proxy(p):
     k=p.split('/')[1] if p.startswith('hair/') else ''
+    if os.path.exists(CHIOME+k+'.npz') and k:z=np.load(CHIOME+k+'.npz');return z['r'],z['w'],z['o'],z['uv'],z['f'],None
     if k in ACC:
         sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/umani');from mh import pacco
         m,A=pacco(f'proxies/hair_{ACC[k]}.pack');fs=A['faceSizes'].astype(np.int64);st=np.concatenate([[0],np.cumsum(fs)[:-1]]).astype(np.int64);g=lambda a:np.stack([A[a][st+np.minimum(i,fs-1)] for i in range(4)],1).astype(int);return A['refs'].reshape(-1,3).astype(int),A['weights'].reshape(-1,3).astype(float),(A['offsets'].reshape(-1,3).astype(float),m['scale']),A['uvs'].reshape(-1,2).astype(float),np.concatenate([g('faceVerts'),g('faceUVs')],1),None
@@ -216,15 +220,19 @@ def fai(nome,sesso='m',eta=1.0,etnia=None,peso=.5,muscoli=.5,tratti=None,pelle=N
             comune('ciocche_'+barba_,uv=np.concatenate([x[4] for x in cc]),i=np.concatenate(I),**{'d_'+k:q3(np.concatenate([x[9][n][0] for x in cc]),32768) for n,k in enumerate(FB)})
     cz=.006
     if capelli:
-        p=f'hair/{capelli}/{capelli}.json';A,uv,f=adatta(p,V);P=gioco(A,c);Q=f;ck=f'cap_{capelli.lower()}'+({'mago':'_h','magos':'_h','paglia':'_h','elmo':'_h','fazzoletto':'_f'}.get(testa_,''))
+        capelli=pettina(nome,capelli);p=f'hair/{capelli}/{capelli}.json';A,uv,f=adatta(p,V);P=gioco(A,c);Q=f;ck=f'cap_{capelli.lower()}'+({'mago':'_h','magos':'_h','paglia':'_h','elmo':'_h','fazzoletto':'_f'}.get(testa_,''))
         if testa_ in('mago','magos','paglia','elmo'):
             y0=1.733+(P[:,2]-cz)*.10;su=(P[:,1]>y0+.014)[f[:,:4]].all(1);Q=f[~su];ax,az=(.081,.099);al=smo(-.05,-.005,P[:,1]-y0);l=np.sqrt((P[:,0]/ax)**2+((P[:,2]-cz)/az)**2);k=1+(np.minimum(1,1/np.maximum(l,1e-6))-1)*al;P=P.copy();P[:,0]*=k;P[:,2]=cz+(P[:,2]-cz)*k
         elif testa_=='fazzoletto':
             r_=gioco(V,c);t=__import__('scipy.spatial',fromlist=['cKDTree']).cKDTree(r_[np.unique(TESTA)]);d,i=t.query(P);vv=np.unique(TESTA)[i];piano=_y[vv]-(7.82+(_zz[vv]-1.45)*.62);su=(piano>.10)[f[:,:4]].all(1);Q=f[~su];k=smo(-.35,.05,piano)[:,None];P=P*(1-k)+(r_[vv]+N[vv]*np.minimum(d,.010)[:,None])*k
         if ck in COM:v2,q2=COM[ck]['v2'],COM[ck]['q2'].reshape(-1,4)
         else:
-            v2,u2,q2=unici(Q[:,:4],Q[:,4:]);j,w=pesi(P[v2]);basso=np.clip((1.60-P[v2][:,1])/.12,0,1);w=w*(1-basso[:,None]);w[:,2]+=basso;comune(ck,v2=v2,q2=q2.ravel(),uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),j=j.ravel(),w=w.ravel())
-        P2=P[v2];g=np.zeros_like(P2);T_=tri(q2);fn=np.cross(P2[T_[:,1]]-P2[T_[:,0]],P2[T_[:,2]]-P2[T_[:,0]]);[np.add.at(g,T_[:,k],fn) for k in range(3)];N2=g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12);ce=gioco(V[HD],c).mean(0)+np.array([0,.09,.0]);ra=P2-ce;ra/=np.linalg.norm(ra,axis=1,keepdims=True);N2=np.where((N2*ra).sum(1,keepdims=True)<0,-N2,N2);N2=N2*.45+ra*.55;N2/=np.linalg.norm(N2,axis=1,keepdims=True)
+            v2,u2,q2=unici(Q[:,:4],Q[:,4:]);j,w=pesi(P[v2]);basso=np.clip((1.60-P[v2][:,1])/.12,0,1);w=w*(1-basso[:,None]);w[:,2]+=basso;cc_=np.load(CHIOME+capelli+'.npz')['c'][v2] if os.path.exists(CHIOME+capelli+'.npz') else None;comune(ck,v2=v2,q2=q2.ravel(),uv=np.c_[uv[u2][:,0],1-uv[u2][:,1]],i=tri(q2).ravel(),j=j.ravel(),w=w.ravel(),**({} if cc_ is None else {'c':cc_}))
+        if os.path.exists(CHIOME+capelli+'.npz') and 'l1' not in COM[ck]:      # da lontano: meno anelli per ciocca, poi una ciocca si' e una no
+            K=np.load(CHIOME+capelli+'.npz')['k'];K=K if len(K)==len(q2) else K[~su]
+            for n_,pas,ogni in((1,2,1),(2,4,2)):
+                o=[q2[K[:,0]<0]];m=(K[:,0]>=0)&(K[:,0]%ogni==0);Kq,Qq=K[m],q2[m];g_=Kq[:,0].astype(np.int64)*64+Kq[:,1]//pas;_,i0=np.unique(g_,return_index=True);i1=np.r_[i0[1:],len(g_)]-1;o.append(np.c_[Qq[i0][:,:2],Qq[i1][:,2:]]);COM[ck]['l%d'%n_]=tri(np.concatenate(o)).reshape(-1,3)[:,::-1].ravel().astype(np.int32)
+        P2=P[v2];g=np.zeros_like(P2);T_=tri(q2);fn=np.cross(P2[T_[:,1]]-P2[T_[:,0]],P2[T_[:,2]]-P2[T_[:,0]]);[np.add.at(g,T_[:,k],fn) for k in range(3)];N2=g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12);ce=np.repeat((gioco(V[HD],c).mean(0)+np.array([0,.09,.0]))[None],len(P2),0);ce[:,1]=np.minimum(ce[:,1],P2[:,1]);ra=P2-ce;ra/=np.linalg.norm(ra,axis=1,keepdims=True);N2=np.where((N2*ra).sum(1,keepdims=True)<0,-N2,N2);N2=N2*.45+ra*.55;N2/=np.linalg.norm(N2,axis=1,keepdims=True)
         R['cap_p']=q3(P2);R['cap_n']=qn(N2);TT['cap']=ck
     ac=[];TT['acc']=[]
     if testa_ in('mago','magos','paglia','elmo'):

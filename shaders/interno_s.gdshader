@@ -4,7 +4,8 @@ render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 uniform sampler2DArray strati_d : source_color,filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2DArray strati_n : filter_linear_mipmap_anisotropic,repeat_enable;
 uniform sampler2D rumore : filter_linear_mipmap,repeat_enable;
-uniform int strato=0;
+uniform int strato=0;            // che materiale e' (le misure stanno nella tabella)
+uniform int foglio=-1;           // il suo posto nel foglio, se non e' lo stesso numero
 uniform vec3 tinta=vec3(1.);
 uniform float metri=2.;          // quanti metri vale un'unita' di UV
 uniform bool gira=false;         // legno: la venatura corre lungo U
@@ -17,7 +18,7 @@ varying vec3 wp;
 void vertex(){LUCE_V vec2 q=UV;if(tri){vec3 a=abs(NORMAL);q=(a.y>.6?VERTEX.xz:(a.x>a.z?VERTEX.zy:VERTEX.xy))/metri;}UV=(gira?q.yx:q)*metri*SC[strato];wp=VERTEX;}
 void fragment(){
 	if(rotto(NORMAL))NORMAL=VIEW;
-	vec2 u=UV;float s=float(strato),di=length(VERTEX),ri=RI[strato]*.7*rilievo*(1.-smoothstep(5.,10.,di));vec2 dx=dFdx(UV),dy=dFdy(UV);
+	vec2 u=UV;float s=float(foglio>=0?foglio:strato),di=length(VERTEX),ri=RI[strato]*.7*rilievo*(1.-smoothstep(5.,10.,di));vec2 dx=dFdx(UV),dy=dFdy(UV);
 	if(RG[strato]>0.&&!tri)u.x+=float((uint(int(floor((UV.y-RO[strato])*RG[strato])))*2654435761u)>>16u)/65536.;      // file scorse a caso: lo stesso conto lo fa il forno
 	if(ri>.0005&&!tri){vec3 v=vec3(dot(VIEW,TANGENT),dot(VIEW,BINORMAL),dot(VIEW,NORMAL));if(gira)v=v.yxz;float nz=max(abs(v.z),.2);int n=int(mix(16.,7.,nz));vec2 p=vec2(v.x,-v.y)/nz*ri/float(n);float h=0.,pa=1./float(n),z=1.,b=0.,bz=1.;u+=p*float(n)*.30;
 		for(int i=0;i<16;i++){if(i>=n)break;h=textureGrad(strati_d,vec3(u,s),dx,dy).a;if(h>=z)break;b=h;bz=z;u-=p;z-=pa;}

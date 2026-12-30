@@ -143,7 +143,7 @@ static func _testa(id: String) -> Dictionary:
 	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp, vn), _tinta("cute", d), _lods("viso"))
 	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]: var p: PackedVector3Array = pezzo(t, q[0] + "_p"); var pn: PackedVector3Array = pezzo(t, q[0] + "_n"); _sup(viso, p, pn, comune(q[1] + "/uv"), null, comune(q[1] + "/i"), null, null, _forme(q[1], FORME, p, pn), _tinta(q[1], d))
 	var capo := ArrayMesh.new(); _sup(capo, np, nn, comune("nuca/uv"), pezzo(t, "nuca_c"), comune("nuca/i"), comune("nuca/j"), comune("nuca/w"), [], _tinta("cute", d), _lods("nuca"))
-	if tp.has("cap"): _sup(capo, pezzo(t, "cap_p"), pezzo(t, "cap_n"), comune(tp.cap + "/uv"), null, comune(tp.cap + "/i"), comune(tp.cap + "/j"), comune(tp.cap + "/w"), [], _tinta(String(tp.cap).trim_suffix("_h").trim_suffix("_f"), d), _lods(tp.cap))
+	if tp.has("cap"): _sup(capo, pezzo(t, "cap_p"), pezzo(t, "cap_n"), comune(tp.cap + "/uv"), comune(tp.cap + "/c") if _com.h.has(tp.cap + "/c") else null, comune(tp.cap + "/i"), comune(tp.cap + "/j"), comune(tp.cap + "/w"), [], _tinta(String(tp.cap).trim_suffix("_h").trim_suffix("_f"), d), _lods(tp.cap))
 	for k in _com.h:
 		if not String(k).ends_with("/uv") or not String(k).contains("#"): continue
 		var q: PackedStringArray = String(k).trim_suffix("/uv").split("#"); var b: String = String(k).trim_suffix("/uv")

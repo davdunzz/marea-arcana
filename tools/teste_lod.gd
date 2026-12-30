@@ -9,6 +9,11 @@ func _init() -> void:
 		for q in l:
 			if fatti.has(q[0]): continue
 			fatti[q[0]] = true; var a := []; a.resize(Mesh.ARRAY_MAX); a[0] = P.pezzo(t, q[1]); a[1] = P.pezzo(t, q[2]); a[Mesh.ARRAY_TEX_UV] = P.comune(q[0] + "/uv"); a[Mesh.ARRAY_INDEX] = P.comune(q[0] + "/i"); a[Mesh.ARRAY_BONES] = P.comune(q[0] + "/j"); a[Mesh.ARRAY_WEIGHTS] = P.comune(q[0] + "/w")
+			if String(q[0]).begins_with("cap_") and P._com.h.has(q[0] + "/c"):      # ciocche: a semplificarle si strappano. Da lontano si tolgono anelli e, piu' lontano, una ciocca su due
+				var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var z2 := []
+				for k in 2:
+					var o := PackedInt32Array(); var it: PackedInt32Array = P.comune(q[0] + "/l%d" % (k + 1)); o = it; var x: PackedByteArray = o.to_byte_array(); h["%s/%d" % [q[0], k]] = [b.size(), x.size(), "i"]; z2.append([[0.0035, 0.009][k], k]); b.append_array(x)
+				h[q[0]] = z2; print(q[0], " ", ix.size() / 3, " -> ", z2.map(func(y): return [y[0], h["%s/%d" % [q[0], y[1]]][1] / 12])); continue
 			var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a); im.generate_lods(25.0, 60.0, []); var z := []
 			for k in im.get_surface_lod_count(0): var x: PackedByteArray = im.get_surface_lod_indices(0, k).to_byte_array(); h["%s/%d" % [q[0], k]] = [b.size(), x.size(), "i"]; z.append([im.get_surface_lod_size(0, k), k]); b.append_array(x)
 			h[q[0]] = z; print(q[0], " ", (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, " -> ", z.map(func(y): return [snappedf(y[0], 0.0001), h["%s/%d" % [q[0], y[1]]][1] / 12]))

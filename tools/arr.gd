@@ -2,7 +2,7 @@ extends SceneTree
 ## I fogli grandi dei materiali (muri, arredi, terreno) preparati per la scheda video alla loro misura vera, in assets/arr/*.bin.
 ## L'importatore di Godot li gonfierebbe alla potenza di due piu' vicina: quasi il doppio da scaricare e da tenere in memoria.
 ##   godot --headless --path . --script res://tools/arr.gd      (salta quelli che non sono cambiati)
-const T := {"assets/hd/strati_d": [7, 4], "assets/hd/strati_n": [7, 4], "assets/hd/arrediA_d": [6, 3], "assets/hd/arrediA_n": [6, 3], "assets/hd/arrediB_d": [5, 3], "assets/hd/arrediB_n": [5, 3], "assets/tex/terreno_d": [4, 4], "assets/tex/terreno_n": [4, 4]}
+const T := {"assets/hd/strati_d": [7, 4], "assets/hd/strati_n": [7, 4], "assets/hd/interni_d": [4, 2], "assets/hd/interni_n": [4, 2], "assets/hd/arrediA_d": [6, 3], "assets/hd/arrediA_n": [6, 3], "assets/hd/arrediB_d": [5, 3], "assets/hd/arrediB_n": [5, 3], "assets/tex/terreno_d": [4, 4], "assets/tex/terreno_n": [4, 4]}
 const TESTA := 64
 
 func _init() -> void:
