@@ -60,7 +60,7 @@ func _capo() -> void:
 	L.spargi(["barile", "cassa", "sacchi", "pesce", "secchio", "barile"], x - 9, z + 8, 3.0, 8); L.spargi(["barile", "cassa", "pacco", "sacco"], x + 17, z - 12, 3.0, 7)
 	for q in [[-8, 13], [8, 14], [-13, -14], [15, -4]]: L.lampione(x + q[0], z + q[1], rad_to_deg(atan2(-q[0], -q[1])) - 90)
 	# il molo e le palafitte dei pescatori
-	L.metti("edifici/molo", P.molo.x, P.molo.z + 9, 0, 0, 1, 1200, "molo0", 1.3); L.metti("edifici/molo", P.molo.x, P.molo.z + 31, 0, 0, 1, 1200, "molo1", 1.3); L.lampione(P.molo.x - 1.2, P.molo.z + 2)
+	L.metti("edifici/molo", P.molo.x, P.molo.z + 9, 0, 0, 1, 1200, "molo0", 1.3); L.metti("edifici/molo", P.molo.x, P.molo.z + 31, 0, 0, 1, 1200, "molo1", 1.3); L.lampione(P.molo.x - 1.2, P.molo.z + 2); for q in [[1.3, 14.0, 180], [-1.3, 27.0, 0], [1.3, 41.4, 180]]: L.lampione(P.molo.x + q[0], P.molo.z + q[1], q[2], 1.3)
 	var k := 0
 	for q in [[-492.0, -1094.0, 176.0], [-518.0, -1092.0, 188.0], [-404.0, -1100.0, 192.0]]:
 		var n: Node3D = L.metti("arcipelago/palafitta", q[0], q[1], q[2], 0, 1, 1200, "palafitta%d" % k, 2.0); var c: Node3D = L._modello("edifici/capanna"); n.add_child(c); c.position = Vector3(0, 0.02, -1.4); c.scale = Vector3(0.86, 0.86, 0.80); c.rotation_degrees.y = 0

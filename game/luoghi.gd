@@ -128,9 +128,6 @@ func costruisci(nome: String) -> void:
 		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
 	aloni = Aloni.new(); add_child(aloni); aloni.prepara(luci, galla)
-	var acque: Array[AABB] = []; var viste: Array[AABB] = []
-	if nome == "brumaria": acque.append(AABB(Vector3(P.molo.x - 80.0, -0.3, P.molo.z + 12.0), Vector3(200.0, 0.6, 120.0))); viste.append(AABB(Vector3(P.molo.x - 420.0, -0.3, P.molo.z + 12.0), Vector3(900.0, 0.6, 520.0)))
-	if G.mare: G.mare.specchia(acque, viste)
 	G.mondo.radure(load("res://game/erbario.gd").radure(G.mondo.nome))
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -156,12 +153,12 @@ func _isola() -> void:
 		var a := i * TAU / 7 + 0.3; metti("oggetti/menhir" + ("2" if i % 3 == 0 else ""), u.x + cos(a) * 9.5, u.z + sin(a) * 9.5, -rad_to_deg(a) + 90, -0.2, 1, 500, "menhir%d" % i)
 	metti("oggetti/altare", u.x, u.z, 0, 0, 1, 200, "altare_rune")
 	# capanna di Tobia
-	var t: Vector3 = P.tobia; metti("edifici/capanna", t.x, t.z - 6, 0, 0.35, 1, 700, "capanna"); campo_fuoco(P.falo.x, P.falo.z)
+	var t: Vector3 = P.tobia; metti("edifici/capanna", t.x, t.z - 6, 0, 0.35, 1, 700, "capanna"); campo_fuoco(P.falo.x, P.falo.z); luce(metti("oggetti/lanterna", t.x - 3.6, t.z - 2.0, 30, 0.93, 1.2), Vector3(0, 0.26, 0), Color(1.0, 0.66, 0.34), 2.6, 11.0)      # una lanterna sul barile, davanti alla porta
 	for q in [["barile", -3.6, -2], ["barile", -3.9, -3.2], ["cassa", 3.8, -3], ["canna", 2.9, -2.4], ["panca2", -8, 14.4], ["secchio", 2, 0], ["sacco", 4, -5], ["pesce", 3.8, -3]]: metti("oggetti/" + q[0], t.x + q[1], t.z + q[2], rng.randf() * 90, 0.9 if q[0] == "pesce" else 0.0)
 	var ca: Node3D = nodi.capanna      # dentro: il letto, la tavola, gli attrezzi
 	for q in [["letto", -1.22, -1.72, 0, 0], ["tavolo", 1.22, -1.62, 0, 0], ["sgabello", 0.32, -1.25, 20, 0], ["candela", 1.02, -1.05, 0, 0.8], ["pesce", 1.28, -1.95, 70, 0.8], ["barile", 1.36, 2.28, 0, 0], ["lanterna", 1.36, 2.28, 0, 1.03], ["nassa", 1.18, 1.25, 40, 0], ["cima", -0.95, 0.35, 100, 0], ["secchio", 0.5, 2.5, 0, 0]]:
 		var l := metti("oggetti/" + q[0], ca.position.x + q[1], ca.position.z + q[2], q[3], q[4], 1.0, 60, "", ca.position.y + 0.3); if q[0] == "lanterna": luce(l, Vector3(0, 0.45, 0), Color(1.0, 0.62, 0.30), 0.9, 5.5)
-	var c: Vector3 = P.caletta; metti("edifici/molo", c.x - 1, c.z + 1, 118, 0, 1, 700, "molo", 0.95)
+	var c: Vector3 = P.caletta; metti("edifici/molo", c.x - 1, c.z + 1, 118, 0, 1, 700, "molo", 0.95); _fanale(nodi.molo, Vector3(1.38, 0.05, 10.6), 1.4); _fanale(nodi.molo, Vector3(-1.38, 0.05, -3.4), 1.4)
 	# tempio
 	var m: Vector3 = P.tempio
 	for i in 10:
@@ -421,13 +418,14 @@ func _process(dt: float) -> void:
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue
 		var w: Vector3 = l[0].global_position + l[1]; var d := w.distance_squared_to(o)
 		if d < fin and not l[0].has_meta("spento"): c.append([d, w, l])
+	if G.cielo: G.cielo.lumi = G.segui(G.cielo.lumi, 0.0 if dentro else clampf(c.size() / 9.0, 0.0, 1.0), 0.8, dt)
 	c.sort_custom(func(a, b): return a[0] < b[0]); var oltre: float = c[quante][0] if c.size() > quante else INF      # la prima che resta fuori: chi le si avvicina si spegne piano, senza scatti
 	for i in attive.size():
 		var L := attive[i]
 		if i < mini(c.size(), quante):
-			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
+			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; var ap: bool = l[6] and l[0].has_meta("all_aperto"); L.omni_range = l[4] * (1.0 + 0.55 * buio if ap else 1.0); L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_volumetric_fog_energy = 1.0 if l[5] else 3.2; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
-			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
+			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 + 0.8 * buio if ap else 1.0) * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
 		else: L.visible = false
 
 func svuota() -> void:

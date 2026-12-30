@@ -57,6 +57,13 @@ void roccia_tri(int i,float s,vec3 bl,float k,inout vec4 a,inout vec2 n,inout ve
 	if(bl.y>.001){a+=textureGrad(strati_d,vec3(u2,l),d2x,d2y)*bl.y*k;q=textureGrad(strati_n,vec3(u2,l),d2x,d2y)*bl.y*k;t=q.xy*2.-bl.y*k;n+=q.zw;m+=vec3(t.x,0.,-t.y);}
 	if(bl.z>.001){a+=textureGrad(strati_d,vec3(u3,l),d3x,d3y)*bl.z*k;q=textureGrad(strati_n,vec3(u3,l),d3x,d3y)*bl.z*k;t=q.xy*2.-bl.z*k;n+=q.zw;m+=vec3(t.x,-t.y,0.);}
 }
+// le gocce nelle pozze: anelli che si allargano e svaniscono, ognuno al suo momento
+vec2 cerchi(vec2 p){
+	vec2 n=vec2(0.);
+	for(int k=0;k<2;k++){vec2 q=p*(k==0?1.7:2.6)+float(k)*17.3,c=floor(q);float h=h21(c),ti=orologio*(.8+h*.5)+h*9.,t=fract(ti);float a=h21(c+floor(ti)*7.13),b=h21(c+floor(ti)*3.71+5.);
+		vec2 d=q-c-(.28+.44*vec2(a,b));float r=length(d)+1e-4,x=r-t*.30;n+=d/r*sin(x*60.)*smoothstep(.085,0.,abs(x))*(1.-t);}
+	return n;
+}
 void fragment(){
 	vec2 p=wp.xz;vec2 mu=(p+meta)/(2.*meta);
 	vec4 ct=texture(controllo,mu),bio=texture(bioma,mu);float cp=texture(campi,mu).r;
@@ -140,10 +147,11 @@ void fragment(){
 	float bagna=clamp((1.-smoothstep(.04,.52+ond,wp.y+(n1-.5)*.22))+bagnato*.80*(1.-w[6]),0.,1.);
 	float piano=smoothstep(.06,.015,sl);
 	float um=max(bagnato,ciot*.62*smoothstep(3.4,1.9,wp.y));
-	float pozza=um*piano*(1.-w[6])*smoothstep(.52,.70,vn(p*.23+2.)*.62+vn(p*.9)*.38-A.a*.30+(w[2]+w[7]+w[12]+w[8])*.16);
+	float pozza=um*piano*(1.-w[6])*smoothstep(.52-.09*bagnato,.70-.11*bagnato,vn(p*.23+2.)*.62+vn(p*.9)*.38-A.a*.30+(w[2]+w[7]+w[12]+w[8])*.16);
 	col*=mix(vec3(1.),vec3(.52,.49,.46),bagna*(1.-kr*.4));
 	float rg=mix(N.b,mix(.34,.16,1.-A.a),bagna*.80);float ao=N.a;
 	col=mix(col,col*.55,pozza);rg=mix(rg,.045,pozza);nn*=1.-pozza*.96;
+	if(bagnato>.25&&pozza>.05&&dcam<18.)nn+=cerchi(p)*pozza*bagnato*.55*smoothstep(18.,7.,dcam);
 	float sub=0.;
 	if(wp.y<0.){float prof=-wp.y;sub=clamp(prof*1.4,0.,1.);rg=mix(rg,.92,sub);col*=mix(vec3(1.),vec3(.45,.8,.85),clamp(prof*.12,0.,1.));
 		float t1=vn(p*1.1+vec2(TIME*.45,TIME*.3)),t2=vn(p*1.1-vec2(TIME*.35,-TIME*.42)+7.);float cau=pow(1.-abs(t1-t2),9.);col+=col*cau*3.0*exp(-prof*.10)*(1.-notte*.9);}

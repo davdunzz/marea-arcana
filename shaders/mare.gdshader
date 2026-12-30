@@ -102,8 +102,8 @@ void fragment(){
 			vec3 av=normalize(vec3(-vd.x,0.,-vd.z));float st=mix(.030,.075,smoothstep(4.,45.,dist))*mix(.5,1.,calmo);vec3 n0=normalize(vec3(wn.x*.75,1.,wn.z*.75));
 			vec3 ra=reflect(-vd,normalize(n0+av*st)),rb=reflect(-vd,normalize(n0-av*st));ra.y=max(ra.y,.004);rb.y=max(rb.y,.004);
 			vec2 ua=allo_specchio(wp,ra,VIEW_MATRIX,PROJECTION_MATRIX),ub=allo_specchio(wp,rb,VIEW_MATRIX,PROJECTION_MATRIX);vec3 so=vec3(0.);float pe=0.;
-			for(int i=0;i<9;i++){float t=float(i)/8.,k=1.-abs(t*2.-1.)*.8;vec2 u=mix(ua,ub,t);vec2 bo=smoothstep(vec2(0.),vec2(.03),u)*smoothstep(vec2(0.),vec2(.03),1.-u);k*=bo.x*bo.y+.0001;so+=min(textureLod(specchio,clamp(u,.002,.998),0.).rgb,vec3(24.))*k;pe+=k;}
-			RADIANCE=vec4(so/pe,spf*clamp(pe*.5,0.,1.));
+			for(int i=0;i<9;i++){float t=float(i)/8.,k=1.-abs(t*2.-1.)*.8;so+=min(textureLod(specchio,clamp(mix(ua,ub,t),.002,.998),0.).rgb,vec3(24.))*k;pe+=k;}
+			RADIANCE=vec4(so/pe,spf);
 		}
 	}else{EMISSION=mix(bg,dif*1.6,.45);ALBEDO=vec3(0.);ROUGHNESS=.2;ALPHA=1.;}
 }

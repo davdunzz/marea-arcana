@@ -2,7 +2,8 @@ extends Node
 ## L'officina della grafica: il gioco resta aperto su un'inquadratura fissa e si provano i ritocchi uno dopo l'altro senza ricaricare la mappa.
 ## -- dir=/tmp/porto q=2 mappa=brumaria   Ogni file cmd.gd messo nella cartella viene eseguito: extends RefCounted, func vai(o) -> void
 const G = preload("res://game/g.gd")
-var g: Node; var dir := "/tmp/porto"
+var g: Node; var dir := "/tmp/porto"; var piove := -1.0      # da 0 a 1: tiene fermo il brutto tempo
+func _process(_d: float) -> void: if piove >= 0.0 and G.cielo: G.cielo.tempesta = piove; G.cielo.tempesta_mira = piove
 func fr(n: int) -> void: for i in n: await get_tree().physics_frame
 func _ready() -> void:
 	get_viewport().disable_3d = true; var opz := {"q": "2", "mappa": "brumaria", "tappa": "libero", "punti": "1.0", "nubi": "1"}
@@ -12,6 +13,14 @@ func _ready() -> void:
 	await g._carica_mappa(opz.mappa); await g._entra(); G.nemici.liberi = false; g.applica_opzioni("*")
 	if opz.punti != "no": var vp := get_viewport(); vp.msaa_3d = Viewport.MSAA_DISABLED; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA; vp.scaling_3d_scale = float(opz.punti); RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	await fr(20); G.ui.visible = false; G.pg.braccia.visible = false; G.pg.fermo = true; G.cielo.scorre = false; print("PRONTO")
+	if opz.has("lista"):      # tutte le foto di un elenco, poi si chiude (sui computer di GitHub)
+		for f in JSON.parse_string(FileAccess.get_file_as_string(opz.lista)):
+			piove = float(f.get("piove", -1.0)); if piove < 0.0: G.cielo.tempesta = 0.0; G.cielo.tempesta_mira = 0.0
+			await punta(f.l, Vector3(f.da[0], f.da[1], f.da[2]), Vector3(f.a[0], f.a[1], f.a[2]), f.ora); G.luoghi._t = 0.0
+			if f.has("pre"): var s := GDScript.new(); s.source_code = "extends RefCounted\nconst G = preload(\"res://game/g.gd\")\nfunc vai(o) -> void:\n\t" + String(f.pre).replace("\n", "\n\t") + "\n"; s.reload(); await s.new().vai(self)
+			if piove >= 0.0 or f.has("pre"): await assesta(14)
+			await foto(f.n, int(f.get("giri", 6)))
+		get_tree().quit(); return
 	while true:
 		await get_tree().process_frame; OS.delay_msec(60); var f := dir + "/cmd.gd"
 		if not FileAccess.file_exists(f): continue

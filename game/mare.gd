@@ -16,7 +16,7 @@ var gorgo_mira := 0.0
 var urti: Array = []                # onde ad anello che si allargano
 var linee: Array = []               # strisce che ribollono dove sta per cadere qualcosa
 var _pieno := true
-var specchio: Riflesso              # quello che si riflette nei porti
+var specchio: Riflesso              # quello che si riflette nell'acqua calma
 
 func carica() -> void:
 	var v := PackedVector3Array(); var ix := PackedInt32Array(); var A := 168; var r := [0.0]; var x := 0.0; var p := 0.42
@@ -35,15 +35,11 @@ func carica() -> void:
 	nodo = MeshInstance3D.new(); nodo.mesh = me; nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; nodo.custom_aabb = AABB(Vector3(-7600, -8, -7600), Vector3(15200, 16, 15200)); nodo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(nodo); nodo.layers = Riflesso.S_OCCHI
 	for i in 16: scie.append(Vector4.ZERO)
 
-func specchia(zone: Array[AABB], viste: Array[AABB]) -> void:
-	## i tratti d'acqua calma dove il porto si riflette (vuoto: nessuno)
-	if zone.is_empty() and specchio == null: return
-	if specchio == null: specchio = Riflesso.new(); add_child(specchio); mat.set_shader_parameter("specchio", specchio.get_texture())
-	specchio.zone = zone; specchio.viste = viste; specchio.forza = -1.0      # mappa nuova: al prossimo fotogramma ridice tutto a mare e terreno
-
 func collega() -> void:
 	var m = G.mondo; gorgo.w = 0.0; gorgo_mira = 0.0; urti.clear(); linee.clear(); _pieno = true
 	for q in [["altezze", m.tex_h], ["campi", m.tex_campi], ["moto", load("res://assets/tex/moto_mare.png")], ["meta", m.meta], ["cella", m.cella]]: mat.set_shader_parameter(q[0], q[1])
+	if specchio == null: specchio = Riflesso.new(); add_child(specchio); mat.set_shader_parameter("specchio", specchio.get_texture())
+	specchio.forza = -1.0      # mappa nuova: al prossimo fotogramma ridice tutto a mare e terreno
 
 func _process(dt: float) -> void:
 	tempo += dt; forza = G.segui(forza, forza_mira, 0.35, dt)

@@ -49,6 +49,7 @@ var _t := 0.0
 var _agg := 0.0
 var lampo := 0.0
 var _prox := 6.0
+var lumi := 0.0                    # quanti lampioni ci sono attorno: di notte in paese l'aria si vede
 var gufo := 0.0                    # occhi di gufo: il buio si apre
 var notte := 0.0
 var dir := Vector3.UP
@@ -128,9 +129,10 @@ func _process(dt: float) -> void:
 		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
-		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02; env.volumetric_fog_enabled = den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3)
+		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02 + lumi * notte * (1.0 - interno) * 0.0062
+		var br := _bruma_passo(s, fc) if den > 0.0 else 0.0; env.volumetric_fog_enabled = br > 0.03 or den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3); luce.light_volumetric_fog_energy = lerpf(1.0, 0.35, notte)
 	colore.passo(s, ora < 12.0, notte, tempesta, interno, gufo, "scuola" if not _scuola.is_empty() else "sotto" if sotto else "mondo", dt == 0.0)
-	var bagn := smoothstep(0.35, 0.8, tempesta)
+	var bagn := smoothstep(0.35, 0.8, tempesta); env.ssr_enabled = _specchi and not sotto and _scuola.is_empty() and bagn > (0.10 if env.ssr_enabled else 0.16)      # selciato e pietre bagnate: riflettono solo quando piove, e solo allora costa
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, clampf(1.0 - Colore.LUCE / env.tonemap_exposure, 0.0, 0.6))); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
 
@@ -197,10 +199,22 @@ func fulmine() -> void:
 		Saetta.colpo(self, b + Vector3(randf_range(-70, 70), randf_range(250, 340), randf_range(-70, 70)), b, Color(0.56, 0.66, 1.0), {"larga": 1.5, "rami": 12, "amp": 0.085, "nasce": 0.2, "dura": 0.5, "energia": 4.6, "minimo": 0.0062})
 	if G.suono: G.suono.tuono(rit)
 
+var _bruma: FogVolume; var _bruma_m = null
+func _bruma_passo(s: float, fc: Color) -> float:
+	## la bruma sull'acqua calma e in palude: piena all'alba, meno la sera e di notte, niente a mezzogiorno
+	if G.mondo == null or G.mare == null or G.mare.specchio == null: return 0.0
+	if _bruma == null: _bruma = FogVolume.new(); _bruma.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; _bruma.size = Vector3(200, 22, 200); var m := ShaderMaterial.new(); m.shader = Mats.sh("bruma"); _bruma.material = m; add_child(_bruma)
+	var m: ShaderMaterial = _bruma.material; if _bruma_m != G.mondo: _bruma_m = G.mondo; for q in [["altezze", G.mondo.tex_h], ["campi", G.mondo.tex_campi], ["bioma", G.mondo.tex_bio], ["meta", G.mondo.meta], ["cella", G.mondo.cella]]: m.set_shader_parameter(q[0], q[1])
+	var c := get_viewport().get_camera_3d(); if c == null: return 0.0
+	var o := c.global_position; var alba := exp(-pow((s - 0.06) / 0.15, 2.0)); var ora_f := maxf(alba * (1.0 if ora < 12.0 else 0.45), notte * 0.30) + tempesta * 0.12
+	var f: float = ora_f * maxf(G.mare.specchio._f, smoothstep(0.25, 0.6, G.mondo.bioma(o.x, o.z).g)) * (1.0 - smoothstep(26.0, 60.0, o.y)); _bruma.visible = f > 0.02
+	if _bruma.visible: _bruma.global_position = Vector3(o.x, 7.0, o.z); m.set_shader_parameter("forza", f * 0.055); m.set_shader_parameter("tinta", fc.lightened(0.45))
+	return f
 var _volume := false                # nebbia nell'aria: solo in ultra
+var _specchi := false               # riflessi sulle superfici bagnate: da alta in su
 func qualita(q: int) -> void:
 	_nubi_prepara(q)
-	env.ssao_enabled = q >= 1; _volume = q >= 3; env.volumetric_fog_enabled = _volume; env.volumetric_fog_length = 90; env.volumetric_fog_gi_inject = 0.0; env.volumetric_fog_ambient_inject = 0.35; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_anisotropy = 0.5
+	env.ssao_enabled = q >= 1; _volume = q >= 3; _specchi = q >= 2; env.ssr_max_steps = 48 if q < 3 else 64; env.ssr_fade_in = 0.12; env.ssr_fade_out = 2.0; env.ssr_depth_tolerance = 0.6; env.volumetric_fog_enabled = _volume; env.volumetric_fog_length = 90; env.volumetric_fog_gi_inject = 0.0; env.volumetric_fog_ambient_inject = 0.35; env.volumetric_fog_sky_affect = 0.0; env.volumetric_fog_anisotropy = 0.5
 	env.ssil_enabled = q >= 3; env.ssil_intensity = 0.7
 	luce.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	luce.directional_shadow_max_distance = [90, 150, 230, 320][q]
