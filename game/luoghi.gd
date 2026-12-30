@@ -317,7 +317,7 @@ func _brumaria() -> void:
 	# di notte la scuola si vede da lontano: lampioni lungo il ponte, bracieri sotto le mura, luci larghe che scaldano le torri e una stella sulla guglia piu' alta
 	for i in 10: var w: Vector3 = g - dir * (41 + i * 11.0) + dir.cross(Vector3.UP) * (1.82 if i % 2 else -1.82); lampione(w.x, w.z, ry if i % 2 else ry + 180.0, lerpf(g.y, 92.0, (i + 0.5) / 10.0) + 0.02)
 	for q in [[-16, 79], [16, 79], [-35, 68], [35, 68]]: var w: Vector3 = cast.transform * Vector3(q[0], 0, q[1]); braciere(w.x, w.z)
-	for q in [[-15, 5, 84, 5.0, 30], [15, 5, 84, 5.0, 30], [-42, 5, 76, 4.0, 30], [42, 5, 76, 4.0, 30], [-24, 6, 4, 5.0, 46], [24, 6, 4, 5.0, 46], [0, 46, -30, 5.0, 44]]: _lavata(cast, Vector3(q[0], q[1], q[2]), q[3], q[4])
+	for q in [[-15, 5, 85, 3.4, 27], [15, 5, 85, 3.4, 27], [-42, 5, 77, 3.0, 28], [42, 5, 77, 3.0, 28], [-24, 6, 4, 5.0, 46], [24, 6, 4, 5.0, 46], [0, 46, -30, 5.0, 44]]: _lavata(cast, Vector3(q[0], q[1], q[2]), q[3], q[4])
 	luce(cast, cast.basis * Vector3(0.05, 109.6, -72.0), Color(0.62, 0.82, 1.0), 3.0, 34.0); stella = MeshInstance3D.new(); stella.mesh = Fx.quad(Fx.mat(3, 2.4, "", Color(0.62, 0.82, 1.0)), 5.0); cast.add_child(stella); stella.position = Vector3(0.05, 109.6, -72.0)
 	for i in 4: var w: Vector3 = cast.transform * Vector3([-17, 17, -17, 17][i], 0, [28, 28, 42, 42][i]); metti("alberi/" + ["betulla1", "quercia3"][i % 2], w.x, w.z, i * 80, 0, 0.6, 700, "", 92.0)
 	# ---------- isole e relitto

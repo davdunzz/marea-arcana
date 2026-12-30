@@ -42,6 +42,7 @@ void vertex(){
 		vec3 v=mat3(MODEL_MATRIX)*(VERTEX*s)*m*alto;op=VERTEX;
 		vec3 gn=normalize(vec3(alt(p-vec2(1.,0.))-alt(p+vec2(1.,0.)),2.,alt(p-vec2(0.,1.))-alt(p+vec2(0.,1.))));
 		umido=fissa>.5?0.:1.-smoothstep(lin+.05,lin+.45,y);
+		if(fissa>.5)col=mix(vec3(.125,.110,.095),vec3(.285,.245,.195),g);
 		if(tipo==0)col*=.80+.4*vn(op.xz*5.+r*40.);
 		else if(tipo==1)col*=mix(.60,1.12,COLOR.g)*mix(1.12,.84,COLOR.b);
 		else if(tipo==2)col*=.7+.7*COLOR.g;
