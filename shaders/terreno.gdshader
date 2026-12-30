@@ -40,7 +40,7 @@ void vertex(){
 	w=(MODEL_MATRIX*vec4(g.x/32.,0.,g.y/32.,1.)).xyz;
 	float y=alt(w.xz);
 	y-=VERTEX.y*sz*.06; // gonne contro le fessure
-	if(specchiato>.5&&y<-.05&&CAMERA_POSITION_WORLD.y<0.)y-=900.;      // per lei il fondale non deve esserci: coprirebbe la riva
+	if(specchiato>.5&&CAMERA_POSITION_WORLD.y<0.)y=max(y,0.);      // per lei il fondale non deve esserci: si appiattisce sul pelo dell'acqua, e da sotto non si disegna
 	VERTEX=vec3(g.x/32.,y,g.y/32.);wp=vec3(w.x,y,w.z);
 	NORMAL=vec3(0.,1.,0.);TANGENT=vec3(1.,0.,0.);BINORMAL=vec3(0.,0.,1.);
 }
@@ -86,6 +86,11 @@ void fragment(){
 	w[7]=ciot*r*(1.-bordo);w[12]=ciot*r*bordo;w[2]=sporco*r*.42;r*=1.-ciot;
 	w[13]=cp*r;r*=1.-cp;w[2]+=strada*r;r*=1.-strada;
 	w[11]=sabbia*riva*r;w[0]=sabbia*(1.-riva)*r;r*=1.-sabbia;w[8]=fango*r;r*=1.-fango;
+	// le strade di terra: due solchi dove passano i carri, a tratti, e in mezzo l'erba che nessuno calpesta
+	float solco=0.;vec2 so_v=vec2(0.);
+	if(strada>.05&&ciot<.9&&dcam<60.){float lt=(textureLod(campi,mu,0.).b-.5)*16.,la=abs(lt+(n3-.5)*.55)-.76,l2=abs(lt+(n1-.5)*1.3+.38)-.74,tr=smoothstep(.30,.58,vn(p*.045+13.)*.7+n1*.3)*strada*(1.-ciot)*smoothstep(60.,38.,dcam);
+		float ro_=.45+.75*smoothstep(.25,.70,n2);solco=max(exp(-la*la*mix(70.,24.,n2)),exp(-l2*l2*42.)*.55*smoothstep(.48,.62,n3))*tr*ro_;float e=.5/meta;so_v=vec2(textureLod(campi,mu+vec2(e*2.,0.),0.).b-textureLod(campi,mu-vec2(e*2.,0.),0.).b,textureLod(campi,mu+vec2(0.,e*2.),0.).b-textureLod(campi,mu-vec2(0.,e*2.),0.).b);
+		so_v=so_v/max(length(so_v),1e-4)*solco*la*sign(lt)*6.5;float mz_=exp(-lt*lt*9.)*tr*smoothstep(.35,.62,n2*.5+n3*.5)*.9;w[4]+=w[2]*mz_;w[2]*=1.-mz_;}
 	w[1]=bosco*r*.85;float pr_=r*(1.-bosco*.85),se=secchezza(p,bio);
 	float mz=smoothstep(.38,.72,vn(p*.071+5.)*.6+n3*.4);
 	w[9]=pr_*mz*.85;w[15]=pr_*(1.-mz*.6)*se*.75;w[4]=pr_*(1.-mz*.85)*(1.-se*.75);
@@ -140,6 +145,7 @@ void fragment(){
 	col=mix(col,col*vec3(1.34,1.36,1.38)+vec3(.02),w[0]*chiara);
 	if(vu>0.){float g_=dot(col,vec3(.36,.42,.22));col=mix(col,mix(vec3(g_)*vec3(.23,.215,.22),vec3(g_)*vec3(.42,.27,.20),smoothstep(.42,.75,n1*.5+nb*.55)*w[5]),vu*.94*(1.-kr));}
 	float cio=(w[7]+w[12])/tot;float unto=vn(p*.052+33.)*.55+nb*.45;col*=mix(vec3(1.),vec3(.60,.575,.56)*mix(1.12,.62,smoothstep(.36,.68,unto))*mix(1.,.72,sporco),cio);
+	if(solco>.01){col=mix(col,col*vec3(.60,.55,.50),solco*.85);nn+=vec2(-so_v.x,so_v.y);}
 	col*=1.-.48*ombra_bosco*bosco;      // qualita' minima: niente ombre degli alberi, il sottobosco si scurisce da solo
 	col*=.80+.40*nb;col*=mix(1.,.90+.20*n3,1.-far);
 	// bagnasciuga: la sabbia si scurisce e luccica dove arriva l'onda; con la pioggia si riempiono le pozze
@@ -147,7 +153,7 @@ void fragment(){
 	float bagna=clamp((1.-smoothstep(.04,.52+ond,wp.y+(n1-.5)*.22))+bagnato*.80*(1.-w[6]),0.,1.);
 	float piano=smoothstep(.06,.015,sl);
 	float um=max(bagnato,ciot*.62*smoothstep(3.4,1.9,wp.y));
-	float pozza=um*piano*(1.-w[6])*smoothstep(.52-.09*bagnato,.70-.11*bagnato,vn(p*.23+2.)*.62+vn(p*.9)*.38-A.a*.30+(w[2]+w[7]+w[12]+w[8])*.16);
+	float pozza=um*piano*(1.-w[6])*smoothstep(.52-.09*bagnato,.70-.11*bagnato,vn(p*.23+2.)*.62+vn(p*.9)*.38-A.a*.30+(w[2]+w[7]+w[12]+w[8])*.16+solco*.20);
 	col*=mix(vec3(1.),vec3(.52,.49,.46),bagna*(1.-kr*.4));
 	float rg=mix(N.b,mix(.34,.16,1.-A.a),bagna*.80);float ao=N.a;
 	col=mix(col,col*.55,pozza);rg=mix(rg,.045,pozza);nn*=1.-pozza*.96;

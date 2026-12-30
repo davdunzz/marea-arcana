@@ -19,8 +19,8 @@ void fog(){
 		float dove=max(acqua,palude*.75);
 		if(dove>.01){
 			vec3 v=vec3(vento.x,0.,vento.y)*TIME*.55;float n=ru(w*vec3(.075,.16,.075)-v*.075)*.65+ru(w*vec3(.21,.38,.21)-v*.19)*.35;
-			float h=w.y-max(y,0.),alto=mix(.7,4.2,n*n);
-			DENSITY=forza*dove*exp(-max(h,0.)/alto)*smoothstep(-.8,.1,h)*smoothstep(.22,.72,n)*2.2;
+			float h=w.y-max(y,0.),alto=mix(.5,2.8,n*n);
+			DENSITY=forza*dove*exp(-max(h,0.)/alto)*smoothstep(-.8,.1,h)*smoothstep(.32,.78,n)*2.2;
 		}
 	}
 }

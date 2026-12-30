@@ -29,7 +29,8 @@ func _ready() -> void:
 		print("FATTO")
 func punta(luogo: String, da: Vector3, a: Vector3, ora := 21.0) -> void:
 	## la cinepresa: posti relativi al luogo, quote sul mare o sul terreno come in test/posti
-	var p: Vector3 = G.luoghi.P[luogo]; var o := Vector3(p.x + da.x, maxf(G.alt(p.x + da.x, p.z + da.z), 0.0) + da.y, p.z + da.z); var m := Vector3(p.x + a.x, maxf(G.alt(p.x + a.x, p.z + a.z), 0.0) + a.y, p.z + a.z)
+	var p: Vector3 = G.luoghi.P.get(luogo, Vector3.ZERO); var o := p + da; var m := p + a      # "@": coordinate del mondo
+	if luogo != "@": o.y = maxf(G.alt(o.x, o.z), 0.0) + da.y; m.y = maxf(G.alt(m.x, m.z), 0.0) + a.y
 	var vecchia: float = G.cielo.ora; Engine.time_scale = 1.0; G.pg.set_physics_process(true); G.pg.teletrasporta(o - Vector3(0, 1.62, 0), 0.0); G.mondo.aggiorna(o, true); G.flora.aggiorna(o, true); await fr(30); G.cielo.ora = ora; G.cielo._agg = 0
 	G.pg.teletrasporta(o - Vector3(0, 1.62, 0), 0.0); var d := m - o; G.pg.yaw = atan2(-d.x, -d.z); G.pg.pitch = atan2(d.y, Vector2(d.x, d.z).length()); G.pg.set_physics_process(false); G.pg.velocity = Vector3.ZERO; G.pg._abbassa = 1.0; await fr(4); G.pg.global_position = o - Vector3(0, 1.62, 0); G.pg._agg_cam(0.0, true)
 	if absf(vecchia - ora) > 0.05 or not _pronto: _pronto = true; await assesta()

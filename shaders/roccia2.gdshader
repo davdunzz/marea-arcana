@@ -14,9 +14,9 @@ uniform float grana=1.;      // quanta grana fine
 uniform float passo_grana=.55;
 global uniform float bagnato;
 varying vec3 wn;varying vec3 wp;varying vec4 ist;
-void vertex(){wn=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;ist=INSTANCE_CUSTOM;dcam_=distance((MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz,occhio);if(nascosto(dcam_))VERTEX=vec3(0.);
-	if(CAMERA_POSITION_WORLD.y<0.&&occhio.y>0.&&wp.y<-.05)VERTEX=(inverse(MODEL_MATRIX)*vec4(wp.x,-900.,wp.z,1.)).xyz;}      // lo specchio d'acqua guarda da sotto: per lui cio' che e' sommerso non c'e'
-void fragment(){if(scarta(FRAGCOORD.xy))discard;
+void vertex(){wn=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;ist=INSTANCE_CUSTOM;dcam_=distance((MODEL_MATRIX*vec4(0.,0.,0.,1.)).xyz,occhio);if(nascosto(dcam_))VERTEX=vec3(0.);}
+void fragment(){if(wp.y<0.&&CAMERA_POSITION_WORLD.y<0.&&occhio.y>0.)discard;      // lo specchio d'acqua guarda da sotto: per lui cio' che e' sommerso non c'e'
+	if(scarta(FRAGCOORD.xy))discard;
 	vec3 c=texture(tex,UV).rgb*tinta.rgb*(.82+.34*ist.x);vec3 o=texture(orm,UV).rgb;vec3 n=normalize(wn);float l=dot(c,vec3(.33));vec3 nm=texture(nor,UV).xyz;
 	float vic=(1.-smoothstep(9.,30.,distance(wp,CAMERA_POSITION_WORLD)))*grana;
 	if(vic>.01){vec3 b=pow(abs(n),vec3(4.));b/=b.x+b.y+b.z;vec2 u=b.x>b.y&&b.x>b.z?wp.zy:(b.y>b.z?wp.xz:wp.xy);u*=passo_grana;

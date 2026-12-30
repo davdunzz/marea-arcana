@@ -115,7 +115,7 @@ func _process(dt: float) -> void:
 		if _prox <= 0.0:
 			_prox = randf_range(5.0, 15.0); fulmine()
 	luce.light_color = cs.lerp(Color(0.8, 0.88, 1.0), clampf(lampo, 0, 1)); luce.light_energy = e + lampo * 2.2; luce.light_specular = lerpf(1.0, 0.25, notte); env.glow_hdr_luminance_cap = lerpf(12.0, 4.5, notte)      # la luna sulle onde: un luccichio, non una macchia
-	env.ambient_light_energy = lerpf(0.72, 1.35, notte) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8 + gufo * notte * 2.6; env.ambient_light_color = Color.WHITE.lerp(Color(0.20, 0.27, 0.46).lerp(Color(0.50, 0.56, 0.44), gufo), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
+	var cre := exp(-pow((s + 0.03) / 0.10, 2.0)); env.ambient_light_energy = lerpf(0.72, 1.35, notte) * (1.0 + 1.1 * cre) * lerpf(1.0, 0.92, tempesta) * lerpf(1.0, 0.95, interno) + lampo * 0.8 + gufo * notte * 2.6; env.ambient_light_color = Color.WHITE.lerp(Color(0.20, 0.27, 0.46).lerp(Color(0.50, 0.56, 0.44), gufo), notte).lerp(Color(1.0, 0.80, 0.58), interno); env.ambient_light_sky_contribution = lerpf(1.0, 0.45, notte) * (1.0 - interno * 0.75); env.background_energy_multiplier = 1.0 + lampo * 0.6
 	_agg -= dt
 	if _agg <= 0.0:
 		_agg = 0.12
@@ -129,7 +129,7 @@ func _process(dt: float) -> void:
 		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
-		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02 + lumi * notte * (1.0 - interno) * 0.0062
+		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02 + lumi * notte * (1.0 - interno) * 0.0046 * (1.0 - tempesta * 0.7)
 		var br := _bruma_passo(s, fc) if den > 0.0 else 0.0; env.volumetric_fog_enabled = br > 0.03 or den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3); luce.light_volumetric_fog_energy = lerpf(1.0, 0.35, notte)
 	colore.passo(s, ora < 12.0, notte, tempesta, interno, gufo, "scuola" if not _scuola.is_empty() else "sotto" if sotto else "mondo", dt == 0.0)
 	var bagn := smoothstep(0.35, 0.8, tempesta); env.ssr_enabled = _specchi and not sotto and _scuola.is_empty() and bagn > (0.10 if env.ssr_enabled else 0.16)      # selciato e pietre bagnate: riflettono solo quando piove, e solo allora costa
@@ -208,7 +208,7 @@ func _bruma_passo(s: float, fc: Color) -> float:
 	var c := get_viewport().get_camera_3d(); if c == null: return 0.0
 	var o := c.global_position; var alba := exp(-pow((s - 0.06) / 0.15, 2.0)); var ora_f := maxf(alba * (1.0 if ora < 12.0 else 0.45), notte * 0.30) + tempesta * 0.12
 	var f: float = ora_f * maxf(G.mare.specchio._f, smoothstep(0.25, 0.6, G.mondo.bioma(o.x, o.z).g)) * (1.0 - smoothstep(26.0, 60.0, o.y)); _bruma.visible = f > 0.02
-	if _bruma.visible: _bruma.global_position = Vector3(o.x, 7.0, o.z); m.set_shader_parameter("forza", f * 0.055); m.set_shader_parameter("tinta", fc.lightened(0.45))
+	if _bruma.visible: _bruma.global_position = Vector3(o.x, 7.0, o.z); m.set_shader_parameter("forza", f * 0.034); m.set_shader_parameter("tinta", fc.lightened(0.45))
 	return f
 var _volume := false                # nebbia nell'aria: solo in ultra
 var _specchi := false               # riflessi sulle superfici bagnate: da alta in su
