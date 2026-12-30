@@ -1,6 +1,6 @@
 """Cuoce la luce delle stanze sui computer di GitHub (ramo forno): qui si costruisce la stanza, la' si fanno i conti, qui torna il risultato.
   manda comune:px=34,spp=96 studio:…   |   apri <stanza> (lo usa il computer di GitHub)   |   ritira <numero della corsa>"""
-import sys,os,json,lzma,pickle,subprocess,shutil,glob,numpy as np
+import sys,os,json,time,lzma,pickle,subprocess,shutil,glob,numpy as np
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))+'/';F='/home/claude/fornace/'
 def pl(a):b=np.ascontiguousarray(a);return np.frombuffer(b.tobytes(),np.uint8).reshape(-1,b.dtype.itemsize).T.tobytes()
 def lp(b,t,forma):n=np.dtype(t).itemsize;return np.frombuffer(np.frombuffer(b,np.uint8).reshape(n,-1).T.tobytes(),t).reshape(forma)
@@ -23,8 +23,8 @@ if __name__=='__main__':
     if c=='apri':apri(sys.argv[2])
     elif c=='manda':
         sh('git','merge','-q','--no-edit','-X','theirs','interni');l=[]
-        for a in sys.argv[2:]:k,_,op=a.partition(':');print(k,round(chiudi(k)/1e6,2),'MB');l.append({'stanza':k,'op':op.replace(',',' ')})
-        json.dump(l,open(F+'forno/lista.json','w'),indent=1);sh('git','add','-A');sh('git','commit','--allow-empty','-qm','Forno: '+' '.join(x['stanza'] for x in l)+' [skip ci]' if 0 else 'Forno: '+' '.join(x['stanza'] for x in l));sh('git','push','-q','-u','origin','forno');print('spinto')
+        for a in sys.argv[2:]:k,_,op=a.partition(':');print(k,round(chiudi(k)/1e6,2),'MB');l.append({'stanza':k,'op':op.replace(',',' '),'n':int(time.time())})
+        json.dump(l,open(F+'forno/lista.json','w'),indent=1);sh('git','add','-A');sh('git','commit','--allow-empty','-qm','Forno: '+' '.join(x['stanza'] for x in l));sh('git','push','-q','-u','origin','forno');print('spinto')
     elif c=='ritira':
         T='/tmp/w/ritirate/';shutil.rmtree(T,ignore_errors=True);sh('gh','run','download',sys.argv[2],'-R','davdunzz/marea-arcana','-D',T,dove=R);J=R+'assets/dati/scuola.json';dati=json.load(open(J))
         for g in sorted(glob.glob(T+'*/')):

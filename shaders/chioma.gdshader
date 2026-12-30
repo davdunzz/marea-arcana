@@ -20,6 +20,6 @@ void fragment(){
 void light(){
 	float d=dot(NORMAL,LIGHT);float w=clamp((d+.38)/1.38,0.,1.);float ds=sqrt(max(1.-pow(dot(filo,LIGHT),2.),0.));DIFFUSE_LIGHT+=ATTENUATION*LIGHT_COLOR*w*mix(w,ds,.45)/PI*1.05;
 	vec3 h=normalize(LIGHT+VIEW);float s=(tono-.62)*.22;vec3 t1=normalize(filo-NORMAL*(.10+s)),t2=normalize(filo+NORMAL*(.14-s));float a1=sqrt(max(1.-pow(dot(t1,h),2.),0.)),a2=sqrt(max(1.-pow(dot(t2,h),2.),0.));float v=clamp((d+.30)/1.30,0.,1.)*om;
-	SPECULAR_LIGHT+=ATTENUATION*LIGHT_COLOR*(pow(a1,120.)*.30*vec3(1.)+pow(a2,26.)*ALBEDO*1.15)*v*lucido*SPECULAR_AMOUNT*.32;
+	SPECULAR_LIGHT+=ATTENUATION*LIGHT_COLOR/PI*(pow(a1,150.)*.16*vec3(1.)*(.4+tono)+pow(a2,24.)*ALBEDO*1.05)*v*lucido*SPECULAR_AMOUNT*.75;
 	float c=pow(clamp(dot(VIEW,-LIGHT),0.,1.),5.);DIFFUSE_LIGHT+=ATTENUATION*LIGHT_COLOR*c*.30*om/PI;
 }
