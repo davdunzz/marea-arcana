@@ -13,7 +13,7 @@ void vertex(){st=floor(UV2.x+.5);ti=TI[clamp(int(UV2.y+.5),0,NT-1)];wp=(MODEL_MA
 void fragment(){
 	vec4 d=texture(tex_d,vec3(UV,st)),n=texture(tex_n,vec3(UV,st));vec3 c=d.rgb*ti;float ro=n.b,me=d.a;
 #ifdef COTTA
-	EMISSION=illumina(c,COLOR,n.xy*2.-1.,ro,NORMAL,VIEW)*mix(.55,1.,n.a);AO=n.a;
+	EMISSION=sano(illumina(c,COLOR,n.xy*2.-1.,ro,NORMAL,VIEW)*mix(.55,1.,n.a));c=sano(c);AO=n.a;
 #else
 	c*=mix(.86,1.12,COLOR.a);
 	float m2=texture(rumore,wp.xz*.31+wp.y*.23).r;
