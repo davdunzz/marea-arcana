@@ -500,7 +500,7 @@ def comune():
     sc(s,'GothicCommode_01',5200,4.55,Y,Z0+.42,0,1.12,(1.3,1.35,.65));sc(s,'ornate_mirror_01',2600,4.55,Y+hb+.20,Z0+.045,0,1.55);candele(s,4.15,Y+1.355,Z0+.42,3,.08,21,1.2,.6);sc(s,'antique_ceramic_vase_01',2200,4.98,Y+1.355,Z0+.40,0,.78);sc(s,'vintage_cabinet_01',7000,7.55,Y,Z0+.42,0,1.,(2.0,2.2,.65));sc(s,'seadogs_compass',700,4.55,Y+1.355,Z0+.50,20,1.2)
     for x in(-2.15,2.15):candelabro_t(s,x,Y,15.15,20*x,1.7,.7)
     # sotto la scala
-    ogg(s,'forziere',8.5,Y,25.9,-90,1.25,True);ogg(s,'cassa',8.35,Y,24.6,12,.95,True);ogg(s,'barile2',8.75,Y,23.6,0,.9,True);libri_a_terra(s,8.3,Y+.84,24.55,5,17);sc(s,'kite_shield',2400,0,11.45,Z0+.10,0,.95);s.posto('gonf0',-6.2,12.4,14.62,0);s.posto('gonf1',6.2,12.4,14.62,0);s.posto('gonf2',-9.42,12.4,29.6,90)
+    ogg(s,'forziere',8.5,Y,25.9,-90,1.25,True);ogg(s,'cassa',8.35,Y,24.6,12,.95,True);ogg(s,'barile2',8.75,Y,23.6,0,.9,True);libri_a_terra(s,8.3,Y+.84,24.55,5,17);sc(s,'kite_shield',2400,0,11.45,Z0+.10,0,.95);s.posto('gonf0',-5.3,13.2,14.62,0);s.posto('gonf1',6.6,13.2,14.62,0);s.posto('gonf2',-9.42,13.2,31.7,90)
     for sg in(-1,1):metti(s,vero('antique_estoc',1500,scala=1.05),T(0,11.98,Z0+.06,0,1,0,sg*52)@T(0,-.75,0))
     # quadri e un arazzo
     dipinto(s,T(4.55,Y+4.15,Z0+.03),'burrasca',1.9);dipinto(s,T(7.75,Y+3.35,Z0+.03),'galeone',.95,None,'noce',3);dipinto(s,T(-7.2,Y+3.75,Z0+.03),'saggio',1.0,None,'oro',5);dipinto(s,T(6.8,Y+2.55,Z1-.03,180),'castello',1.5,None,'noce',7);dipinto(s,T(X-.03,Y+2.75,14.95+.62,-90),'basilisco',.62,None,'noce',8);dipinto(s,T(-X+.03,SP+1.75,29.0,90),'giunche',1.5,None,'noce',9)
