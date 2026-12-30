@@ -4,18 +4,19 @@ const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
 var _posto := {}                   # nodo -> caselle
 var _mossi: Array = []             # quelli appesi a barche e navi: seguono le onde
+var _tinte := PackedColorArray()    # colore e forza di ognuno: chi si riaccende torna com'era
 var _forza := -1.0
 func prepara(luci: Array, galla: Array) -> void:
-	_posto.clear(); _mossi.clear(); var l := luci.filter(func(e): return is_instance_valid(e[0]) and not e[5] and e.size() < 8)
+	_posto.clear(); _mossi.clear(); _tinte.clear(); var l := luci.filter(func(e): return is_instance_valid(e[0]) and not e[5] and e.size() < 8)
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2.ONE; mm.mesh = q; mm.instance_count = l.size(); multimesh = mm
 	var m := ShaderMaterial.new(); m.shader = Mats.sh("alone"); m.render_priority = 2; material_override = m; cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; custom_aabb = AABB(Vector3(-4000, -200, -4000), Vector3(8000, 900, 8000)); _forza = -1.0
 	var navi := galla.map(func(e): return e[0])
 	for i in l.size():
-		var e: Array = l[i]; var c: Color = e[2]; var n: Node3D = e[0]; mm.set_instance_custom_data(i, Color(c.r, c.g, c.b, clampf(e[3] / 2.2, 0.35, 1.3) * (0.0 if n.has_meta("spento") else 1.0))); _metti(i, n.global_position + e[1], e[4] * 0.42)
+		var e: Array = l[i]; var c: Color = e[2]; var n: Node3D = e[0]; _tinte.append(Color(c.r, c.g, c.b, clampf(e[3] / 2.2, 0.35, 1.3))); mm.set_instance_custom_data(i, _tinte[i] if not n.has_meta("spento") else Color(0, 0, 0, 0)); _metti(i, n.global_position + e[1], e[4] * 0.42)
 		_posto[n] = _posto.get(n, []) + [i]; if n.get_parent() in navi: _mossi.append([i, n, e[1], e[4] * 0.42])
 func _metti(i: int, p: Vector3, s: float) -> void: multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), p))
 func spegni(n: Node3D, si: bool) -> void:
-	for i in _posto.get(n, []): var c := multimesh.get_instance_custom_data(i); c.a = 0.0 if si else 1.0; multimesh.set_instance_custom_data(i, c)
+	for i in _posto.get(n, []): multimesh.set_instance_custom_data(i, Color(0, 0, 0, 0) if si else _tinte[i])
 func passo(buio: float, foschia: float) -> void:
 	var f := smoothstep(0.25, 0.7, buio); visible = f > 0.01 and multimesh != null and multimesh.instance_count > 0
 	if not visible: return

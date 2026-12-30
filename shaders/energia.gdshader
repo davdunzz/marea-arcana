@@ -9,12 +9,13 @@ uniform sampler2D runa : hint_default_black, filter_linear_mipmap;
 global uniform vec4 vento;          // w: quanto l'occhio e' piu' aperto di giorno (la notte): il fuoco e gli incantesimi tengono il loro colore
 uniform float forza=1.;
 uniform float vita=1.;
+uniform float liscio=0.; // 1: senza le strisce del rumore, come un fascio di luce vero
 uniform float sfuma=1.; // 1: si dirada quando passa addosso alla camera
 varying vec3 vp;varying vec3 wn;
 void vertex(){vp=VERTEX;wn=NORMAL;}
 void fragment(){float a=0.;float n=texture(rumore,vec2(UV.x*2.,UV.y*.8+TIME*.18)).r,n2=texture(rumore,vec2(UV.x*3.+TIME*.05,UV.y*1.7+TIME*.33)).r;
 	float fr=pow(max(1.-abs(dot(normalize(NORMAL),VIEW)),0.),2.2);
-	if(tipo==0){a=(1.-UV.y<0.?0.:pow(UV.y,1.6))*(.25+n*n2*2.2)*pow(abs(dot(normalize(NORMAL),VIEW)),1.6);}
+	if(tipo==0){a=(1.-UV.y<0.?0.:pow(UV.y,1.6))*mix(.25+n*n2*2.2,.62,liscio)*pow(abs(dot(normalize(NORMAL),VIEW)),1.6);}
 	else if(tipo==1){vec3 q=normalize(vp);float r1=textureLod(rumore,q.xy*.30+vec2(TIME*.010,TIME*.017),4.).r,r2=textureLod(rumore,q.zy*.38-vec2(TIME*.013,TIME*.006),4.).r,k=1.-abs(r1+r2-1.); // vene lisce che scorrono; per chi ci sta dentro, libere al centro dello sguardo
 		float largo=mix(1.,.22+.78*smoothstep(.14,.62,length((SCREEN_UV-.5)*vec2(1.5,1.))),sfuma);
 		a=fr*1.4+(pow(k,46.)*.55+pow(k,12.)*.10)*largo+smoothstep(.05,0.,abs(fract(vp.y*.55-TIME*.30)-.5))*.08*largo;}

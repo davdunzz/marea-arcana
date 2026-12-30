@@ -87,7 +87,7 @@ func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
 func _lume(n: Node3D) -> void: for m in n.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).layers = S_LUMI
 func _lampada_faro() -> void:
 	faro_l = Node3D.new(); add_child(faro_l); faro_l.position = nodi.faro.position + Vector3(0, 30.0, 0)
-	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.89, 0.68, 0.28), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
+	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.89, 0.68, 0.28), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9; ((c.mesh as CylinderMesh).material as ShaderMaterial).set_shader_parameter("liscio", 0.8)
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.82, 0.5)), 7.0); faro_l.add_child(q)
 
 func _fanale(n: Node3D, p: Vector3, s: float) -> void:
