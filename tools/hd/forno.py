@@ -187,6 +187,12 @@ def cuoci2(st,bl,spp,px,lato,passo=.075,bozza=False):
             if on[2] and not ha_v:G.append(np.zeros((len(VP),3)));continue
             luci(*on);G.append(nei_vertici(max(spp//2,32)))
         L=np.concatenate([G[0],G[1].mean(1,keepdims=True)],1)
+        # i vertici finiti dentro un altro pezzo prendono la luce dei vicini che guardano dalla stessa parte
+        for nt,ou,b,e in tutti:nt.links.new(e.outputs[0],ou.inputs[0])
+        luci(False,False,False);cy.max_bounces=1;cy.diffuse_bounces=1;male=nei_vertici(12).mean(1)>.40;cy.max_bounces=5;cy.diffuse_bounces=5
+        for nt,ou,b,e in tutti:nt.links.new(b.outputs[0],ou.inputs[0])
+        print('  vertici sepolti',round(male.mean()*100,1),'%',flush=True)
+        if male.any() and not male.all():from scipy.spatial import cKDTree;X6=np.c_[VP,VN*.12];_,i=cKDTree(X6[~male]).query(X6[male],4);L[male]=L[~male][i].mean(1)
         PO=np.concatenate([bl[k][0] for k in vert]);q=np.concatenate([np.round(PO*250),np.round(VN*3)],1).astype(np.int64);_,g=np.unique(q,axis=0,return_inverse=True);g=g.ravel();ng=g.max()+1;cn=np.bincount(g,minlength=ng);L=np.stack([np.bincount(g,L[:,c],ng)/cn for c in range(4)],1)[g];lv={k:L[a:a+n] for k,(a,n) in off.items()}
     # le sonde: la luce nell'aria, per chi si muove. Sei facce minuscole per punto, una per verso
     mu=[k for k in map_ if k.startswith('pietraCast') or k in('calce','MI_UnevenBrick')];lo=np.min([bl[k][0].min(0) for k in mu],0)+.3;hi=np.max([bl[k][0].max(0) for k in mu],0)-.3;pa=max(1.,float((np.prod(hi-lo)/16000)**(1/3)));nn=np.maximum(np.ceil((hi-lo)/pa).astype(int)+1,2);g=np.stack(np.meshgrid(*[np.arange(q) for q in nn],indexing='ij'),-1).transpose(2,1,0,3).reshape(-1,3)*pa+lo

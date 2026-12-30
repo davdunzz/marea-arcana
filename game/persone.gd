@@ -68,24 +68,25 @@ static func tintura(c: Color, n := "") -> Color:
 
 static func _tinta(n: String, d: Dictionary, b: Material = null) -> Material:
 	## ogni superficie ha un nome: qui prende il colore di questa persona
-	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25)      # il bianco dei vecchi non e' una lampadina
+	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25); peli = Color.from_hsv(peli.h, peli.s * 0.80, peli.v * 0.90)      # il bianco dei vecchi non e' una lampadina
 	if n == "cute": return _mat("cute" + eta(d), {"tono": Color.html(d.pelle)})
 	if Mats.e_panno(n) and not n.begins_with("cuoio") and n != "maglia" and n != "acciaioP": return _mat(n, {"colore": tintura(Color.html(v[int(n.trim_suffix("r").trim_suffix("o").right(1)) - 1]), n), "oro": tintura(Color.html(d.oro), "oro")})
 	if n.begins_with("stoffa"): return _mat(n, {"colore": tintura(Color.html(v[clampi(int(n.right(1)) - 1, 0, 2) if n != "stoffaG" else 2]), "vell")})
 	if n == "ricamo": return _mat(n, {"colore": tintura(Color.html(v[0]), "vell"), "oro": tintura(Color.html(d.oro), "oro")})
-	if n.begins_with("cap_") or n == "pelo" or n.begins_with("barba"): return _mat(n, {"colore": peli})
-	if n.begins_with("sopracciglia"): return _mat(n, {"colore": peli.lerp(Color(0.05, 0.035, 0.025), 0.22)})
+	if n.begins_with("cap_") or n == "barba": return _mat(n, {"colore": peli})
+	if n.begins_with("sopra_"): return _mat(n, {"colore": peli.lerp(Color(0.05, 0.035, 0.025), 0.22)})
 	if n.begins_with("ciglia"): return _mat(n, {"colore": Color(0.09, 0.06, 0.045) if n == "ciglia_f" else Color(0.16, 0.11, 0.085)})
 	if n.begins_with("MI_"): return Mats.prendi(n + "#" + String(d.get("t", "808080")))
 	return Mats.prendi(n, b)
 
-static func _sup(me: ArrayMesh, p: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, c: Variant, i: PackedInt32Array, j: Variant, w: Variant, forme: Array, mt: Material, lod := {}) -> void:
+static func _sup(me: ArrayMesh, p: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array, c: Variant, i: PackedInt32Array, j: Variant, w: Variant, forme: Array, tinta: String, lod := {}, tg: Variant = null) -> void:
 	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = i
 	if c != null: a[Mesh.ARRAY_COLOR] = c
+	if tg != null: a[Mesh.ARRAY_TANGENT] = tg
 	if j == null:                     # tutto sull'osso della testa
 		var bj := PackedInt32Array(); bj.resize(p.size() * 4); bj.fill(_capo); var bw := PackedFloat32Array(); bw.resize(p.size() * 4); bw.fill(0.25); a[Mesh.ARRAY_BONES] = bj; a[Mesh.ARRAY_WEIGHTS] = bw
 	else: a[Mesh.ARRAY_BONES] = j; a[Mesh.ARRAY_WEIGHTS] = w
-	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, forme, lod); me.surface_set_material(me.get_surface_count() - 1, mt)
+	me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, forme, lod); me.set_meta("tinte", me.get_meta("tinte", []) + [tinta])
 static var _capo := 0
 
 static var _mo := {}                # quali punti sposta un'espressione: gli altri restano dove sono
@@ -93,7 +94,7 @@ static func _mossi(d: PackedVector3Array) -> PackedInt32Array:
 	var o := PackedInt32Array()
 	for i in d.size(): if d[i].length_squared() > 1e-12: o.append(i)
 	return o
-static func _forme(k: String, quali: Array, v: PackedVector3Array, n: PackedVector3Array) -> Array:
+static func _forme(k: String, quali: Array, v: PackedVector3Array, n: PackedVector3Array, tg: Variant = null) -> Array:
 	## le espressioni, intere: posizione e normale di ogni punto a espressione piena. Le sole differenze non vanno bene:
 	## la scheda conserva ogni normale come direzione, una differenza nulla diventava una direzione qualunque e il volto si scuriva
 	var out := []
@@ -104,56 +105,34 @@ static func _forme(k: String, quali: Array, v: PackedVector3Array, n: PackedVect
 		for i in (o[0] as PackedInt32Array): p[i] += d[i]
 		if o[3] != null: var e: PackedVector3Array = o[3]; for i in (o[2] as PackedInt32Array): m[i] = (m[i] + e[i]).normalized()
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = p; a[Mesh.ARRAY_NORMAL] = m; out.append(a)
+		if tg != null: a[Mesh.ARRAY_TANGENT] = tg
 	return out
 static func _vuota(quali: Array) -> ArrayMesh:
 	var m := ArrayMesh.new(); m.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 	for f in quali: m.add_blend_shape(f)
 	return m
 
-static var _pl := {}
-static func _pelo(me: ArrayMesh, k: String, v: PackedVector3Array, n: PackedVector3Array, mt: Material) -> void:
-	## la barba: lo stesso pezzo di viso ripetuto a strati, lo shader li allontana dalla pelle
-	var da: PackedInt32Array = comune(k + "/da"); var st: int = comune(k + "/s")[0]; var N := da.size(); var FB := ["bocca", "o", "sorriso"]
-	if not _pl.has(k):
-		var u0: PackedVector2Array = comune(k + "/uv"); var m: PackedFloat32Array = comune(k + "/m"); var l: PackedFloat32Array = comune(k + "/l"); var i0: PackedInt32Array = comune(k + "/i"); var u := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-		for s in st:
-			var t: float = (s + 0.15) / st; u.append_array(u0)
-			for q in N: c.append(Color(t, m[q], l[q] / LUNGO))
-			for q in i0: ix.append(q + s * N)
-		var fo := []; var nv := (comune("viso/id") as PackedInt32Array).size()
-		for f in FB:
-			var d0: PackedVector3Array = comune("viso/d_" + f); var d := PackedVector3Array()
-			for q in da: d.append(d0[q] if q < nv else Vector3.ZERO)
-			fo.append([_mossi(d), d])
-		_pl[k] = [u, c, ix, fo]
-	var p0 := PackedVector3Array(); var n0 := PackedVector3Array(); var p := PackedVector3Array(); var nn := PackedVector3Array()
-	for q in da: p0.append(v[q]); n0.append(n[q])
-	for s in st: p.append_array(p0); nn.append_array(n0)
-	var fo := []
-	for q in _pl[k][3]:
-		var p1 := p0.duplicate(); var d: PackedVector3Array = q[1]; var e := PackedVector3Array()
-		for i in (q[0] as PackedInt32Array): p1[i] += d[i]
-		for s in st: e.append_array(p1)
-		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = e; a[Mesh.ARRAY_NORMAL] = nn; fo.append(a)
-	(mt as ShaderMaterial).set_shader_parameter("giu", comune(k + "/g")[0]); _sup(me, p, nn, _pl[k][0], _pl[k][1], _pl[k][2], null, null, fo, mt)
-
 static func _testa(id: String) -> Dictionary:
+	## id: la faccia. Le tinte le mette crea()
 	if _mc.has(id): return _mc[id]
-	var d: Dictionary = dati()[id]; var t := leggi(d.get("come", id)); var tp: Dictionary = t.h.tipo; var vp: PackedVector3Array = pezzo(t, "viso_p"); var vn: PackedVector3Array = pezzo(t, "viso_n"); var np: PackedVector3Array = pezzo(t, "nuca_p"); var nn: PackedVector3Array = pezzo(t, "nuca_n")
-	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp, vn), _tinta("cute", d), _lods("viso"))
-	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]: var p: PackedVector3Array = pezzo(t, q[0] + "_p"); var pn: PackedVector3Array = pezzo(t, q[0] + "_n"); _sup(viso, p, pn, comune(q[1] + "/uv"), null, comune(q[1] + "/i"), null, null, _forme(q[1], FORME, p, pn), _tinta(q[1], d))
-	var capo := ArrayMesh.new(); _sup(capo, np, nn, comune("nuca/uv"), pezzo(t, "nuca_c"), comune("nuca/i"), comune("nuca/j"), comune("nuca/w"), [], _tinta("cute", d), _lods("nuca"))
-	if tp.has("cap"): _sup(capo, pezzo(t, "cap_p"), pezzo(t, "cap_n"), comune(tp.cap + "/uv"), comune(tp.cap + "/c") if _com.h.has(tp.cap + "/c") else null, comune(tp.cap + "/i"), comune(tp.cap + "/j"), comune(tp.cap + "/w"), [], _tinta(String(tp.cap).trim_suffix("_h").trim_suffix("_f"), d), _lods(tp.cap))
+	var t := leggi(id); var tp: Dictionary = t.h.tipo; var vp: PackedVector3Array = pezzo(t, "viso_p"); var vn: PackedVector3Array = pezzo(t, "viso_n"); var np: PackedVector3Array = pezzo(t, "nuca_p"); var nn: PackedVector3Array = pezzo(t, "nuca_n")
+	var viso := _vuota(FORME); _sup(viso, vp, vn, comune("viso/uv"), pezzo(t, "viso_c"), comune("viso/i"), comune("viso/j"), comune("viso/w"), _forme("viso", FORME, vp, vn), "cute", _lods("viso"))
+	for q in [["denti", "denti"], ["sopra", tp.sopra], ["ciglia", tp.ciglia]]:
+		var k: String = q[1]; var fili: bool = _com.h.has(k + "/tg"); var p: PackedVector3Array = pezzo(t, q[0] + "_p"); var pn: PackedVector3Array = comune(k + "/n0") if fili else pezzo(t, q[0] + "_n"); var tg: Variant = comune(k + "/tg") if fili else null
+		_sup(viso, p, pn, comune(k + "/uv"), comune(k + "/c") if fili else null, comune(k + "/i"), null, null, _forme(k, FORME, p, pn, tg), k, _lods(k) if fili else {}, tg)
+	var capo := ArrayMesh.new(); _sup(capo, np, nn, comune("nuca/uv"), pezzo(t, "nuca_c"), comune("nuca/i"), comune("nuca/j"), comune("nuca/w"), [], "cute", _lods("nuca"))
+	if tp.has("cap"):
+		var k: String = tp.cap; var fili: bool = _com.h.has(k + "/tg")      # a ciocche: verso e normale di ogni punto sono uguali per tutti
+		_sup(capo, pezzo(t, "cap_p"), comune(k + "/n0") if fili else pezzo(t, "cap_n"), comune(k + "/uv"), comune(k + "/c") if fili else null, comune(k + "/i"), comune(k + "/j"), comune(k + "/w"), [], k.trim_suffix("_h").trim_suffix("_f"), _lods(k), comune(k + "/tg") if fili else null)
 	for k in _com.h:
 		if not String(k).ends_with("/uv") or not String(k).contains("#"): continue
 		var q: PackedStringArray = String(k).trim_suffix("/uv").split("#"); var b: String = String(k).trim_suffix("/uv")
-		if q[0] in tp.get("acc", []): _sup(capo, comune(b + "/p"), comune(b + "/n"), comune(k), comune(b + "/c"), comune(b + "/i"), null, null, [], _tinta(q[2], d))
-		elif q[0] == tp.get("suo", ""): _sup(capo, pezzo(t, "suo%s_p" % q[1]), pezzo(t, "suo%s_n" % q[1]), comune(k), comune(b + "/c"), comune(b + "/i"), null, null, [], _tinta(q[2], d))
+		if q[0] in tp.get("acc", []): _sup(capo, comune(b + "/p"), comune(b + "/n"), comune(k), comune(b + "/c"), comune(b + "/i"), null, null, [], q[2])
+		elif q[0] == tp.get("suo", ""): _sup(capo, pezzo(t, "suo%s_p" % q[1]), pezzo(t, "suo%s_n" % q[1]), comune(k), comune(b + "/c"), comune(b + "/i"), null, null, [], q[2])
 	var out := {"viso": viso, "capo": capo, "barba": null, "occhi": pezzo(t, "occhi")}
-	if tp.has("pelo"):
-		var ba := _vuota(["bocca", "o", "sorriso"]); var av := vp.duplicate(); av.append_array(np); var an := vn.duplicate(); an.append_array(nn); _pelo(ba, tp.pelo, av, an, _tinta("pelo", d))
-		if tp.has("ciocche"): var p: PackedVector3Array = pezzo(t, "ciocche_p"); var pn: PackedVector3Array = pezzo(t, "ciocche_n"); _sup(ba, p, pn, comune(tp.ciocche + "/uv"), null, comune(tp.ciocche + "/i"), null, null, _forme(tp.ciocche, ["bocca", "o", "sorriso"], p, pn), _tinta("barba_ciocche", d))
-		out.barba = ba
+	if tp.has("barba"):
+		var k: String = tp.barba; var ba := _vuota(["bocca", "o", "sorriso"]); var p: PackedVector3Array = pezzo(t, "barba_p"); var pn: PackedVector3Array = comune(k + "/n0"); var tg: PackedFloat32Array = comune(k + "/tg")
+		_sup(ba, p, pn, comune(k + "/uv"), comune(k + "/c"), comune(k + "/i"), null, null, _forme(k, ["bocca", "o", "sorriso"], p, pn, tg), "barba", _lods(k), tg); out.barba = ba
 	_mc[id] = out; return out
 
 static func _occhio(b: String) -> ArrayMesh:
@@ -174,10 +153,11 @@ static func crea(id: String) -> Node3D:
 	var c: Node3D = _scena_corpo(String(d.c)).instantiate(); var sk: Skeleton3D = c.find_children("*", "Skeleton3D", true, false)[0]; var co: MeshInstance3D = c.find_children("*", "MeshInstance3D", true, false)[0]
 	for i in co.mesh.get_surface_count(): var b: Material = co.mesh.surface_get_material(i); co.set_surface_override_material(i, _tinta(b.resource_name, d, b))
 	if not d.has("testa"): return c
-	_capo = sk.find_bone("Head"); var t := _testa(id); var mosse := []; var occhi := []
+	_capo = sk.find_bone("Head"); var t := _testa(d.get("come", id)); var mosse := []; var occhi := []
 	for q in ["viso", "capo", "barba"]:
 		if t[q] == null: continue
-		var m := MeshInstance3D.new(); m.name = q; m.mesh = t[q]; m.skin = co.skin; co.get_parent().add_child(m); m.skeleton = co.skeleton; if q != "capo": mosse.append(m)
+		var m := MeshInstance3D.new(); m.name = q; m.mesh = t[q]; var ti: Array = t[q].get_meta("tinte", []); for i in ti.size(): m.set_surface_override_material(i, _tinta(ti[i], d))
+		m.skin = co.skin; co.get_parent().add_child(m); m.skeleton = co.skeleton; if q != "capo": mosse.append(m)
 	var at := BoneAttachment3D.new(); at.bone_name = "Head"; at.name = "occhi"; sk.add_child(at); var hr := sk.get_bone_global_rest(_capo).affine_inverse(); var o: PackedFloat32Array = t.occhi
 	for i in 2:
 		var m := MeshInstance3D.new(); m.mesh = _occhio("lr"[i]); m.material_override = Mats.prendi("occhio_" + String(d.occhi)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; at.add_child(m); m.transform = hr * Transform3D(Basis.from_scale(Vector3.ONE * o[i * 4 + 3]), Vector3(o[i * 4], o[i * 4 + 1], o[i * 4 + 2])); m.set_meta("base", m.transform); occhi.append(m)

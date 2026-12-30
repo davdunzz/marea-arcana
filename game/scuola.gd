@@ -8,6 +8,7 @@ const Fx = preload("res://game/fx.gd")
 const Npc = preload("res://game/npc.gd")
 const Testi = preload("res://game/testi.gd")
 const Testi2 = preload("res://game/testi2.gd")
+const Lampade = preload("res://game/lampade.gd"); const Sonde = preload("res://game/sonde.gd")
 const STRATO := 1 << 10            # le superfici con la luce cotta: le luci "di scena" non le toccano
 const ALTO := 700.0
 const LUCE := 0.76                 # quanto pesa la luce cotta
@@ -76,6 +77,8 @@ var _buio := 0.0
 var _vicini := {}
 var lumi: Array = []               # candele e lampi: [nodo stanza]
 var _tit := {}
+var lampade: Node3D                 # ombre delle persone sulla luce cotta, e luce dell'aria addosso alle persone
+var mezza := 1.0                   # quanto contano le luci vere: dove la luce e' cotta davvero bastano a meta'
 
 func _ready() -> void:
 	G.scuola = self; dati = JSON.parse_string(FileAccess.get_file_as_string("res://assets/dati/scuola.json"))
@@ -160,7 +163,7 @@ func monta(nome: String, s: Node3D = null) -> void:
 		for m in s.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nome == "cripta" and int(G.opz.get("qualita", 2)) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # la luce cotta ha gia' le sue ombre: qui servono solo a Lux nella cripta
 		n.set_meta("mesh", s.find_children("*", "MeshInstance3D", true, false))
 	var o := global_basis
-	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
+	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]).lerp(Color(q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16, q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16, q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16), 0.22), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
 	for q in dati.get(nome, {}).get("fuochi", []): Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome != "muto" and nome != "cripta":
 		var r := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); r.interior = true; r.box_projection = true; r.enable_shadows = false; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = STRATO; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; n.add_child(r)
@@ -312,7 +315,7 @@ func metti_dentro(st: String, l: Vector3, yaw: float) -> void:
 	G.pg.smonta(); G.magia.svuota_effetti(); dentro = st; _mondo_visibile(false); G.cielo.scuola(true, STANZE[st]); G.cielo.interno = 1.0; G.pg.modo = "piedi"; G.pg.teletrasporta(to_global(l) + Vector3.UP * 0.05, yaw + global_rotation.y); _aggiorna_stanza(true); _giro_agg()
 
 func metti_fuori(p: Vector3, yaw: float) -> void:
-	dentro = ""; _mondo_visibile(true); G.cielo.scuola(false, {}); G.magia.svuota_effetti(); G.gioco._posa(p, yaw); G.cielo.interno = 0.0
+	dentro = ""; _spira(); _mondo_visibile(true); G.cielo.scuola(false, {}); G.magia.svuota_effetti(); G.gioco._posa(p, yaw); G.cielo.interno = 0.0
 
 func vai(st: String, posto_: String, dy := 0.0) -> void:
 	## spostamento con dissolvenza verso un punto della scuola
@@ -349,8 +352,26 @@ func _process(dt: float) -> void:
 	if ag: _aggiorna_stanza(false)
 	_porte(dt); _ante(dt, uscite); _lume = G.segui(_lume, 1.0 if G.magia.luce_on else 0.12, 3.0, dt); Mats.lume_nomi(_lume)
 	if ag and not _transito: _soglie()
+	_respira(dt, ag)
 	if giro: _cancelli(dt)
 	for p in passanti: if is_instance_valid(p) and p.rotta.is_empty(): _nuova_rotta(p)
+
+func _respira(dt: float, ag: bool) -> void:
+	## la luce della stanza addosso a chi c'e' dentro, e la loro ombra sulla luce cotta
+	if not is_instance_valid(lampade): lampade = Lampade.new(); add_child(lampade)
+	var st: Node3D = stanze.get(dentro); if st == null: return
+	var io: Vector3 = to_local(G.pg.global_position + Vector3.UP * 1.2); lampade.ombre = int(G.opz.get("qualita", 1)) >= 1; lampade.entra(dentro, dati.get(dentro, {}), st.get_meta("mesh", [])); lampade.passo(dt, io)
+	if not ag: return
+	var c: float = LUCE * float(STANZE[dentro].get("k", 1.0)) * (1.0 - _buio * 0.92); var f: Color = Lampade.finestre(G.cielo.notte); f = Color(f.r * 0.9, f.g * 0.9, f.b * 0.9); var am: Color = lampade.ambiente(io, c, f); G.cielo.amb_scuola = am
+	var si := am.a > 0.5; mezza = 0.5 if si else 1.0; G.cielo.scena.light_energy = 0.0 if si else float(STANZE[dentro].get("le", 0.85)); var gente := []
+	for a in abitanti: if is_instance_valid(a) and a.visible: gente.append(a)
+	for a in passanti: if is_instance_valid(a) and a.visible: gente.append(a)
+	if G.insieme: for q in G.insieme.amici.values(): if is_instance_valid(q.nodo) and q.nodo.visible: gente.append(q.nodo)
+	if si: lampade.illumina(gente, c, f)
+	else: for x in gente: Sonde.togli(x)
+func _spira() -> void:
+	## fuori dalla scuola: ognuno riprende la luce del mondo
+	G.cielo.amb_scuola = Color(0, 0, 0, 0); if G.insieme: for q in G.insieme.amici.values(): if is_instance_valid(q.nodo): Sonde.togli(q.nodo)
 
 func _physics_process(dt: float) -> void:
 	if dentro != "" and giro and is_instance_valid(giro): _gira(dt)
@@ -555,4 +576,4 @@ func svuota() -> void:
 	_prep = ""; _pacchi.clear(); stanze.clear(); porte.clear(); uscite.clear(); luoghi_c.clear(); abitanti.clear(); passanti.clear(); arredi.clear(); cancelli.clear(); clessidre.clear(); _vis.clear(); _chiuse.clear(); giro = null; muro = null; griglia = null; _chieste.clear(); buio = 0.0; _buio = 0.0; _transito = false; _giro_muove = false; _giro_t = 0.0; _giro_a = 0.0; giro_fermo = false
 	if dentro != "":
 		dentro = ""; for n in [G.mondo, G.flora, G.mare, G.luoghi]: if n and is_instance_valid(n): n.visible = true
-		if G.cielo: G.cielo.scuola(false, {}); G.cielo.luce.visible = true
+		if G.cielo: _spira(); G.cielo.scuola(false, {}); G.cielo.luce.visible = true

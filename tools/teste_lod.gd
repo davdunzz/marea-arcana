@@ -6,10 +6,12 @@ func _init() -> void:
 	for id in P.dati():
 		if not P.dati()[id].has("testa"): continue
 		var t: Dictionary = P.leggi(id); var l := [["viso", "viso_p", "viso_n"], ["nuca", "nuca_p", "nuca_n"]]; if t.h.tipo.has("cap"): l.append([t.h.tipo.cap, "cap_p", "cap_n"])
+		l.append([t.h.tipo.sopra, "sopra_p", "sopra_n"])
+		if t.h.tipo.has("barba"): l.append([t.h.tipo.barba, "barba_p", "barba_n"])
 		for q in l:
 			if fatti.has(q[0]): continue
 			fatti[q[0]] = true; var a := []; a.resize(Mesh.ARRAY_MAX); a[0] = P.pezzo(t, q[1]); a[1] = P.pezzo(t, q[2]); a[Mesh.ARRAY_TEX_UV] = P.comune(q[0] + "/uv"); a[Mesh.ARRAY_INDEX] = P.comune(q[0] + "/i"); a[Mesh.ARRAY_BONES] = P.comune(q[0] + "/j"); a[Mesh.ARRAY_WEIGHTS] = P.comune(q[0] + "/w")
-			if String(q[0]).begins_with("cap_") and P._com.h.has(q[0] + "/c"):      # ciocche: a semplificarle si strappano. Da lontano si tolgono anelli e, piu' lontano, una ciocca su due
+			if P._com.h.has(q[0] + "/tg"):      # ciocche: a semplificarle si strappano. Da lontano si tolgono anelli e, piu' lontano, una ciocca su due
 				var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var z2 := []
 				for k in 2:
 					var o := PackedInt32Array(); var it: PackedInt32Array = P.comune(q[0] + "/l%d" % (k + 1)); o = it; var x: PackedByteArray = o.to_byte_array(); h["%s/%d" % [q[0], k]] = [b.size(), x.size(), "i"]; z2.append([[0.0035, 0.009][k], k]); b.append_array(x)

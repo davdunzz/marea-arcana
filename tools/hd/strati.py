@@ -43,14 +43,14 @@ S2={
  'refrattario':('dark_brick_wall',1.9,.8,(1.,.98,.96),1.2,0,.012,1.,0,0),
  'damasco':('floral_jacquard',.9,1.,(1.,1.,1.),1.5,.60,.0,.85,0,0),
  'pelliccia':('curly_teddy_natural',.45,.7,(.95,.95,.95),1.3,0,.0,1.,0,0),
- 'tartan':('wool_boucle',.42,.9,(1.,1.,1.),1.3,0,.0,1.,0,0)}
+ 'tartan':('wool_boucle',.30,.9,(1.,1.,1.),1.3,0,.0,1.,0,0)}
 GIRA={'noce'};NB=len(S);S.update(S2)
 NOMI=list(S);I={n:i for i,n in enumerate(NOMI)}
 # tinte: la seconda cifra di UV2 sceglie una riga
 TINTE={'':(1,1,1),'nero':(.30,.27,.25),'bruno':(.46,.36,.28),'miele':(.86,.66,.46),'calce':(1.16,1.12,1.03),'ocra':(1.10,.88,.58),'rosa':(1.10,.80,.66),'salvia':(.78,.86,.68),'porto':(.60,.76,.86),
  'blu':(.20,.36,.50),'verde':(.20,.36,.24),'rosso':(.50,.13,.09),'giallo':(.78,.56,.20),'fredda':(.80,.86,.94),'calda':(1.10,1.,.86),'cotto':(1.12,.80,.62),'crema':(1.20,1.10,.88),'grigio':(.60,.60,.62),
  'bianco':(1.45,1.42,1.36),'viola':(.34,.20,.46),'oro':(17.,11.6,4.2),'rame':(13.,6.4,3.6),'corda':(.95,.78,.52),'vela':(1.25,1.12,.90),'azzurro':(.36,.60,.80),'carbone':(.42,.40,.39),'muschio':(.62,.72,.42),'teck':(.95,.62,.40),'pelle':(.80,.52,.34),'bordo':(.40,.07,.10),'notte':(.10,.14,.26),'castello':(.96,1.04,1.22),
- 'zucca':(4.2,2.15,.80),'foglia':(.62,.95,.36),'osso':(1.40,1.28,1.02),'acciaio':(8.,8.2,8.6),'bronzo':(6.4,4.2,1.9),'pesce':(5.5,6.2,7.0),'tabacco':(.66,.44,.26),'lilla':(.80,.62,.95),'lavagna':(.70,.72,.78),'cornice':(.78,.80,.84),'marmo':(1.5,1.46,1.40),'notturno':(.10,.16,.34),'boiserie':(.50,.52,.50),'quercia':(.44,.37,.30),'quercia2':(.37,.31,.25),'quercia3':(.51,.43,.35),'conci':(.60,.60,.60)}
+ 'zucca':(4.2,2.15,.80),'foglia':(.62,.95,.36),'osso':(1.40,1.28,1.02),'acciaio':(8.,8.2,8.6),'bronzo':(6.4,4.2,1.9),'pesce':(5.5,6.2,7.0),'tabacco':(.66,.44,.26),'lilla':(.80,.62,.95),'lavagna':(.70,.72,.78),'cornice':(.78,.80,.84),'marmo':(1.5,1.46,1.40),'notturno':(.10,.16,.34),'boiserie':(.50,.52,.50),'quercia':(.44,.37,.30),'quercia2':(.37,.31,.25),'quercia3':(.51,.43,.35),'conci':(.60,.60,.60),'soffitto':(1.02,1.24,1.20),'trave':(.33,.295,.255),'cera_v':(.92,.90,.88)}
 TN=list(TINTE);TI={n:i for i,n in enumerate(TN)}
 def pezza(im,su,giu):
     """ritaglia le righe su..giu e le fa ripetere senza salto: le ultime si sciolgono nelle prime"""
