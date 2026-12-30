@@ -442,7 +442,7 @@ func _process(dt: float) -> void:
 		if i < mini(c.size(), quante):
 			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; var ap: bool = l[6] and l[0].has_meta("all_aperto"); L.omni_range = l[4] * (1.0 + 0.55 * buio if ap else 1.0); L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_volumetric_fog_energy = 1.0 if l[5] else 1.5; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
-			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 + 0.8 * buio if ap else 1.0) * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
+			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (G.scuola.mezza if l.size() > 7 else 1.0) * (1.0 + 0.8 * buio if ap else 1.0) * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
 		else: L.visible = false
 
 func svuota() -> void:

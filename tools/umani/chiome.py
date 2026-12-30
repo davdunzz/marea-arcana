@@ -124,9 +124,9 @@ def caschetto(T):
     seme=11;P,N=T.radici(820,seme);r=np.random.default_rng(seme);az=_az(P);lim=lambda R:(np.abs(_az(R))<42+_sorte(R,9.)[:,0])&(R[:,2]>.024);fr=lim(P);L=np.where(fr,.13,.26);base=_riga(.0,.0,.03)
     def f(Q,t,R):F=base(Q,t,R);return np.where(lim(R)[:,None],np.stack([R[:,0]*1.6,np.full(len(R),-1.),.75*ss(1.745,1.785,Q[:,1])+.04],1),F)
     O=cresci(T,P,N,L,f,seme,56,.30,.0115,None,.62,.95,.0006,.12);y=np.where(fr,1.7185+np.abs(P[:,0])*.05+r.normal(0,.0022,len(P)),1.622+r.normal(0,.0035,len(P)));O=taglia(O,L,fino_a(O,L,y));return Chioma('caschetto2',T).calotta().ciocche(O,.0165,9,seme,(0,1,2,3),.85).ribelli(O,120,seme,.0065,8,.002,.003).attacco(f,seme)
-def lunghi(T,nome='lunghi',seme=13,x0=.0,onda=.0030,fine=1.36,n=640,larga=.0205,passo=.13,tipi=(0,1,2,3,4),seg=15):
+def lunghi(T,nome='lunghi',seme=13,x0=.0,onda=.0030,fine=1.36,n=580,larga=.0215,passo=.13,tipi=(0,1,2,3,4),seg=15):
     P,N=T.radici(n,seme);r=np.random.default_rng(seme);L=np.full(len(P),.56);f=_riga(x0,.0,.20);O=cresci(T,P,N,L,f,seme,84,.30,.0150,None,.68,.95,onda,passo);a=np.abs(_az(P));y=np.interp(a,[0,45,90,180],[fine+.05,fine+.02,fine,fine-.03])+r.normal(0,.020,len(P));O=taglia(O,L,np.minimum(fino_a(O,L,y),.53));return Chioma(nome,T).calotta().ciocche(O,larga,seg,seme,tipi,.45,torci=.30).ribelli(O,140,seme,.009,seg,.003,.008).attacco(f,seme)
-def ondulati(T):return lunghi(T,'ondulati',17,.022,.0085,1.42,640,.0190,.105,(0,1,2,8,8,3),24)
+def ondulati(T):return lunghi(T,'ondulati',17,.022,.0085,1.42,540,.0205,.105,(0,1,2,8,8,3),18)
 def ricci(T):
     """capelli crespi: un guscio di riccioli minuti, riccioli sopra a scaglie e l'orlo che si sfrangia contro luce"""
     seme=19;r=np.random.default_rng(seme);C=Chioma('ricci',T).calotta().calotta(.020,.030,11,.55).calotta(.033,.040,11,.80);P,N=T.radici(1150,seme);at=T.attaccatura(P);vol=.006+.040*ss(.0,.050,at);h=vol*r.uniform(.35,1.05,len(P))**.6;c=P+N*h[:,None];o=un(c-A([0,1.700,-.010]));u=un(np.cross(o,r.normal(0,1,(len(P),3))));w=np.cross(o,u);tl=un(o*r.uniform(-.55,.55,(len(P),1))+w);l=r.uniform(.022,.034,len(P))*(.55+.45*ss(.0,.03,at))
@@ -208,7 +208,7 @@ def barba(T,tipo):
     elif tipo=='pizzetto':_velo_viso(C,np.maximum(_mask(T,'PM'),m0*.42),.95,.0008);getta('P',400,lambda P:.016+.022*men(P),_giu,.0074,4,(13,13,14),14,.38,.007,sp=.009,punta=.4);getta('M',190,lambda P:.0080+.013*ss(.004,.024,x_(P)),_arco('baffi'),.0056,5,(13,14),14,.25,.0032,sp=.004,k=5,punta=.35)
     elif tipo=='piena':_velo_viso(C,m0,1.,.0010);getta('BS',1250,lambda P:.018+.026*men(P)+.008*ss(1.62,1.58,P[:,1]),_giu,.0088,4,(13,13,14,8),16,.40,.0100,sp=.013,onda=.0012,passo=.030);getta('M',220,lambda P:.0090+.015*ss(.004,.024,x_(P)),_arco('baffi'),.0060,5,(13,13,14),14,.25,.004,sp=.005,k=5,punta=.4)
     elif tipo=='lunga':
-        lu=lambda P:.026+.175*np.exp(-(x_(P)/.034)**2)*ss(1.628,1.592,P[:,1])+.045*ss(1.63,1.57,P[:,1]);_velo_viso(C,m0,1.,.0010);getta('BS',1150,lu,_giu,.0098,11,(13,13,14,8,3),44,.36,.014,peso=.8,sp=.018,onda=.0026,passo=.060,punta=.4);getta('M',260,lambda P:.0100+.034*ss(.004,.024,x_(P)),_arco('lunghi'),.0062,7,(13,13,14),20,.25,.005,sp=.006,k=5,punta=.35)
+        lu=lambda P:.026+.175*np.exp(-(x_(P)/.034)**2)*ss(1.628,1.592,P[:,1])+.045*ss(1.63,1.57,P[:,1]);_velo_viso(C,m0,1.,.0010);getta('BS',950,lu,_giu,.0106,9,(13,13,14,8,3),44,.36,.014,peso=.8,sp=.018,onda=.0026,passo=.060,punta=.4);getta('M',260,lambda P:.0100+.034*ss(.004,.024,x_(P)),_arco('lunghi'),.0062,7,(13,13,14),20,.25,.005,sp=.006,k=5,punta=.35)
     elif tipo=='baffi':_velo_viso(C,_mask(T,'M'),1.,.0008);getta('M',250,lambda P:.0085+.016*ss(.004,.024,x_(P)),_arco('baffi'),.0060,6,(13,13,14),16,.28,.0042,sp=.006,punta=.35)
     elif tipo=='baffoni':_velo_viso(C,_mask(T,'M'),1.,.0008);getta('M',330,lambda P:.0095+.042*ss(.003,.024,x_(P)),_arco('baffoni'),.0060,10,(13,13,14),26,.28,.0055,sp=.007,punta=.30)
     return C
