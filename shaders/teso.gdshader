@@ -17,6 +17,6 @@ void fragment(){
 	if(lume>.5){ALBEDO=c*.25;ROUGHNESS=.4;EMISSION=c*mix(.10,6.5,smoothstep(.15,.6,notte))*(1.-vento.w*.6);}
 	else{
 		float t=.93+.07*sin((wp.x+wp.z)*160.)*sin(wp.y*160.);c*=mix(1.,t,1.-smoothstep(3.,9.,length(VERTEX)));
-		ALBEDO=c*(1.-bagnato*.35);ROUGHNESS=mix(.88,.55,bagnato);SPECULAR=.22;BACKLIGHT=c*.45;if(!FRONT_FACING)NORMAL=-NORMAL;
+		c*=mix(1.,.62,notte);ALBEDO=c*(1.-bagnato*.35);ROUGHNESS=mix(.88,.55,bagnato);SPECULAR=.22;BACKLIGHT=c*.45;if(!FRONT_FACING)NORMAL=-NORMAL;
 	}
 }

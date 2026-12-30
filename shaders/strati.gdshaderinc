@@ -38,6 +38,7 @@ void fragment(){
 #ifdef COTTA
 	c=mix(vec3(dot(c,vec3(.33))),c,.92);EMISSION=illumina(c,COLOR,vec2(n.xy*2.-1.),ro,NORMAL,VIEW)*mix(.55,1.,ao);
 #endif
+	if(me<.5)c=mix(c,.50+.27*(1.-exp((.50-c)/.27)),step(vec3(.50),c));      // nessuna stoffa e nessun muro rimanda piu' luce di quanta ne riceve: i bianchi non brillano da soli
 	ALBEDO=c;ROUGHNESS=clamp(ro,.06,1.);METALLIC=me*(1.-smoothstep(.35,.75,d.r-d.b)*.8);NORMAL_MAP=vec3(n.xy,1.);NORMAL_MAP_DEPTH=1.;
 	AO=ao*mix(COLOR.r,1.,cotta);AO_LIGHT_AFFECT=.35;SPECULAR=mix(.42,.5,me)*mix(.5,1.,ao);
 }

@@ -6,6 +6,7 @@ const Fx = preload("res://game/fx.gd")
 const Isole = preload("res://game/isole.gd")
 const Aloni = preload("res://game/aloni.gd")
 const Minuzie = preload("res://game/minuzie.gd")
+const Banco = preload("res://game/banco.gd")
 var P := {}                        # luoghi della mappa: nome -> Vector3
 var nodi := {}                     # nodi con nome, usati dalle missioni
 var luci: Array = []               # [nodo, scarto, colore, energia, raggio, sempre, fiamma]
@@ -317,7 +318,7 @@ func _brumaria() -> void:
 	# di notte la scuola si vede da lontano: lampioni lungo il ponte, bracieri sotto le mura, luci larghe che scaldano le torri e una stella sulla guglia piu' alta
 	for i in 10: var w: Vector3 = g - dir * (41 + i * 11.0) + dir.cross(Vector3.UP) * (1.82 if i % 2 else -1.82); lampione(w.x, w.z, ry if i % 2 else ry + 180.0, lerpf(g.y, 92.0, (i + 0.5) / 10.0) + 0.02)
 	for q in [[-16, 79], [16, 79], [-35, 68], [35, 68]]: var w: Vector3 = cast.transform * Vector3(q[0], 0, q[1]); braciere(w.x, w.z)
-	for q in [[-15, 5, 84, 5.0, 30], [15, 5, 84, 5.0, 30], [-42, 5, 76, 4.0, 30], [42, 5, 76, 4.0, 30], [-24, 6, 4, 5.0, 46], [24, 6, 4, 5.0, 46], [0, 46, -30, 5.0, 44]]: _lavata(cast, Vector3(q[0], q[1], q[2]), q[3], q[4])
+	for q in [[-15, 5, 85, 3.4, 27], [15, 5, 85, 3.4, 27], [-42, 5, 77, 3.0, 28], [42, 5, 77, 3.0, 28], [-24, 6, 4, 5.0, 46], [24, 6, 4, 5.0, 46], [0, 46, -30, 5.0, 44]]: _lavata(cast, Vector3(q[0], q[1], q[2]), q[3], q[4])
 	luce(cast, cast.basis * Vector3(0.05, 109.6, -72.0), Color(0.62, 0.82, 1.0), 3.0, 34.0); stella = MeshInstance3D.new(); stella.mesh = Fx.quad(Fx.mat(3, 2.4, "", Color(0.62, 0.82, 1.0)), 5.0); cast.add_child(stella); stella.position = Vector3(0.05, 109.6, -72.0)
 	for i in 4: var w: Vector3 = cast.transform * Vector3([-17, 17, -17, 17][i], 0, [28, 28, 42, 42][i]); metti("alberi/" + ["betulla1", "quercia3"][i % 2], w.x, w.z, i * 80, 0, 0.6, 700, "", 92.0)
 	# ---------- isole e relitto
@@ -424,11 +425,11 @@ func _process(dt: float) -> void:
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
 	if G.mare and not galla.is_empty(): _dondola(o)
 	if faro_l: faro_l.visible = buio > 0.2 and not G.in_scuola(); faro_l.rotation.y = _t * 0.30; for q in 2: ((faro_l.get_child(q) as MeshInstance3D).mesh as CylinderMesh).material.set_shader_parameter("forza", smoothstep(0.2, 0.7, buio))
-	for l in lavate: l.visible = buio > 0.25 and not G.in_scuola(); l.light_energy = l.get_meta("e") * smoothstep(0.25, 0.7, buio)
+	if not Banco.in_corso: for l in lavate: l.visible = buio > 0.25 and not G.in_scuola(); l.light_energy = l.get_meta("e") * smoothstep(0.25, 0.7, buio)
 	if stella: stella.visible = buio > 0.35
-	if minuzie: minuzie.visible = not G.in_scuola() and int(G.opz.get("qualita", 2)) >= 1; minuzie.passo(G.cielo.ora if G.cielo else 12.0)
+	if minuzie and not Banco.in_corso: minuzie.visible = not G.in_scuola() and int(G.opz.get("qualita", 2)) >= 1; minuzie.passo(G.cielo.ora if G.cielo else 12.0)
 	var dentro: bool = G.in_scuola(); var ve: Array = VERE[0 if dentro else clampi(int(G.opz.get("qualita", 2)), 0, 3)]; var lucido: float = 0.4 - 0.22 * (G.mare.specchio.forza if G.mare and G.mare.specchio else 0.0); var quante: int = ve[0]; var fin: float = ve[1] * ve[1]
-	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density, G.cielo.lumi if G.cielo.env.volumetric_fog_enabled else 0.0)
+	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni and not Banco.in_corso: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density, G.cielo.lumi if G.cielo.env.volumetric_fog_enabled else 0.0)
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
 		if not l[5] and buio < 0.25 or not l[0].is_visible_in_tree(): continue

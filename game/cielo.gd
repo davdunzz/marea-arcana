@@ -2,6 +2,7 @@ extends Node3D
 ## Cielo, ora del giorno, tempo atmosferico, luce e nebbia.
 const Saetta = preload("res://game/saetta.gd")
 const G = preload("res://game/g.gd")
+const Banco = preload("res://game/banco.gd")
 const Mats = preload("res://game/mats.gd")
 const Colore = preload("res://game/colore.gd")
 const POTENZA := 2.5               # il sole prima di entrare nell'aria: la stessa cifra dello shader del cielo
@@ -130,9 +131,10 @@ func _process(dt: float) -> void:
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
 		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02 + lumi * notte * (1.0 - interno) * 0.0046 * (1.0 - tempesta * 0.7)
-		var br := _bruma_passo(s, fc) if den > 0.0 else 0.0; env.volumetric_fog_enabled = br > 0.03 or den > (0.0009 if env.volumetric_fog_enabled else 0.0012); env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3); luce.light_volumetric_fog_energy = lerpf(1.0, 0.35, notte)
+		var br := _bruma_passo(s, fc) if den > 0.0 else 0.0; if not Banco.in_corso: env.volumetric_fog_enabled = br > 0.03 or den > (0.0009 if env.volumetric_fog_enabled else 0.0012)
+		env.volumetric_fog_density = den; env.volumetric_fog_albedo = fc.lightened(0.3); luce.light_volumetric_fog_energy = lerpf(1.0, 0.35, notte)
 	colore.passo(s, ora < 12.0, notte, tempesta, interno, gufo, "scuola" if not _scuola.is_empty() else "sotto" if sotto else "mondo", dt == 0.0)
-	var bagn := smoothstep(0.35, 0.8, tempesta); env.ssr_enabled = _specchi and not sotto and (not _scuola.is_empty() or bagn > (0.10 if env.ssr_enabled else 0.16))      # selciato e pietre bagnate quando piove, e i pavimenti lucidi della scuola: solo li' costa
+	var bagn := smoothstep(0.35, 0.8, tempesta); if not Banco.in_corso: env.ssr_enabled = _specchi and not sotto and (not _scuola.is_empty() or bagn > (0.10 if env.ssr_enabled else 0.16))      # selciato e pietre bagnate quando piove, e i pavimenti lucidi della scuola: solo li' costa
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
 	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, clampf(1.0 - Colore.LUCE / env.tonemap_exposure, 0.0, 0.6))); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
 

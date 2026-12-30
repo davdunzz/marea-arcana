@@ -293,12 +293,17 @@ const FUORI := {"pietraCastello": [1, Vector3(0.96, 1.04, 1.22), 2.0, false], "p
 const DENTRO := {"pietraC": [5, Vector3(0.90, 0.88, 0.84), 2.0, false], "pietraCastello": [1, Vector3(0.92, 0.96, 1.06), 2.0, false], "MI_Brick": [1, Vector3(0.92, 0.94, 1.0), 2.0, false], "MI_UnevenBrick": [0, Vector3(0.82, 0.84, 0.88), 2.0, false], "lastrico": [20, Vector3(0.92, 0.94, 0.96), 2.2, false, 0.50],
 	"legnoS": [9, Vector3(0.42, 0.33, 0.26), 1.7, true, 0.85], "legnoC": [9, Vector3(0.74, 0.55, 0.38), 1.7, true, 0.8], "Wood": [9, Vector3(0.62, 0.46, 0.33), 1.0, true, 0.85, true], "DarkWood": [9, Vector3(0.36, 0.28, 0.22), 1.0, true, 0.8, true], "LightWood": [9, Vector3(0.95, 0.76, 0.54), 1.0, true, 0.9, true], "none": [9, Vector3(0.55, 0.41, 0.30), 1.0, true, 0.85, true],
 	"parquet": [23, Vector3(0.44, 0.41, 0.38), 2.0, false, 0.46], "maiolica": [21, Vector3(1.0, 0.98, 0.96), 2.4, false, 0.36], "voltaBlu": [6, Vector3(0.10, 0.16, 0.34), 2.0, false], "cuoio": [26, Vector3(1.0, 0.9, 0.8), 1.0, false], "velluto": [24, Vector3(0.50, 0.08, 0.10), 0.8, false], "calce": [6, Vector3(1.10, 1.06, 0.98), 2.0, false]}
+static var _cera_: Shader
+static func _cera() -> Shader:
+	## i pavimenti: la stessa pietra cotta, ma riflettono la stanza (la sonda della stanza e, dove e' acceso, lo schermo)
+	if _cera_ == null: _cera_ = Shader.new(); _cera_.code = sh("interno_s").code.replace("ambient_light_disabled", "specular_schlick_ggx").replace("	EMISSION=illumina(", "	IRRADIANCE=vec4(0.,0.,0.,1.);SPECULAR=.55;\n	EMISSION=illumina(")
+	return _cera_
 static func interno(nome: String, base: Material) -> Material:
 	var k: String = nome + (base.albedo_color.to_html() if base is BaseMaterial3D else "")
 	if _int.has(k): return _int[k]
 	nome = nome.get_slice("~", 0)
 	if DENTRO.has(nome):
-		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = sh("interno_s"); _int[k] = s
+		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = _cera() if nome in ["lastrico", "parquet", "maiolica"] else sh("interno_s"); _int[k] = s
 		for x in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["strato", q[0]], ["tinta", q[1]], ["metri", q[2]], ["gira", q[3]], ["rilievo", rilievo], ["lucido", q[4] if q.size() > 4 else 1.0], ["tri", q.size() > 5]]: s.set_shader_parameter(x[0], x[1])
 		return s
 	if nome.begins_with("strati") or nome.begins_with("arredi"):          # arredi scansionati: stesso materiale, luce dai vertici
@@ -348,7 +353,7 @@ static var _tieni := []
 static func prepara_scuola() -> void:
 	## le immagini che servono solo dentro la scuola si leggono durante il caricamento, non davanti alla porta
 	if DisplayServer.get_name() == "headless" or not _tieni.is_empty(): return
-	for n in ["strati", "strati2", "arrediA", "arrediB", "vetrata", "oroP", "soffitto", "tappetoS", "nero", "gonfaloni", "ferro", "piombo", "voltaBlu", "libri", "mappamondo", "vetroC", "nomi", "muto", "pietraCastello", "pietraS", "legnoS", "legnoC", "pietraC"]: _tieni.append(interno(n, null))
+	for n in ["strati", "strati2", "arrediA", "arrediB", "vetrata", "oroP", "soffitto", "tappetoS", "nero", "gonfaloni", "ferro", "piombo", "voltaBlu", "libri", "mappamondo", "vetroC", "nomi", "muto", "pietraCastello", "pietraS", "legnoS", "legnoC", "pietraC", "lastrico", "parquet", "maiolica"]: _tieni.append(interno(n, null))
 	_tieni.append(_tx("nomi_m"))
 
 static func applica_interno(n: Node, figli := true) -> void:

@@ -2,6 +2,7 @@ extends Node3D
 ## L'interno di Astralba: stanze con la luce gia' cotta nei vertici, porte, scala che gira, abitanti, punti delle Case.
 ## Le stanze stanno in una "tasca" molto sopra il castello: si entra dalle porte, con una dissolvenza.
 const G = preload("res://game/g.gd")
+const Spiragli = preload("res://game/spiragli.gd")
 const Mats = preload("res://game/mats.gd")
 const Fx = preload("res://game/fx.gd")
 const Npc = preload("res://game/npc.gd")
@@ -163,6 +164,7 @@ func monta(nome: String, s: Node3D = null) -> void:
 	for q in dati.get(nome, {}).get("fuochi", []): Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome != "muto" and nome != "cripta":
 		var r := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); r.interior = true; r.box_projection = true; r.enable_shadows = false; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = STRATO; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_COLOR; r.ambient_color = d.amb; r.ambient_color_energy = d.e; n.add_child(r)
+	if int(G.opz.get("qualita", 1)) >= 1 and nome in ["scale", "duelli", "biblioteca", "comune", "studio"]: var sp := Spiragli.new(); n.add_child(sp); sp.prepara(n, n.get_meta("mesh"), (d.a + d.b) * 0.5)
 	if nome == "scale": _monta_scale(n)
 	elif nome == "biblioteca": griglia = _anta_griglia(n)
 	elif nome == "comune": tingi_casa()
