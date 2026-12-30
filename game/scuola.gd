@@ -17,7 +17,7 @@ const STANZE := {
 	"biblioteca": {"t": "Biblioteca", "s": "Si prega di non svegliare i libri", "a": Vector3(-52.6, 6.0, -9.8), "b": Vector3(-13.3, 21.5, 9.8), "y": 7.0, "v": ["scale"], "amb": Color(0.95, 0.79, 0.62), "e": 0.46},
 	"pozioni": {"t": "Aula di Pozioni", "s": "Lavarsi le mani. Contarle", "a": Vector3(-38.8, -5.0, -10.2), "b": Vector3(-12.6, 4.4, 10.2), "y": -4.0, "v": ["scale"], "amb": Color(0.72, 0.86, 0.66), "e": 0.34, "k": 0.70, "luce": Color(0.92, 1.0, 0.80), "le": 0.7},
 	"duelli": {"t": "Sala dei Duelli", "s": "Prima l'inchino, poi il resto", "a": Vector3(13.2, -1.0, -8.8), "b": Vector3(50.8, 12.6, 8.8), "y": 0.0, "v": ["scale"], "amb": Color(0.95, 0.82, 0.68), "e": 0.48},
-	"comune": {"t": "Sala Comune", "s": "", "a": Vector3(-10.4, 6.0, 13.2), "b": Vector3(10.4, 14.4, 34.2), "y": 7.0, "v": ["scale"], "amb": Color(1.0, 0.80, 0.60), "e": 0.48, "kf": 3.2},
+	"comune": {"t": "Sala Comune", "s": "", "a": Vector3(-10.4, 6.0, 13.2), "b": Vector3(10.4, 14.4, 34.2), "y": 7.0, "v": ["scale"], "amb": Color(1.0, 0.80, 0.60), "e": 0.48, "k": 1.16, "kf": 3.2},
 	"studio": {"t": "Studio della Preside", "s": "Bussare. Anche se è aperto", "a": Vector3(13.2, 13.0, -7.0), "b": Vector3(27.2, 22.5, 7.0), "y": 14.0, "v": ["scale"], "amb": Color(0.95, 0.82, 0.68), "e": 0.46},
 	"cripta": {"t": "Sotto la scala", "s": "Dove non porta nessuno", "a": Vector3(-10.5, -92, -164), "b": Vector3(10.5, -38, -18), "y": -60.0, "v": [], "amb": Color(0.50, 0.60, 0.95), "e": 0.12, "luce": Color(0.55, 0.66, 1.0), "le": 0.22},
 	"muto": {"t": "Il Mare Muto", "s": "", "a": Vector3(-80, -260, -80), "b": Vector3(80, -140, 80), "y": -200.0, "v": [], "amb": Color(0.35, 0.45, 0.95), "e": 0.30, "luce": Color(0.62, 0.70, 1.0), "le": 0.55}}

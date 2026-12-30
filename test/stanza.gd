@@ -25,7 +25,7 @@ func carica() -> void:
 	Mats._luci.erase(nome); for k in Mats._int.keys(): if String(k).begins_with(nome + "@"): Mats._int.erase(k)
 	var s: Node3D = (ResourceLoader.load("res://assets/models/scuola/%s.glb" % nome, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as PackedScene).instantiate(); Mats.applica_interno(s, true, nome); n.add_child(s); var me := s.find_children("*", "MeshInstance3D", true, false)
 	for m in me: m.layers = 1 << 10; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.set_meta("mesh", me); luce(forza)
+	n.set_meta("mesh", me); luce(0.76)
 	for q in d.luci:
 		var l := OmniLight3D.new(); l.position = Vector3(q[0], q[1], q[2]); l.light_color = Color(q[3], q[4], q[5]); l.light_energy = q[6] * 1.6; l.omni_range = q[7] * 1.25; l.omni_attenuation = 1.4; l.light_specular = 0.4; l.light_cull_mask = 0xFFBFF; l.set_meta("e", l.light_energy); n.add_child(l); luci_.append(l)
 	for q in d.fuochi: Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
@@ -35,7 +35,8 @@ func carica() -> void:
 func specchia() -> void:
 	if sonda: sonda.free()
 	var st: Dictionary = Scuola.STANZE[nome]; var a: Vector3 = st.a; var b: Vector3 = st.b; var r := ReflectionProbe.new(); r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0); r.interior = true; r.box_projection = true; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = 1 << 10; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; n.add_child(r); sonda = r
-func luce(k: float) -> void: forza = k; for m in n.get_meta("mesh"): m.set_instance_shader_parameter("luci", Vector4(k, k, k, Scuola.finestre(nome, c.notte)))
+func luce(k: float) -> void:
+	k *= float(Scuola.STANZE[nome].get("k", 1.0)); forza = k; for m in n.get_meta("mesh"): m.set_instance_shader_parameter("luci", Vector4(k, k, k, Scuola.finestre(nome, c.notte)))
 func persona(id: String, p: Vector3, gr: float, mossa := "fermo3", t := 0.6) -> Node3D:
 	var s: Node3D = Persone.crea(id); n.add_child(s); s.position = p; s.rotation_degrees.y = gr; var pl := AnimationPlayer.new(); s.add_child(pl); pl.add_animation_library("", load("res://game/pg.gd").libreria()); if pl.has_animation(mossa): pl.play(mossa); pl.seek(t, true); pl.speed_scale = 0.0
 	gente.append(s); return s
