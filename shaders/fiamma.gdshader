@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode blend_premul_alpha,unshaded,cull_disabled,depth_draw_never,shadows_disabled,fog_disabled;
 uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform sampler2D profondita : hint_depth_texture, repeat_disable, filter_nearest;
+global uniform vec4 vento;          // w: quanto l'occhio e' piu' aperto di giorno (la notte): il fuoco e gli incantesimi tengono il loro colore
 uniform float energia=1.15;
 uniform float copre=.72;
 uniform float morbido=.6;
@@ -15,5 +16,5 @@ void fragment(){
 	if(vicino>0.)s*=smoothstep(vicino*.18,vicino,-VERTEX.z);
 	// il foglio ha solo la trasparenza: piu' e' fitto piu' scotta. Bordi rosso scuro, corpo del colore chiesto, cuore piu' chiaro
 	float h=t.a;vec3 c3=mix(COLOR.rgb*vec3(.42,.30,.30),COLOR.rgb,smoothstep(.06,.42,h));c3=mix(c3,COLOR.rgb*1.2+vec3(.15,.26*COLOR.r,.04),smoothstep(.50,.95,h)*COLOR.a);
-	float a=smoothstep(.02,.45,h)*COLOR.a*s;ALBEDO=c3*energia*a;ALPHA=a*copre;
+	float a=smoothstep(.02,.45,h)*COLOR.a*s;ALBEDO=c3*energia*(1.-vento.w)*a;ALPHA=a*copre;
 }

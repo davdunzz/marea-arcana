@@ -87,7 +87,7 @@ func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
 func _lume(n: Node3D) -> void: for m in n.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).layers = S_LUMI
 func _lampada_faro() -> void:
 	faro_l = Node3D.new(); add_child(faro_l); faro_l.position = nodi.faro.position + Vector3(0, 30.0, 0)
-	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.89, 0.68, 0.20), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
+	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.89, 0.68, 0.28), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.82, 0.5)), 7.0); faro_l.add_child(q)
 
 func _fanale(n: Node3D, p: Vector3, s: float) -> void:
@@ -128,8 +128,9 @@ func costruisci(nome: String) -> void:
 		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
 	aloni = Aloni.new(); add_child(aloni); aloni.prepara(luci, galla)
-	var acque: Array[AABB] = []; if nome == "brumaria": acque.append(AABB(Vector3(P.molo.x - 80.0, -0.3, P.molo.z + 12.0), Vector3(200.0, 0.6, 120.0)))
-	if G.mare: G.mare.specchia(acque)
+	var acque: Array[AABB] = []; var viste: Array[AABB] = []
+	if nome == "brumaria": acque.append(AABB(Vector3(P.molo.x - 80.0, -0.3, P.molo.z + 12.0), Vector3(200.0, 0.6, 120.0))); viste.append(AABB(Vector3(P.molo.x - 420.0, -0.3, P.molo.z + 12.0), Vector3(900.0, 0.6, 520.0)))
+	if G.mare: G.mare.specchia(acque, viste)
 	G.mondo.radure(load("res://game/erbario.gd").radure(G.mondo.nome))
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -322,7 +323,7 @@ func _porto_fitto(o: Vector3) -> void:
 	for q in [[-13.5, -24.5, "quercia1", 0.80], [-23.5, -9.5, "frassino2", 0.85], [25.5, -9.0, "frassino2", 0.82]]:
 		metti("alberi/" + q[2], o.x + q[0], o.z + q[1], r.randf() * 360, -0.12, q[3], 900)
 		for k in 4: var b := k * TAU / 4 + 0.4; metti("oggetti/panca2", o.x + q[0] + cos(b) * 1.35, o.z + q[1] + sin(b) * 1.35, -rad_to_deg(b) + 90, 0, 0.8, 120)
-	for q in [["banco1", -15.6, -29.6, -92], ["banco4", -8.4, -29.4, -88], ["banco2", 20.6, -29.4, -86], ["banco1", 28.0, -29.6, -95], ["banco4", -10.6, -18.6, 20], ["banco2", 4.4, -19.4, 170], ["tenda", -19.5, -19.0, 70], ["braciere", -16.8, -16.4, 0], ["carretto", 17.6, -22.0, 130], ["panca", -4.0, -10.6, 180], ["panca", -7.6, -14.0, 90], ["balla", -23.0, -20.6, 20], ["balla", -23.9, -19.7, 80], ["fieno", -22.2, -22.4, 0], ["stendardo", 1.8, -31.0, 0], ["stendardo_m", 18.0, -31.0, 0]]: metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], 0, 1, 260)
+	for q in [["banco1", -15.6, -29.6, -92], ["banco4", -8.4, -29.4, -88], ["banco2", 20.6, -29.4, -86], ["banco1", 28.0, -29.6, -95], ["banco4", -10.6, -18.6, 20], ["banco2", 4.4, -19.4, 170], ["tenda", -19.5, -19.0, 70], ["carretto", 17.6, -22.0, 130], ["panca", -4.0, -10.6, 180], ["panca", -7.6, -14.0, 90], ["balla", -23.0, -20.6, 20], ["balla", -23.9, -19.7, 80], ["fieno", -22.2, -22.4, 0], ["stendardo", 1.8, -31.0, 0], ["stendardo_m", 18.0, -31.0, 0]]: metti("oggetti/" + q[0], o.x + q[1], o.z + q[2], q[3], 0, 1, 260)
 	# vasi fioriti lungo i muri e ceste davanti ai banchi
 	for q in [[-20.6, -31.4], [-14.6, -30.6], [-0.6, -31.3], [24.6, -31.6], [32.0, -31.4], [37.6, -31.0], [22.4, -87.4], [22.5, -92.6], [19.9, -61.6], [19.8, -66.6], [6.2, -52.0], [6.0, -66.5], [6.4, -86.0], [6.3, -78.0]]:
 		metti("oggetti/vaso" + ("2" if int(absf(q[1]) * 10.0) % 2 else ""), o.x + q[0], o.z + q[1], r.randf() * 360, 0, 1.1, 90); metti("alberi/cespuglio%d" % r.randi_range(1, 3), o.x + q[0], o.z + q[1], r.randf() * 360, 0.42, 0.24, 90)
@@ -353,6 +354,8 @@ func _porto(o: Vector3) -> void:
 			metti("oggetti/" + k, o.x + c[0] + u * cos(a) + w * sin(a), o.z + c[1] - u * sin(a) + w * cos(a), c[2] + rng.randf_range(-7, 7), su, 1, 200, "", 1.55 if c[1] > 11.0 else INF)
 	spargi(["sacchi", "sacco", "cesta", "cesta2", "barile3", "sacco_grano", "secchio", "cassa2"], o.x - 12, o.z + 1, 9, 13); spargi(["cesta", "sacchi", "barile2", "cassa3", "secchio", "vaso2"], o.x + 16, o.z - 4, 9, 11)
 	for i in 4: lampione(o.x - 26 + i * 17, o.z + 9.4, 90)
+	for q in [[5.0, -33.0, 0], [15.0, -33.0, 180], [-4.0, -18.6, -90], [22.5, -17.0, 180], [-27.0, 0.0, 0]]: lampione(o.x + q[0], o.z + q[1], q[2])
+	braciere(o.x - 16.8, o.z - 16.4)
 	# di notte il porto vive di lumi: lampioni sui pontili, fanali e lanterne sulle navi, una lanterna in barca
 	for i in 3: var x: float = o.x - 24 + i * 24; lampione(x + 1.32, o.z + 42.4, 180, 1.55); lampione(x - 1.32, o.z + 30.6, 0, 1.55)
 	for s in [-1.0, 1.0]: _fanale(nodi.nave_porto, Vector3(1.75 * s, 11.72, -17.45), 0.0); _fanale(nodi.nave_porto, Vector3(4.2 * s, 7.75, 0.2), 1.6); _fanale(nodi.nave_rada, Vector3(3.9 * s, 7.35, -0.6), 1.6)

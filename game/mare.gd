@@ -35,11 +35,11 @@ func carica() -> void:
 	nodo = MeshInstance3D.new(); nodo.mesh = me; nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; nodo.custom_aabb = AABB(Vector3(-7600, -8, -7600), Vector3(15200, 16, 15200)); nodo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(nodo); nodo.layers = Riflesso.S_OCCHI
 	for i in 16: scie.append(Vector4.ZERO)
 
-func specchia(zone: Array[AABB]) -> void:
+func specchia(zone: Array[AABB], viste: Array[AABB]) -> void:
 	## i tratti d'acqua calma dove il porto si riflette (vuoto: nessuno)
 	if zone.is_empty() and specchio == null: return
 	if specchio == null: specchio = Riflesso.new(); add_child(specchio); mat.set_shader_parameter("specchio", specchio.get_texture())
-	specchio.zone = zone
+	specchio.zone = zone; specchio.viste = viste; specchio.forza = -1.0      # mappa nuova: al prossimo fotogramma ridice tutto a mare e terreno
 
 func collega() -> void:
 	var m = G.mondo; gorgo.w = 0.0; gorgo_mira = 0.0; urti.clear(); linee.clear(); _pieno = true

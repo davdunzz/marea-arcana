@@ -132,7 +132,7 @@ func _process(dt: float) -> void:
 	colore.passo(s, ora < 12.0, notte, tempesta, interno, gufo, "scuola" if not _scuola.is_empty() else "sotto" if sotto else "mondo", dt == 0.0)
 	var bagn := smoothstep(0.35, 0.8, tempesta)
 	var fv := forza_vento * lerpf(1.0, 2.3, tempesta)
-	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, 0)); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
+	RenderingServer.global_shader_parameter_set("vento", Vector4(vento.x, vento.y, fv, clampf(1.0 - Colore.LUCE / env.tonemap_exposure, 0.0, 0.6))); RenderingServer.global_shader_parameter_set("notte", notte); RenderingServer.global_shader_parameter_set("bagnato", bagn); RenderingServer.global_shader_parameter_set("sole", d); RenderingServer.global_shader_parameter_set("colore_sole", cs)
 
 # --- il pittore di nuvole: tre fasce di panorama (vecchia, nuova, in lavorazione), un riquadro per fotogramma
 const NUBI := [[1024, 256, 44, 3, 32], [1536, 384, 60, 4, 48], [2560, 640, 84, 5, 80], [4096, 1024, 108, 6, 128]]   # larghezza, altezza, passi, passi verso il sole, riquadri

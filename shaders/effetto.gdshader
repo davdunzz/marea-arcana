@@ -4,6 +4,7 @@ render_mode blend_add,unshaded,cull_disabled,depth_draw_never,shadows_disabled,f
 uniform sampler2D tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform sampler2D profondita : hint_depth_texture, repeat_disable, filter_nearest;
 uniform int forma=0; // 0 alone, 1 anello, 2 texture, 3 scintilla, 4 foglio animato 8x8
+global uniform vec4 vento;          // w: quanto l'occhio e' piu' aperto di giorno (la notte): il fuoco e gli incantesimi tengono il loro colore
 uniform float energia=2.;
 uniform float morbido=.5;
 uniform bool cartello=true;
@@ -18,4 +19,4 @@ void fragment(){vec2 p=UV*2.-1.;float r=length(p),a=1.;
 	else{float f=clamp(cu.y,0.,.999)*64.;vec2 c=vec2(mod(floor(f),8.),floor(f/8.));vec4 t1=texture(tex,(UV+c)/8.);f+=1.;c=vec2(mod(floor(f),8.),floor(f/8.));vec4 t2=texture(tex,(UV+c)/8.);vec4 t=mix(t1,t2,fract(f));a=t.a*dot(t.rgb,vec3(.4));}
 	if(taglio>0.)a*=smoothstep(-taglio,-taglio*.1,giu);
 	float z=textureLod(profondita,SCREEN_UV,0.).r;vec4 u=INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,z,1.);float s=clamp((-u.z/u.w+VERTEX.z)/morbido,0.,1.);
-	ALBEDO=COLOR.rgb*tinta.rgb*energia;ALPHA=a*COLOR.a*s;}
+	ALBEDO=COLOR.rgb*tinta.rgb*energia*(1.-vento.w);ALPHA=a*COLOR.a*s;}

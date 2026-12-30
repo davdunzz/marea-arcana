@@ -8,6 +8,7 @@ const S_SPECCHIO := 1 << 20        # la copia: nessun'altra cinepresa guarda que
 const VEDE := 0xFFFFF & ~(S_OCCHI | S_SOLE | 1 << 19) | S_SPECCHIO
 const LONTANO := [220.0, 220.0, 260.0, 420.0]
 var zone: Array[AABB] = []         # dove l'acqua fa da specchio
+var viste: Array[AABB] = []        # il mare attorno: se non e' nell'inquadratura non si disegna niente
 var forza := 0.0
 var cam := Camera3D.new()
 var luce := DirectionalLight3D.new()
@@ -30,7 +31,7 @@ func _quanto(o: Vector3) -> float:
 	return 1.0 - smoothstep(70.0, 130.0, d)
 func _si_vede(c: Camera3D) -> bool:
 	var pi := c.get_frustum()
-	for z in zone:
+	for z in viste:
 		var dentro := true
 		for p in pi:
 			var fuori := true; for i in 8: if not p.is_point_over(z.get_endpoint(i)): fuori = false; break
@@ -41,16 +42,17 @@ func _si_vede(c: Camera3D) -> bool:
 func _process(dt: float) -> void:
 	var occhio := get_tree().root.get_camera_3d(); var q := int(G.opz.get("qualita", 2)); var f := 0.0
 	if occhio and q >= 2 and not spento and not zone.is_empty() and G.mondo and G.mondo.nome == "brumaria" and not G.cielo.sotto and not G.in_scuola(): f = _quanto(occhio.global_position) * smoothstep(0.10, 0.40, occhio.global_position.y)
+	var va := f > 0.0 and _si_vede(occhio); if not va: f = 0.0
 	if f != forza:
 		forza = f; G.mare.mat.set_shader_parameter("specchio_f", f)
 		if G.mondo: G.mondo.mat.set_shader_parameter("specchiato", 1.0 if f > 0.0 else 0.0)
-	var va := f > 0.0 and _si_vede(occhio); render_target_update_mode = SubViewport.UPDATE_ALWAYS if va else SubViewport.UPDATE_DISABLED
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS if va else SubViewport.UPDATE_DISABLED
 	if not va: return
-	var vp := get_tree().root; var s := Vector2(vp.size) * minf(vp.scaling_3d_scale, 1.0); var k := (0.5 if q < 3 else minf(0.75, 810.0 / maxf(s.y, 1.0))); var g := Vector2i(maxi(int(s.x * k / 8.0) * 8, 64), maxi(int(s.y * k / 8.0) * 8, 36))
-	if absi(g.y - size.y) > 24 or absi(g.x - size.x) > 24: size = g
+	var vp := get_tree().root; var s := Vector2(vp.size) * minf(vp.scaling_3d_scale, 1.0); var k := (0.5 if q < 3 else minf(0.75, 810.0 / maxf(s.y, 1.0))); var g := Vector2i((s * k).round()).max(Vector2i(64, 36))
+	if absi(g.y - size.y) > 60 or absf(float(g.x) / g.y - float(size.x) / size.y) > 0.003: size = g      # stessa forma della finestra, se no il riflesso scivola di lato
 	var t := occhio.global_transform; var b := t.basis.orthonormalized(); var m := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)
 	cam.fov = occhio.fov; cam.near = maxf(occhio.near, 0.1); cam.far = LONTANO[q]; cam.global_transform = Transform3D(Basis(m.call(b.x), -m.call(b.y), m.call(b.z)), Vector3(t.origin.x, -t.origin.y, t.origin.z))
 	var l: DirectionalLight3D = G.cielo.luce; luce.global_transform = l.global_transform; luce.light_color = l.light_color; luce.light_energy = l.light_energy * 0.8
 	var e: Environment = G.cielo.env; for n in ["ambient_light_energy", "ambient_light_color", "ambient_light_sky_contribution", "background_energy_multiplier", "fog_light_color", "fog_density", "fog_height", "fog_height_density", "fog_sky_affect", "fog_aerial_perspective", "fog_sun_scatter"]: _env.set(n, e.get(n))
 	_mani -= dt
-	if _mani <= 0.0: _mani = 1.0; for n in G.pg.braccia.find_children("*", "VisualInstance3D", true, false): if n is GeometryInstance3D and n.layers == 1: n.layers = S_OCCHI      # niente mani senza corpo dentro l'acqua
+	if _mani <= 0.0: _mani = 1.0; for n in G.pg.braccia.find_children("*", "GeometryInstance3D", true, false): if n.layers == 1: n.layers = S_OCCHI      # niente mani senza corpo dentro l'acqua
