@@ -35,13 +35,13 @@ func carica() -> void:
 func specchia() -> void:
 	if sonda: sonda.free()
 	var st: Dictionary = Scuola.STANZE[nome]; var a: Vector3 = st.a; var b: Vector3 = st.b; var r := ReflectionProbe.new(); r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0); r.interior = true; r.box_projection = true; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = 1 << 10; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; n.add_child(r); sonda = r
-func luce(k: float) -> void: forza = k; for m in n.get_meta("mesh"): m.set_instance_shader_parameter("luci", Vector4(k, k, k, 0.9))
+func luce(k: float) -> void: forza = k; for m in n.get_meta("mesh"): m.set_instance_shader_parameter("luci", Vector4(k, k, k, Scuola.finestre(nome, c.notte)))
 func persona(id: String, p: Vector3, gr: float, mossa := "fermo3", t := 0.6) -> Node3D:
 	var s: Node3D = Persone.crea(id); n.add_child(s); s.position = p; s.rotation_degrees.y = gr; var pl := AnimationPlayer.new(); s.add_child(pl); pl.add_animation_library("", load("res://game/pg.gd").libreria()); if pl.has_animation(mossa): pl.play(mossa); pl.seek(t, true); pl.speed_scale = 0.0
 	gente.append(s); return s
 func foto(f: String, da: Vector3, a: Vector3, giri := 6) -> void:
 	cam.look_at_from_position(da, a); for i in 40: lampade.passo(0.1, da)
-	var fi: Color = Lampade.finestre(c.notte); fi = Color(fi.r * 0.9, fi.g * 0.9, fi.b * 0.9); lampade.illumina(gente, forza, fi, 1.0); var am: Color = lampade.ambiente(da, forza, fi)
+	var fi: Color = Lampade.finestre(c.notte); var kf := Scuola.finestre(nome, c.notte); fi = Color(fi.r * kf, fi.g * kf, fi.b * kf); lampade.illumina(gente, forza, fi, 1.0); var am: Color = lampade.ambiente(da, forza, fi)
 	if am.a > 0.5: c.amb_scuola = am; c.scena.light_energy = 0.0; for l in luci_: l.light_energy = l.get_meta("e") * 0.5
 	get_viewport().disable_3d = false; for i in giri: await get_tree().process_frame
 	await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, f]); get_viewport().disable_3d = true; print("foto ", f, " disegni ", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), " ktri ", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0))

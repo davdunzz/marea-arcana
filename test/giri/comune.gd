@@ -17,7 +17,7 @@ func vai(o) -> void:
 		var vo = Volto.new(p); vo.umore = "sereno"; v.append([vo, p, q[4], 0.0])
 	var c: Camera3D = o.cam; c.fov = s[3]
 	if not s[4].is_empty(): var at := CameraAttributesPractical.new(); at.dof_blur_far_enabled = true; at.dof_blur_far_distance = s[4][0]; at.dof_blur_far_transition = 2.2; at.dof_blur_amount = s[4][1]; c.attributes = at
-	var fi: Color = o.Lampade.finestre(o.c.notte); fi = Color(fi.r * 0.9, fi.g * 0.9, fi.b * 0.9); var dt := 1.0 / 30.0; var vp: Viewport = o.get_viewport()
+	var fi: Color = o.Lampade.finestre(o.c.notte); var kf: float = o.Scuola.finestre(o.nome, o.c.notte); fi = Color(fi.r * kf, fi.g * kf, fi.b * kf); var dt := 1.0 / 30.0; var vp: Viewport = o.get_viewport()
 	var passi: Array = [n / 2] if prova else range(-24, n)
 	for f in passi:
 		var t := clampf(float(f) / (n - 1), 0.0, 1.0); t = lerpf(t, t * t * (3.0 - 2.0 * t), 0.55); c.look_at_from_position((s[1][0] as Vector3).lerp(s[2][0], t), (s[1][1] as Vector3).lerp(s[2][1], t))
