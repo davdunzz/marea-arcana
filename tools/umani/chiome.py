@@ -10,7 +10,7 @@ C0=A([0,1.695,-.012]);un=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims
 COPRE=('medi','caschetto2','lunghi','ondulati','ricci')
 def schiaccia(G,quanto=.08):
     """sotto i capelli lunghi le orecchie stanno piatte contro la testa"""
-    x=np.abs(G[:,0]);m=(G[:,1]>1.712)&(G[:,1]<1.728)&(G[:,2]>-.05)&(G[:,2]<.0)&(x<.10);x0=(np.percentile(x[m],90) if m.any() else .078)-.0015;k=ss(1.622,1.640,G[:,1])*ss(1.716,1.704,G[:,1])*ss(-.066,-.052,G[:,2])*ss(.018,.004,G[:,2])*(x<.13);X=np.where(x>x0,x0+(x-x0)*quanto,x);H=G.copy();H[:,0]=np.sign(G[:,0])*(x*(1-k)+X*k);return H
+    x=np.abs(G[:,0]);y=G[:,1];m=(y>1.712)&(y<1.728)&(G[:,2]>-.05)&(G[:,2]<.0)&(x<.10);x0=(np.percentile(x[m],90) if m.any() else .078)-.0015-.017*ss(1.672,1.622,y);k=ss(1.600,1.616,y)*ss(1.716,1.704,y)*ss(-.066,-.052,G[:,2])*ss(.018,.004,G[:,2])*(x<.13);X=np.where(x>x0,x0+(x-x0)*quanto,x);H=G.copy();H[:,0]=np.sign(G[:,0])*(x*(1-k)+X*k);return H      # il lobo segue la mandibola, se no spunta sotto i capelli
 class Testa:
     def __init__(s,sesso,piatte=False):
         from scipy.spatial import cKDTree
