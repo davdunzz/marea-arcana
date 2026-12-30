@@ -433,6 +433,7 @@ static func qualita(q: int, albero: SceneTree) -> void:
 	for k in _c: if _c[k] is ShaderMaterial and (String(k).begins_with("strati") or _c[k].shader == sh("strato")): _c[k].set_shader_parameter("rilievo", rilievo)
 	for k in _int: if _int[k] is ShaderMaterial and _int[k].get_shader_parameter("rilievo") != null and not (_int[k].get_shader_parameter("rilievo") is Texture2D): _int[k].set_shader_parameter("rilievo", rilievo)
 	for m in albero.get_nodes_in_group("due_livelli"): portata(m.get_parent(), 0.0)
+	load("res://game/persone.gd").qualita(q)
 static func portata(n: Node, vis: float, margine := 6.0) -> void:
 	## fin dove si vede un modello, tenendo conto dei due livelli. Tra i due niente margine: chi compare proprio a quella distanza (un taglio di scena, un viaggio) non vedrebbe ne' l'uno ne' l'altro
 	for m in n.find_children("*", "GeometryInstance3D", true, false):

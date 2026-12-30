@@ -53,7 +53,14 @@ static func _mat(nome: String, par: Dictionary) -> Material:
 	if _cm.has(k): return _cm[k]
 	var m: Material = Mats.prendi(nome).duplicate()
 	for q in par: m.set_shader_parameter(q, par[q])
+	if m is ShaderMaterial and m.shader == Mats.sh("chioma"):       # i capelli hanno un secondo passaggio, per le punte
+		var p := ShaderMaterial.new(); p.shader = Mats.sh("chioma_m"); p.render_priority = 1; p.set_shader_parameter("tex", m.get_shader_parameter("tex"))
+		for q in par: p.set_shader_parameter(q, par[q])
+		m.set_meta("punte", p); _punta(m, 3 if Mats.rilievo > 0.5 else 0)
 	_cm[k] = m; return m
+static func _punta(m: ShaderMaterial, q: int) -> void: m.next_pass = m.get_meta("punte") if q >= 2 else null; m.set_shader_parameter("morbida", 1.0 if q >= 2 else 0.0)
+static func qualita(q: int) -> void:
+	for k in _cm: if _cm[k].has_meta("punte"): _punta(_cm[k], q)
 
 static func eta(d: Dictionary) -> String:
 	## quale pelle: giovane, matura, vecchia; uomo o donna
@@ -68,7 +75,7 @@ static func tintura(c: Color, n := "") -> Color:
 
 static func _tinta(n: String, d: Dictionary, b: Material = null) -> Material:
 	## ogni superficie ha un nome: qui prende il colore di questa persona
-	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25); peli = Color.from_hsv(peli.h, peli.s * (1.0 - 0.45 * peli.s), peli.v * 0.94)      # il bianco dei vecchi non e' una lampadina
+	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25); var rame := smoothstep(0.35, 0.75, peli.s) * smoothstep(0.075, 0.045, peli.h); peli = Color.from_hsv(lerpf(peli.h, 0.070, rame * 0.6), peli.s * (1.0 - 0.45 * peli.s) * (1.0 - 0.26 * rame), peli.v * 0.94)      # il bianco dei vecchi non e' una lampadina
 	if n == "cute": return _mat("cute" + eta(d), {"tono": Color.html(d.pelle)})
 	if Mats.e_panno(n) and not n.begins_with("cuoio") and n != "maglia" and n != "acciaioP": return _mat(n, {"colore": tintura(Color.html(v[int(n.trim_suffix("r").trim_suffix("o").right(1)) - 1]), n), "oro": tintura(Color.html(d.oro), "oro")})
 	if n.begins_with("stoffa"): return _mat(n, {"colore": tintura(Color.html(v[clampi(int(n.right(1)) - 1, 0, 2) if n != "stoffaG" else 2]), "vell")})
