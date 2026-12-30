@@ -67,9 +67,9 @@ func _dondola(o: Vector3) -> void:
 func _due_modelli(n: Node3D, vis: float) -> void:
 	## da vicino l'albero intero, da lontano quello semplice; l'ombra la fa sempre il semplice
 	for m in n.find_children("*", "MeshInstance3D", true, false):
-		if String(m.name).ends_with("_0"): m.visibility_range_end = 38.0; m.visibility_range_end_margin = 2.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if String(m.name).ends_with("_0"): m.visibility_range_end = 38.0; m.visibility_range_end_margin = 0.0; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		elif String(m.name).ends_with("_1"):
-			var o: MeshInstance3D = m.duplicate(); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.visibility_range_end = 38.0; m.get_parent().add_child(o); m.visibility_range_begin = 38.0; m.visibility_range_begin_margin = 2.0
+			var o: MeshInstance3D = m.duplicate(); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; o.visibility_range_end = 38.0; m.get_parent().add_child(o); m.visibility_range_begin = 38.0; m.visibility_range_begin_margin = 0.0
 
 func casa(p: String, x: float, z: float, ry: float, nome := "", s := 1.0) -> Node3D:
 	var a := deg_to_rad(ry); var y := -1e9

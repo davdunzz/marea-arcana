@@ -396,14 +396,14 @@ static func qualita(q: int, albero: SceneTree) -> void:
 	for k in _int: if _int[k] is ShaderMaterial and _int[k].shader in [sh("interno_s"), sh("strati_i")]: _int[k].set_shader_parameter("rilievo", rilievo)
 	for m in albero.get_nodes_in_group("due_livelli"): portata(m.get_parent(), 0.0)
 static func portata(n: Node, vis: float, margine := 6.0) -> void:
-	## fin dove si vede un modello, tenendo conto dei due livelli
+	## fin dove si vede un modello, tenendo conto dei due livelli. Tra i due niente margine: chi compare proprio a quella distanza (un taglio di scena, un viaggio) non vedrebbe ne' l'uno ne' l'altro
 	for m in n.find_children("*", "GeometryInstance3D", true, false):
 		if m.has_meta("liv"):
 			var l: int = m.get_meta("liv"); var d: float = vicino + float(m.get_meta("raggio"))
 			if vis > 0.0: m.set_meta("vis", vis)
 			if float(m.get_meta("vis", 0.0)) > 0.0: d = minf(d, maxf(float(m.get_meta("vis")) - 8.0, 4.0))
-			if l == 1: m.visibility_range_begin = d; m.visibility_range_begin_margin = 1.5; m.visibility_range_end = float(m.get_meta("vis", 0.0)); m.visibility_range_end_margin = margine
-			else: m.visibility_range_end = maxf(d, float(m.get_meta("ombra_fino", 0.0))) if l == 2 else d; m.visibility_range_end_margin = 1.5
+			if l == 1: m.visibility_range_begin = d; m.visibility_range_begin_margin = 0.0; m.visibility_range_end = float(m.get_meta("vis", 0.0)); m.visibility_range_end_margin = margine
+			else: m.visibility_range_end = maxf(d, float(m.get_meta("ombra_fino", 0.0))) if l == 2 else d; m.visibility_range_end_margin = 0.0
 		elif vis > 0.0: m.visibility_range_end = vis; m.visibility_range_end_margin = margine
 const INTONACI := [Vector3(1, 1, 1), Vector3(1.0, 0.92, 0.78), Vector3(1.03, 0.90, 0.82), Vector3(0.92, 0.95, 0.86), Vector3(0.88, 0.94, 1.0), Vector3(1.06, 1.0, 0.92), Vector3(0.96, 0.86, 0.72), Vector3(1.10, 1.08, 1.04)]
 const VERNICI := [9, 10, 11, 12, 24, 8, 2, 28]      # blu, verde, rosso, giallo, azzurro, porto, bruno, bordeaux (righe di TINTE in strati.py)
