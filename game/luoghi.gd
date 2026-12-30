@@ -126,6 +126,8 @@ func costruisci(nome: String) -> void:
 		_verdi.clear(); load("res://game/paesi.gd").costruisci(self)
 	var l := []; for n in find_children("*", "Node3D", true, false): if n.has_meta("casa"): var b := _ingombro(n); var c: Vector3 = n.global_transform * b.get_center(); l.append([c.x, c.z, b.size.x * 0.5 - 0.3, b.size.z * 0.5 - 0.3, n.global_rotation.y])
 	aloni = Aloni.new(); add_child(aloni); aloni.prepara(luci, galla)
+	var acque: Array[AABB] = []; if nome == "brumaria": acque.append(AABB(Vector3(P.molo.x - 80.0, -0.3, P.molo.z + 12.0), Vector3(200.0, 0.6, 120.0)))
+	if G.mare: G.mare.specchia(acque)
 	G.mondo.radure(load("res://game/erbario.gd").radure(G.mondo.nome))
 	if not l.is_empty(): G.mondo.calpesta(l)
 
@@ -407,7 +409,7 @@ func _process(dt: float) -> void:
 	var o := cam.global_position; var buio: float = G.cielo.notte if G.cielo else 0.0; var c := []
 	if G.mare and not galla.is_empty(): _dondola(o)
 	if faro_l: faro_l.visible = buio > 0.2 and not G.in_scuola(); faro_l.rotation.y = _t * 0.30; for q in 2: ((faro_l.get_child(q) as MeshInstance3D).mesh as CylinderMesh).material.set_shader_parameter("forza", smoothstep(0.2, 0.7, buio))
-	var dentro: bool = G.in_scuola(); var ve: Array = VERE[0 if dentro else clampi(int(G.opz.get("qualita", 2)), 0, 3)]; var quante: int = ve[0]; var fin: float = ve[1] * ve[1]
+	var dentro: bool = G.in_scuola(); var ve: Array = VERE[0 if dentro else clampi(int(G.opz.get("qualita", 2)), 0, 3)]; var lucido: float = 0.4 - 0.22 * (G.mare.specchio.forza if G.mare and G.mare.specchio else 0.0); var quante: int = ve[0]; var fin: float = ve[1] * ve[1]
 	if G.cielo: Mats.sera(1.0 if dentro else maxf(smoothstep(0.15, 0.6, buio), G.cielo.interno)); if aloni: aloni.passo(0.0 if dentro else buio, G.cielo.env.fog_density)
 	for l in luci:
 		if not is_instance_valid(l[0]): continue
@@ -418,7 +420,7 @@ func _process(dt: float) -> void:
 	for i in attive.size():
 		var L := attive[i]
 		if i < mini(c.size(), quante):
-			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
+			var l: Array = c[i][2]; L.visible = true; L.global_position = c[i][1]; L.light_color = l[2]; L.omni_range = l[4]; L.omni_attenuation = 1.4 if l[5] else 1.0; L.light_specular = lucido; L.light_cull_mask = 0xFFBFF if l.size() > 7 else 0xFFFFF
 			if i < 2: var om: bool = int(G.opz.get("qualita", 2)) >= 1 and not (l.size() > 7 and G.scuola.dentro == "cripta"); if L.shadow_enabled != om: L.shadow_enabled = om
 			var f := 1.0 + (sin(_t * 11.0 + i * 3.0) * 0.07 + sin(_t * 17.3 + i) * 0.05 if l[6] else 0.0); L.light_energy = l[3] * f * (1.0 if l[5] else smoothstep(0.25, 0.7, buio)) * clampf((fin - c[i][0]) / (fin * 0.25), 0, 1) * (clampf((oltre - c[i][0]) / (oltre * 0.2), 0, 1) if oltre < INF else 1.0)
 		else: L.visible = false

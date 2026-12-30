@@ -245,7 +245,7 @@ func _erba() -> void:
 			mms.append(_molte(out, cn, b) if li else [b, da, ri])
 		var tp := {"lato": s, "r": d[2], "nodi": [], "chi": [], "mm": mms, "ultimo": Vector2i(1 << 30, 0), "lido": li, "fiori": d[7] == "piantine", "nc": nc, "cn": cn}; var mezza := s * 0.9
 		for i in (2 * d[2] + 1) * (2 * d[2] + 1):
-			var g := MultiMeshInstance3D.new(); g.multimesh = mms[0] if li else _molte(out, cn); g.visible = false; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			var g := MultiMeshInstance3D.new(); g.multimesh = mms[0] if li else _molte(out, cn); g.visible = false; g.layers = 1 << 17; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			g.visibility_range_end = float(d[5]) + mezza + 1.0; g.visibility_range_begin = maxf(float(d[4]) - 6.0 - mezza, 0.0) if d[4] > 0.0 else 0.0; add_child(g); tp.nodi.append(g); tp.chi.append(Vector2i(1 << 30, 0))
 		tappeti.append(tp)
 	pavimenti()

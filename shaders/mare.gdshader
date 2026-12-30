@@ -14,6 +14,10 @@ uniform vec3 fondo : source_color=vec3(.008,.115,.185);
 uniform vec4 scia[16];
 uniform mat4 barca;
 uniform float barca_on=0.;
+// nei porti: la scena capovolta (game/riflesso.gd). Sostituisce il cielo riflesso, solo dove l'acqua e' calma
+uniform sampler2D specchio : hint_default_black, repeat_disable, filter_linear;
+uniform float specchio_f=0.;
+vec2 allo_specchio(vec3 p,vec3 r,mat4 v,mat4 pr){vec3 q=p+r*34.;vec4 c=pr*v*vec4(q.x,-q.y,q.z,1.);vec2 u=c.xy/max(c.w,.01)*.5+.5;return vec2(u.x,1.-u.y);}
 // lo scafo tiene fuori l'acqua: stesse curve di tools/barca.py
 bool dentro_scafo(vec3 w){vec3 l=(barca*vec4(w,1.)).xyz;if(abs(l.x)>1.1||l.z<-2.86||l.z>3.2||abs(l.y)>1.2)return false;float s=(l.z+2.9)/6.2;
 	float b=s>.38?1.08*(1.-pow(max((s-.38)/.62,0.),2.4)):1.08-.30*pow(max((.38-s)/.38,0.),2.),t=.60+(s>.35?.65*pow(max((s-.35)/.65,0.),2.2):.15*pow(max((.35-s)/.35,0.),2.)),f=-.42+(s<.3?.17*pow(max((.3-s)/.3,0.),2.):0.)+(s>.55?pow(max((s-.55)/.45,0.),2.6)*1.25:0.);
@@ -92,5 +96,14 @@ void fragment(){
 		EMISSION=(bg*tr+dif*(1.-tr))*(1.-fre)*(1.-sch)+luci;
 		ALBEDO=vec3(.66,.76,.79)*sch;ROUGHNESS=mix(mix(.055,.40,smoothstep(0.,1.,pow(clamp(dist/900.,0.,1.),.55)))*mix(.7,1.1,calmo),.8,sch);SPECULAR=mix(.36,.5,sch);METALLIC=0.;
 		ALPHA=clamp(smoothstep(0.,.07,spes)+sch*.0,0.,1.);
+		float spf=specchio_f*(1.-smoothstep(.30,.75,amp))*(1.-sch);
+		if(spf>.004){
+			// il raggio riflesso dalle onde, seguito fin dove di solito c'e' qualcosa; l'acqua lontana lo stira in verticale, come fa davvero
+			vec3 av=normalize(vec3(-vd.x,0.,-vd.z));float st=mix(.030,.075,smoothstep(4.,45.,dist))*mix(.5,1.,calmo);vec3 n0=normalize(vec3(wn.x*.75,1.,wn.z*.75));
+			vec3 ra=reflect(-vd,normalize(n0+av*st)),rb=reflect(-vd,normalize(n0-av*st));ra.y=max(ra.y,.004);rb.y=max(rb.y,.004);
+			vec2 ua=allo_specchio(wp,ra,VIEW_MATRIX,PROJECTION_MATRIX),ub=allo_specchio(wp,rb,VIEW_MATRIX,PROJECTION_MATRIX);vec3 so=vec3(0.);float pe=0.;
+			for(int i=0;i<9;i++){float t=float(i)/8.,k=1.-abs(t*2.-1.)*.8;vec2 u=mix(ua,ub,t);vec2 bo=smoothstep(vec2(0.),vec2(.03),u)*smoothstep(vec2(0.),vec2(.03),1.-u);k*=bo.x*bo.y+.0001;so+=min(textureLod(specchio,clamp(u,.002,.998),0.).rgb,vec3(24.))*k;pe+=k;}
+			RADIANCE=vec4(so/pe,spf*clamp(pe*.5,0.,1.));
+		}
 	}else{EMISSION=mix(bg,dif*1.6,.45);ALBEDO=vec3(0.);ROUGHNESS=.2;ALPHA=1.;}
 }

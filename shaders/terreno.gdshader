@@ -27,6 +27,7 @@ const float SC[16]=float[](.42,.50,.38,.34,.62,.21,.30,.50,.42,.50,.13,.48,.62,.
 const float AL[16]=float[](.02,.05,.05,.09,.02,.0,.03,.07,.05,.04,.0,.06,.055,.05,.0,.02);   // altezza vera delle pietre, in metri
 float alt(vec2 p){return textureLod(altezze,(p+meta+cella*.5)/(2.*meta+cella),0.).r;}
 uniform float ombra_bosco=0.;
+uniform float specchiato=0.;       // 1: c'e' uno specchio d'acqua acceso, e la sua cinepresa sta sotto il mare
 void vertex(){
 	float sz=MODEL_MATRIX[0][0];
 	float r1=lod_base*sz/foglia,pa=1.;vec2 g=VERTEX.xz*32.;vec3 w=vec3(0.);
@@ -39,6 +40,7 @@ void vertex(){
 	w=(MODEL_MATRIX*vec4(g.x/32.,0.,g.y/32.,1.)).xyz;
 	float y=alt(w.xz);
 	y-=VERTEX.y*sz*.06; // gonne contro le fessure
+	if(specchiato>.5&&y<-.05&&CAMERA_POSITION_WORLD.y<0.)y-=900.;      // per lei il fondale non deve esserci: coprirebbe la riva
 	VERTEX=vec3(g.x/32.,y,g.y/32.);wp=vec3(w.x,y,w.z);
 	NORMAL=vec3(0.,1.,0.);TANGENT=vec3(1.,0.,0.);BINORMAL=vec3(0.,0.,1.);
 }

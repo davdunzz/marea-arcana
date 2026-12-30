@@ -2,6 +2,7 @@ extends Node3D
 ## Il mare: una griglia che segue la camera, le stesse onde dello shader per galleggiare.
 const G = preload("res://game/g.gd")
 const Mats = preload("res://game/mats.gd")
+const Riflesso = preload("res://game/riflesso.gd")
 const W := [[0.86, 0.51, 0.062, 0.52], [-0.35, 0.94, 0.095, 0.33], [0.98, -0.17, 0.151, 0.20], [-0.77, -0.64, 0.235, 0.115], [0.29, -0.96, 0.37, 0.066], [0.62, 0.78, 0.58, 0.038]]
 var mat: ShaderMaterial
 var nodo: MeshInstance3D
@@ -15,6 +16,7 @@ var gorgo_mira := 0.0
 var urti: Array = []                # onde ad anello che si allargano
 var linee: Array = []               # strisce che ribollono dove sta per cadere qualcosa
 var _pieno := true
+var specchio: Riflesso              # quello che si riflette nei porti
 
 func carica() -> void:
 	var v := PackedVector3Array(); var ix := PackedInt32Array(); var A := 168; var r := [0.0]; var x := 0.0; var p := 0.42
@@ -30,8 +32,14 @@ func carica() -> void:
 			else: ix.append_array([a, c, d, a, d, b])
 	var ar := []; ar.resize(Mesh.ARRAY_MAX); ar[Mesh.ARRAY_VERTEX] = v; ar[Mesh.ARRAY_INDEX] = ix
 	var me := ArrayMesh.new(); me.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar); mat = ShaderMaterial.new(); mat.shader = Mats.sh("mare"); mat.render_priority = -20; me.surface_set_material(0, mat)      # il mare si disegna per primo: aloni, scintille, vortici e avvisi gli stanno sopra
-	nodo = MeshInstance3D.new(); nodo.mesh = me; nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; nodo.custom_aabb = AABB(Vector3(-7600, -8, -7600), Vector3(15200, 16, 15200)); nodo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(nodo)
+	nodo = MeshInstance3D.new(); nodo.mesh = me; nodo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; nodo.custom_aabb = AABB(Vector3(-7600, -8, -7600), Vector3(15200, 16, 15200)); nodo.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(nodo); nodo.layers = Riflesso.S_OCCHI
 	for i in 16: scie.append(Vector4.ZERO)
+
+func specchia(zone: Array[AABB]) -> void:
+	## i tratti d'acqua calma dove il porto si riflette (vuoto: nessuno)
+	if zone.is_empty() and specchio == null: return
+	if specchio == null: specchio = Riflesso.new(); add_child(specchio); mat.set_shader_parameter("specchio", specchio.get_texture())
+	specchio.zone = zone
 
 func collega() -> void:
 	var m = G.mondo; gorgo.w = 0.0; gorgo_mira = 0.0; urti.clear(); linee.clear(); _pieno = true
