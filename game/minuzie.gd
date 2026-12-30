@@ -43,7 +43,8 @@ func _ai_muri(d: Array, n: Node3D, che: String, q: Array) -> void:
 			if l[2] == Vector3.BACK and absf(p.x - po) < 1.05: continue
 			_ciuffo(d, n.transform * p, rng.randf_range(0.62, 1.15) * (1.0 if rng.randf() < 0.82 else 1.5))
 func _accanto(d: Array, n: Node3D, cosa: String) -> void:
-	if cosa == "recinto": for i in 4: if rng.randf() < 0.75: _ciuffo(d, n.transform * Vector3(rng.randf_range(-1.15, 1.15), 0, rng.randf_range(-0.12, 0.12)), rng.randf_range(0.7, 1.35))
+	if cosa == "recinto":
+		for i in 4: if rng.randf() < 0.75: _ciuffo(d, n.transform * Vector3(rng.randf_range(-1.15, 1.15), 0, rng.randf_range(-0.12, 0.12)), rng.randf_range(0.7, 1.35))
 	elif cosa in ["barile", "barile2", "barile3", "cassa", "cassa2", "cassa3", "panca", "vaso2", "sacchi", "carretto", "stenditoio", "lampione", "pozzo", "fieno"]:
 		var r: float = {"carretto": 0.8, "pozzo": 1.15, "stenditoio": 1.2, "panca": 0.6, "lampione": 0.2}.get(cosa, 0.42)
 		for g in 3: if rng.randf() < 0.42: var a := rng.randf() * TAU; _ciuffo(d, n.position + Vector3(cos(a), 0, sin(a)) * r * n.scale.x, rng.randf_range(0.4, 0.85))
