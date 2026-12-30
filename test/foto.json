@@ -1,0 +1,864 @@
+{
+ "gruppi": [
+  {
+   "nome": "dopo-isola-0",
+   "ref": "foto",
+   "mappa": "isola",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_spiaggia_giorno",
+     "l": "inizio",
+     "da": [
+      -10,
+      1.8,
+      14
+     ],
+     "a": [
+      20,
+      3,
+      -20
+     ],
+     "ora": 9.0
+    },
+    {
+     "n": "dopo_caletta_tramonto",
+     "l": "caletta",
+     "da": [
+      -16,
+      1.8,
+      16
+     ],
+     "a": [
+      10,
+      2.5,
+      -4
+     ],
+     "ora": 17.9
+    },
+    {
+     "n": "dopo_tobia_notte",
+     "l": "falo",
+     "da": [
+      8,
+      1.8,
+      12
+     ],
+     "a": [
+      -4,
+      1.5,
+      -6
+     ],
+     "ora": 21.5
+    },
+    {
+     "n": "dopo_caletta_notte",
+     "l": "caletta",
+     "da": [
+      -16,
+      1.8,
+      16
+     ],
+     "a": [
+      10,
+      2.5,
+      -4
+     ],
+     "ora": 21.0
+    }
+   ]
+  },
+  {
+   "nome": "dopo-brumaria-0",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_portolume_notte",
+     "l": "molo",
+     "da": [
+      12,
+      1.7,
+      12
+     ],
+     "a": [
+      -22,
+      3,
+      -18
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "dopo_portolume_pioggia",
+     "l": "molo",
+     "da": [
+      12,
+      1.7,
+      12
+     ],
+     "a": [
+      -22,
+      2.5,
+      -18
+     ],
+     "ora": 21.0,
+     "piove": 0.9
+    },
+    {
+     "n": "dopo_lago_alba",
+     "l": "lago",
+     "da": [
+      -75,
+      2.0,
+      55
+     ],
+     "a": [
+      30,
+      8,
+      -20
+     ],
+     "ora": 6.5
+    },
+    {
+     "n": "dopo_ninfee_alba",
+     "l": "ninfee",
+     "da": [
+      -24,
+      2.0,
+      20
+     ],
+     "a": [
+      10,
+      3,
+      -10
+     ],
+     "ora": 6.6
+    },
+    {
+     "n": "dopo_castello_notte",
+     "l": "cancello",
+     "da": [
+      4,
+      2.2,
+      16
+     ],
+     "a": [
+      -70,
+      24,
+      -110
+     ],
+     "ora": 20.9
+    }
+   ]
+  },
+  {
+   "nome": "dopo-brumaria-1",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_castello_sera",
+     "l": "cancello",
+     "da": [
+      4,
+      2.2,
+      16
+     ],
+     "a": [
+      -70,
+      24,
+      -110
+     ],
+     "ora": 17.8
+    },
+    {
+     "n": "dopo_colledoro_giorno",
+     "l": "colledoro",
+     "da": [
+      -3,
+      1.8,
+      20
+     ],
+     "a": [
+      4,
+      3.5,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_colledoro_notte",
+     "l": "colledoro",
+     "da": [
+      -3,
+      1.8,
+      20
+     ],
+     "a": [
+      4,
+      3.5,
+      -20
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "dopo_borgosalice_giorno",
+     "l": "borgosalice",
+     "da": [
+      0,
+      1.8,
+      26
+     ],
+     "a": [
+      0,
+      4,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_borgosalice_notte",
+     "l": "borgosalice",
+     "da": [
+      0,
+      1.8,
+      26
+     ],
+     "a": [
+      0,
+      4,
+      -20
+     ],
+     "ora": 21.0
+    }
+   ]
+  },
+  {
+   "nome": "dopo-brumaria-2",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_retequieta_giorno",
+     "l": "retequieta",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_retequieta_sera",
+     "l": "retequieta",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 18.0
+    },
+    {
+     "n": "dopo_ventolana_giorno",
+     "l": "ventolana",
+     "da": [
+      -6,
+      1.8,
+      26
+     ],
+     "a": [
+      6,
+      4,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_cenerbosco_giorno",
+     "l": "cenerbosco",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_ultimalba_alba",
+     "l": "ultimalba",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 6.6
+    }
+   ]
+  },
+  {
+   "nome": "dopo-brumaria-3",
+   "ref": "foto",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_brinalba_notte",
+     "l": "monastero",
+     "da": [
+      -6,
+      2.0,
+      30
+     ],
+     "a": [
+      2,
+      6,
+      -14
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "dopo_bosco_giorno",
+     "l": "caccia",
+     "da": [
+      -14,
+      1.8,
+      16
+     ],
+     "a": [
+      6,
+      2.5,
+      -10
+     ],
+     "ora": 10.0
+    }
+   ]
+  },
+  {
+   "nome": "dopo-arcipelago-0",
+   "ref": "foto",
+   "mappa": "arcipelago",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "dopo_molo_giorno",
+     "l": "molo",
+     "da": [
+      16,
+      2.0,
+      24
+     ],
+     "a": [
+      -6,
+      4,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "dopo_molo_notte",
+     "l": "molo",
+     "da": [
+      16,
+      2.0,
+      24
+     ],
+     "a": [
+      -6,
+      4,
+      -20
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "dopo_sirene_tramonto",
+     "l": "sirene",
+     "da": [
+      -20,
+      2.0,
+      30
+     ],
+     "a": [
+      10,
+      8,
+      -10
+     ],
+     "ora": 17.8
+    },
+    {
+     "n": "dopo_piazza_notte",
+     "l": "piazza",
+     "da": [
+      4,
+      1.8,
+      18
+     ],
+     "a": [
+      -2,
+      3.5,
+      -12
+     ],
+     "ora": 21.0
+    }
+   ]
+  },
+  {
+   "nome": "prima-isola-0",
+   "ref": "main",
+   "mappa": "isola",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_spiaggia_giorno",
+     "l": "inizio",
+     "da": [
+      -10,
+      1.8,
+      14
+     ],
+     "a": [
+      20,
+      3,
+      -20
+     ],
+     "ora": 9.0
+    },
+    {
+     "n": "prima_caletta_tramonto",
+     "l": "caletta",
+     "da": [
+      -16,
+      1.8,
+      16
+     ],
+     "a": [
+      10,
+      2.5,
+      -4
+     ],
+     "ora": 17.9
+    },
+    {
+     "n": "prima_tobia_notte",
+     "l": "falo",
+     "da": [
+      8,
+      1.8,
+      12
+     ],
+     "a": [
+      -4,
+      1.5,
+      -6
+     ],
+     "ora": 21.5
+    },
+    {
+     "n": "prima_caletta_notte",
+     "l": "caletta",
+     "da": [
+      -16,
+      1.8,
+      16
+     ],
+     "a": [
+      10,
+      2.5,
+      -4
+     ],
+     "ora": 21.0
+    }
+   ]
+  },
+  {
+   "nome": "prima-brumaria-0",
+   "ref": "main",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_portolume_notte",
+     "l": "molo",
+     "da": [
+      12,
+      1.7,
+      12
+     ],
+     "a": [
+      -22,
+      3,
+      -18
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "prima_portolume_pioggia",
+     "l": "molo",
+     "da": [
+      12,
+      1.7,
+      12
+     ],
+     "a": [
+      -22,
+      2.5,
+      -18
+     ],
+     "ora": 21.0,
+     "piove": 0.9
+    },
+    {
+     "n": "prima_lago_alba",
+     "l": "lago",
+     "da": [
+      -75,
+      2.0,
+      55
+     ],
+     "a": [
+      30,
+      8,
+      -20
+     ],
+     "ora": 6.5
+    },
+    {
+     "n": "prima_ninfee_alba",
+     "l": "ninfee",
+     "da": [
+      -24,
+      2.0,
+      20
+     ],
+     "a": [
+      10,
+      3,
+      -10
+     ],
+     "ora": 6.6
+    },
+    {
+     "n": "prima_castello_notte",
+     "l": "cancello",
+     "da": [
+      4,
+      2.2,
+      16
+     ],
+     "a": [
+      -70,
+      24,
+      -110
+     ],
+     "ora": 20.9
+    }
+   ]
+  },
+  {
+   "nome": "prima-brumaria-1",
+   "ref": "main",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_castello_sera",
+     "l": "cancello",
+     "da": [
+      4,
+      2.2,
+      16
+     ],
+     "a": [
+      -70,
+      24,
+      -110
+     ],
+     "ora": 17.8
+    },
+    {
+     "n": "prima_colledoro_giorno",
+     "l": "colledoro",
+     "da": [
+      -3,
+      1.8,
+      20
+     ],
+     "a": [
+      4,
+      3.5,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_colledoro_notte",
+     "l": "colledoro",
+     "da": [
+      -3,
+      1.8,
+      20
+     ],
+     "a": [
+      4,
+      3.5,
+      -20
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "prima_borgosalice_giorno",
+     "l": "borgosalice",
+     "da": [
+      0,
+      1.8,
+      26
+     ],
+     "a": [
+      0,
+      4,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_borgosalice_notte",
+     "l": "borgosalice",
+     "da": [
+      0,
+      1.8,
+      26
+     ],
+     "a": [
+      0,
+      4,
+      -20
+     ],
+     "ora": 21.0
+    }
+   ]
+  },
+  {
+   "nome": "prima-brumaria-2",
+   "ref": "main",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_retequieta_giorno",
+     "l": "retequieta",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_retequieta_sera",
+     "l": "retequieta",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 18.0
+    },
+    {
+     "n": "prima_ventolana_giorno",
+     "l": "ventolana",
+     "da": [
+      -6,
+      1.8,
+      26
+     ],
+     "a": [
+      6,
+      4,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_cenerbosco_giorno",
+     "l": "cenerbosco",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_ultimalba_alba",
+     "l": "ultimalba",
+     "da": [
+      -6,
+      1.8,
+      24
+     ],
+     "a": [
+      4,
+      3,
+      -14
+     ],
+     "ora": 6.6
+    }
+   ]
+  },
+  {
+   "nome": "prima-brumaria-3",
+   "ref": "main",
+   "mappa": "brumaria",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_brinalba_notte",
+     "l": "monastero",
+     "da": [
+      -6,
+      2.0,
+      30
+     ],
+     "a": [
+      2,
+      6,
+      -14
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "prima_bosco_giorno",
+     "l": "caccia",
+     "da": [
+      -14,
+      1.8,
+      16
+     ],
+     "a": [
+      6,
+      2.5,
+      -10
+     ],
+     "ora": 10.0
+    }
+   ]
+  },
+  {
+   "nome": "prima-arcipelago-0",
+   "ref": "main",
+   "mappa": "arcipelago",
+   "q": 3,
+   "ris": "1280x720",
+   "foto": [
+    {
+     "n": "prima_molo_giorno",
+     "l": "molo",
+     "da": [
+      16,
+      2.0,
+      24
+     ],
+     "a": [
+      -6,
+      4,
+      -20
+     ],
+     "ora": 10.0
+    },
+    {
+     "n": "prima_molo_notte",
+     "l": "molo",
+     "da": [
+      16,
+      2.0,
+      24
+     ],
+     "a": [
+      -6,
+      4,
+      -20
+     ],
+     "ora": 21.0
+    },
+    {
+     "n": "prima_sirene_tramonto",
+     "l": "sirene",
+     "da": [
+      -20,
+      2.0,
+      30
+     ],
+     "a": [
+      10,
+      8,
+      -10
+     ],
+     "ora": 17.8
+    },
+    {
+     "n": "prima_piazza_notte",
+     "l": "piazza",
+     "da": [
+      4,
+      1.8,
+      18
+     ],
+     "a": [
+      -2,
+      3.5,
+      -12
+     ],
+     "ora": 21.0
+    }
+   ]
+  }
+ ]
+}

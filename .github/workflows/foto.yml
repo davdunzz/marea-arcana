@@ -1,0 +1,76 @@
+name: Foto
+# Foto di prova del gioco, prima e dopo, disegnate senza scheda video. Parte solo dal ramo "foto": non pubblica niente.
+on:
+  push:
+    branches: [foto]
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: '4.7.2'
+jobs:
+  elenco:
+    runs-on: ubuntu-latest
+    outputs:
+      gruppi: ${{ steps.x.outputs.gruppi }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: test/foto.json
+          sparse-checkout-cone-mode: false
+      - id: x
+        run: echo "gruppi=$(jq -c .gruppi test/foto.json)" >> "$GITHUB_OUTPUT"
+  scatta:
+    needs: elenco
+    name: ${{ matrix.g.nome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        g: ${{ fromJson(needs.elenco.outputs.gruppi) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.g.ref || 'foto' }}
+      - uses: actions/checkout@v4
+        with:
+          path: strumenti
+          sparse-checkout: test
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}
+      - if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -fsSL --retry 5 -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d ~/godot && mv ~/godot/Godot_v* ~/godot/godot
+      - run: echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Prepara
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers xvfb) > /tmp/apt.log 2>&1 || tail -5 /tmp/apt.log
+          cp strumenti/test/officina.gd strumenti/test/officina.tscn test/; rm -rf strumenti
+          python3 tools/pubblica.py prepara
+          rm -f build/prev/*.exe build/prev/base.pck
+          echo '{"base":""}' > boot/base.json
+          godot --headless --path . --import 2>&1 | tail -3
+          godot --headless --path . --script res://tools/arr.gd 2>&1 | grep arr | tail -2
+      - name: Scatta
+        env:
+          LISTA: ${{ toJson(matrix.g.foto) }}
+        run: |
+          mkdir -p fuori; echo "$LISTA" > /tmp/lista.json; export MESA_VK_WSI_PRESENT_MODE=immediate
+          timeout 4200 xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver vulkan --audio-driver Dummy --resolution ${{ matrix.g.ris || '1280x720' }} res://test/officina.tscn -- dir=$PWD/fuori q=${{ matrix.g.q || 3 }} mappa=${{ matrix.g.mappa }} nubi=2 lista=/tmp/lista.json 2>&1 | tee /tmp/log | grep -E "^foto|SCRIPT ERROR|SHADER ERROR|Killed" || true
+          cp /tmp/log fuori/registro-${{ matrix.g.nome }}.txt; free -m | head -2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foto-${{ matrix.g.nome }}
+          path: fuori
+          retention-days: 5
+          compression-level: 1
