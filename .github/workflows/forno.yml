@@ -1,0 +1,65 @@
+name: Forno
+on:
+  push:
+    branches: [forno]
+    paths: ['forno/lista.json']
+permissions:
+  contents: read
+jobs:
+  elenco:
+    runs-on: ubuntu-latest
+    outputs:
+      stanze: ${{ steps.e.outputs.stanze }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: forno
+      - id: e
+        run: echo "stanze=$(python3 -c "import json;print(json.dumps(json.load(open('forno/lista.json'))))")" >> "$GITHUB_OUTPUT"
+  cuoci:
+    needs: elenco
+    name: ${{ matrix.v.stanza }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ${{ fromJson(needs.elenco.outputs.stanze) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            forno
+            tools
+            shaders
+            assets/hd
+            assets/dati
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: .github/workflows/forno.yml
+      - name: Prepara
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 libxfixes3 libegl1 > /dev/null
+          pip install -q bpy==5.3.1 xatlas==0.0.11 numpy scipy opencv-python-headless pillow
+          sudo mkdir -p /home/claude && sudo ln -s "$GITHUB_WORKSPACE" /home/claude/marea-arcana
+          nproc; free -m | head -2; ls -la /home/claude
+      - name: Cuoci
+        env:
+          STANZA: ${{ matrix.v.stanza }}
+          OP: ${{ matrix.v.op }}
+        run: |
+          cd /home/claude/marea-arcana
+          python3 tools/hd/forno_fuori.py apri "$STANZA"
+          PYTHONUNBUFFERED=1 python3 tools/hd/forno.py "$STANZA" geo=1 $OP 2>&1 | grep --line-buffered -v "^Fra\|Saved\|^$\|Info: Baking"
+          ls -la build/luce assets/luce assets/models/scuola
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stanza-${{ matrix.v.stanza }}
+          path: |
+            build/luce/*.raw
+            assets/luce/*_p.bin
+            assets/models/scuola/${{ matrix.v.stanza }}.glb
+            assets/dati/scuola.json
+          retention-days: 5
