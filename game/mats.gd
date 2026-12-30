@@ -266,7 +266,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 	if nome.begins_with("cute"):
 		var m := ShaderMaterial.new(); m.shader = sh("pelle"); var q := nome.substr(4) if nome.length() > 4 else "gm"
 		for x in [["tex", load(HD + "pelle_" + q + "_d.webp")], ["nor", load(HD + "pelle_" + q + "_n.webp")], ["pori", load(HD + "pori_n.webp")], ["rumore", load(T + "rumore.png")]]: m.set_shader_parameter(x[0], x[1])
-		return m
+		m.set_shader_parameter("rughe", {"v": 0.23, "m": 0.33}.get(nome.substr(4, 1), 0.42)); return m
 	if nome == "denti": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.86, 0.83, 0.76); m.roughness = 0.3; return m
 	if nome == "lingua": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.20, 0.20); m.roughness = 0.4; return m
 	if nome.begins_with("bestia_"):

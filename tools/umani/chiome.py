@@ -182,13 +182,24 @@ def trecce(T):
 def _mask(T,cosa):
     """dove cresce: guance e mento (B), baffi (M), basette fino ai capelli (S)"""
     t=T.t;G=T.G;B=t.BARBA.copy();x=np.abs(G[:,0]);no=np.ones(len(G),bool);no[np.unique(t.TESTA)]=False;S_=ss(.060,.068,x)*ss(.040,.030,G[:,2])*ss(.002,.007,G[:,2])*ss(1.632,1.645,G[:,1])*ss(1.692,1.680,G[:,1]);S_[no]=0;B=np.maximum(B*ss(1.538,1.552,G[:,1]+.35*(G[:,2]-.02)),0);m=np.zeros(len(G))
+    # l'interno della bocca non ha barba: si toglie cio' che ha davanti altra pelle
+    if not hasattr(T,'dentro'):
+        from scipy.spatial import cKDTree
+        v=np.unique(t.TESTA);k=cKDTree(G[v][:,:2]);T.dentro=np.zeros(len(G),bool)
+        for a_,q in zip(v,k.query_ball_point(G[v][:,:2],.0045)):T.dentro[a_]=abs(G[a_,0])<.040 and 1.585<G[a_,1]<1.650 and G[v[q],2].max()-G[a_,2]>.0045
+        fu=un(G-A([0,1.602,.020]));T.dentro|=((T.NV*fu).sum(1)<.12)&(np.abs(G[:,0])<.045)&(G[:,1]>1.565)&(G[:,1]<1.650)&(G[:,2]>.030)
+        for _ in range(2):f=t.TESTA[T.dentro[t.TESTA].any(1)];z=np.unique(f);T.dentro[z[(np.abs(G[z,0])<.030)&(G[z,1]>1.600)&(G[z,1]<1.632)&(t.LABBRA[z]>.02)]]=True
     if 'B' in cosa:m=np.maximum(m,B)
     if 'P' in cosa:m=np.maximum(m,B*ss(.036,.022,x))
     if 'M' in cosa:m=np.maximum(m,t.BAFFI*(ss(1.617,1.626,G[:,1]) if cosa=='M' else 1.))
     if 'S' in cosa:m=np.maximum(m,S_)
-    return m
+    m[T.dentro|(x<.0275)&(G[:,1]>1.6080)&(G[:,1]<1.6265)]=0;return m
 def _nascono(T,m,n,seme):
-    r=np.random.default_rng(seme);f=T.T[(m[T.T]>.05).any(1)];a=np.linalg.norm(np.cross(T.G[f[:,1]]-T.G[f[:,0]],T.G[f[:,2]]-T.G[f[:,0]]),axis=1)*m[f].mean(1);i=r.choice(len(f),n*10,p=a/a.sum());w=r.dirichlet((1,1,1),len(i));P=np.einsum('nj,njc->nc',w,T.G[f[i]]);N=un(np.einsum('nj,njc->nc',w,T.NV[f[i]]));k=np.einsum('nj,nj->n',w,m[f[i]])>r.uniform(.12,.55,len(i));return sparge(P[k],N[k],n)
+    r=np.random.default_rng(seme);f=T.T[(m[T.T]>.05).any(1)];a=np.linalg.norm(np.cross(T.G[f[:,1]]-T.G[f[:,0]],T.G[f[:,2]]-T.G[f[:,0]]),axis=1)*m[f].mean(1);i=r.choice(len(f),n*10,p=a/a.sum());w=r.dirichlet((1,1,1),len(i));P=np.einsum('nj,njc->nc',w,T.G[f[i]]);N=un(np.einsum('nj,njc->nc',w,T.NV[f[i]]));k=np.einsum('nj,nj->n',w,m[f[i]])>r.uniform(.12,.55,len(i))
+    from scipy.spatial import cKDTree
+    q=np.where(np.abs(T.P[:,0])<.07)[0];q=q[T.P[q,2]>.02];kd=cKDTree(T.P[q][:,:2]);v=(np.abs(P[:,0])<.036)&(P[:,1]>1.572)&(P[:,1]<1.640)      # vicino alla bocca: niente radici che abbiano altra pelle davanti
+    for z,l in zip(np.where(v)[0],kd.query_ball_point(P[v][:,:2],.008)):k[z]&=not l or T.P[q[l],2].max()-P[z,2]<.0060
+    return sparge(P[k],N[k],n)
 def _viso(X):c=np.zeros_like(X);c[...,1]=np.minimum(1.612,X[...,1]+.03);c[...,2]=.030;return un(X-c)
 def _giu(P,t,R):x=np.abs(R[:,0]);g=ss(.018,.058,x);return np.stack([np.sign(R[:,0])*.10*g-R[:,0]*1.6*ss(1.575,1.545,P[:,1]),np.full(len(R),-1.),.34*(1-g)*(1-t)-.06*g],1)
 def _baffo(su=0.):
@@ -196,7 +207,7 @@ def _baffo(su=0.):
     return f
 def _velo_viso(C,m,forza,alto,ao=.55,fitto=1.):
     """i peli corti a filo di pelle: da soli fanno la barba di due giorni, sotto le altre riempiono"""
-    T=C.T;t=T.t;q=t.TESTA[(m[t.TESTA]>.03).any(1)];v,i=np.unique(q,return_inverse=True);P=T.G[v]+T.NV[v]*alto;an=np.arctan2(P[:,0],P[:,2]-.02);U=np.stack([(7+.06+.88*np.abs((an*1.9*fitto+.31)%2-1))/TILE,.004+.492*np.abs(((P[:,1]-1.50)/.150*fitto)%2-1)],1);g_=un(np.stack([np.zeros(len(v)),-np.ones(len(v)),.2*np.ones(len(v))],1));C.F.append(i.reshape(-1,4)+C.o);C.K.append(np.full((len(q),2),-1));C.TG.append(g_);C.NN.append(T.NV[v]);C.R.append(np.c_[T.G[v],np.zeros(len(v))]);C.P.append(P);C.U.append(U);C.C.append(np.stack([np.full(len(v),ao),np.full(len(v),.5),np.full(len(v),.5),np.clip(m[v]*1.25,0,1)*forza],1));C.o+=len(P);return C
+    T=C.T;t=T.t;q=t.TESTA[(m[t.TESTA]>.03).any(1)&~T.dentro[t.TESTA].any(1)];v,i=np.unique(q,return_inverse=True);P=T.G[v]+T.NV[v]*alto;an=np.arctan2(P[:,0],P[:,2]-.02);U=np.stack([(7+.06+.88*np.abs((an*1.9*fitto+.31)%2-1))/TILE,.004+.492*np.abs(((P[:,1]-1.50)/.150*fitto)%2-1)],1);g_=un(np.stack([np.zeros(len(v)),-np.ones(len(v)),.2*np.ones(len(v))],1));C.F.append(i.reshape(-1,4)+C.o);C.K.append(np.full((len(q),2),-1));C.TG.append(g_);C.NN.append(T.NV[v]);C.R.append(np.c_[T.G[v],np.zeros(len(v))]);C.P.append(P);C.U.append(U);C.C.append(np.stack([np.full(len(v),ao),np.full(len(v),.5),np.full(len(v),.5),np.clip(m[v]*1.25,0,1)*forza],1));C.o+=len(P);return C
 def _arco(tipo):
     """baffi: i peli scendono dal naso e si raccolgono lungo un arco che finisce a punta"""
     y={'baffi':lambda x:1.6355-.16*x-8.*x*x,'baffoni':lambda x:1.6335-.0085*np.sin(np.pi*np.minimum(x/.042,1))+np.maximum(x-.038,0)*1.05,'lunghi':lambda x:1.6355-.10*x-13.*x*x}[tipo]
