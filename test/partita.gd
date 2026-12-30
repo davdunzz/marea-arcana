@@ -230,8 +230,13 @@ func vai(p: Vector3, r := 2.0, pre := true) -> bool:
 	for giro in 12:
 		if _ric and not load("res://game/ricordi.gd").dentro(): G.pg.auto_mov = Vector2.ZERO; return true
 		if G.pg.modo == "acqua":
-			var t := t_sim
-			while G.pg.modo == "acqua" and t_sim - t < 60.0: var v: Vector3 = p - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z); G.pg.auto_mov = Vector2(0, -1); G.pg.auto_corri = true; await passo_()
+			var t := t_sim; var qui: Vector3 = G.pg.global_position; var visto := t_sim; var lato := 1.0; var di_lato := 0.0
+			while G.pg.modo == "acqua" and t_sim - t < 60.0:
+				# sotto un pontile la banchina non si sale: si nuota un po' di fianco, una volta di qua e una di la', e si riprova
+				if t_sim - visto > 2.5:
+					if G.pg.global_position.distance_to(qui) < 1.0 and di_lato < t_sim: lato = -lato * 1.4; di_lato = t_sim + 1.6 * absf(lato)
+					qui = G.pg.global_position; visto = t_sim
+				var v: Vector3 = p - G.pg.global_position; G.pg.yaw = atan2(-v.x, -v.z) + (signf(lato) * 1.4 if t_sim < di_lato else 0.0); G.pg.auto_mov = Vector2(0, -1); G.pg.auto_corri = true; await passo_()
 			for z in 60: await passo_()
 			if G.pg.modo == "acqua": log_("  ancora in acqua a %s" % G.pg.global_position)
 		if G.mondo.nome == "brumaria" and d2(p) > 14.0:

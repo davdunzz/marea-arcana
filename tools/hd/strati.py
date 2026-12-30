@@ -34,12 +34,23 @@ S={
  'lino':('rough_linen',.5,1.,(1.,1.,1.),1.3,.70,.0,1.,0,0),
  'cuoio':('brown_leather',.8,.85,(1.1,1.06,1.02),1.2,0,.0,.9,0,0),
  'jacquard':('quatrefoil_jacquard_fabric',.9,1.,(1.,1.,1.),1.2,.60,.0,1.,0,0)}
+# i materiali fini degli interni stanno in un foglio a parte (interni_d/_n, 8 strati da 1536), letto solo dentro la scuola: stessi numeri, dopo quelli di sopra. 'gira': la venatura va messa in verticale
+S2={
+ 'noce':('dark_wood',1.3,.62,(.92,.96,1.02),1.1,0,.0,.92,0,0),
+ 'rovere':('oak_veneer_01',1.1,.80,(1.,1.,1.),1.4,0,.0,.82,0,0),
+ 'listoni':('old_wooden_floor_02',2.4,.80,(1.15,1.12,1.10),1.1,0,.0,.9,0,0),
+ 'levigata':('marble_01',2.6,.75,(1.,1.,1.02),1.1,0,.0,.85,0,0),
+ 'refrattario':('dark_brick_wall',1.9,.8,(1.,.98,.96),1.2,0,.012,1.,0,0),
+ 'damasco':('floral_jacquard',.9,1.,(1.,1.,1.),1.5,.60,.0,.85,0,0),
+ 'pelliccia':('curly_teddy_natural',.45,.7,(.95,.95,.95),1.3,0,.0,1.,0,0),
+ 'tartan':('wool_boucle',.30,.9,(1.,1.,1.),1.3,0,.0,1.,0,0)}
+GIRA={'noce'};NB=len(S);S.update(S2)
 NOMI=list(S);I={n:i for i,n in enumerate(NOMI)}
 # tinte: la seconda cifra di UV2 sceglie una riga
 TINTE={'':(1,1,1),'nero':(.30,.27,.25),'bruno':(.46,.36,.28),'miele':(.86,.66,.46),'calce':(1.16,1.12,1.03),'ocra':(1.10,.88,.58),'rosa':(1.10,.80,.66),'salvia':(.78,.86,.68),'porto':(.60,.76,.86),
  'blu':(.20,.36,.50),'verde':(.20,.36,.24),'rosso':(.50,.13,.09),'giallo':(.78,.56,.20),'fredda':(.80,.86,.94),'calda':(1.10,1.,.86),'cotto':(1.12,.80,.62),'crema':(1.20,1.10,.88),'grigio':(.60,.60,.62),
  'bianco':(1.45,1.42,1.36),'viola':(.34,.20,.46),'oro':(17.,11.6,4.2),'rame':(13.,6.4,3.6),'corda':(.95,.78,.52),'vela':(1.25,1.12,.90),'azzurro':(.36,.60,.80),'carbone':(.42,.40,.39),'muschio':(.62,.72,.42),'teck':(.95,.62,.40),'pelle':(.80,.52,.34),'bordo':(.40,.07,.10),'notte':(.10,.14,.26),'castello':(.96,1.04,1.22),
- 'zucca':(4.2,2.15,.80),'foglia':(.62,.95,.36),'osso':(1.40,1.28,1.02),'acciaio':(8.,8.2,8.6),'bronzo':(6.4,4.2,1.9),'pesce':(5.5,6.2,7.0),'tabacco':(.66,.44,.26),'lilla':(.80,.62,.95),'lavagna':(.70,.72,.78),'cornice':(.78,.80,.84),'marmo':(1.5,1.46,1.40),'notturno':(.10,.16,.34),'boiserie':(.50,.52,.50)}
+ 'zucca':(4.2,2.15,.80),'foglia':(.62,.95,.36),'osso':(1.40,1.28,1.02),'acciaio':(8.,8.2,8.6),'bronzo':(6.4,4.2,1.9),'pesce':(5.5,6.2,7.0),'tabacco':(.66,.44,.26),'lilla':(.80,.62,.95),'lavagna':(.70,.72,.78),'cornice':(.78,.80,.84),'marmo':(1.5,1.46,1.40),'notturno':(.10,.16,.34),'boiserie':(.50,.52,.50),'quercia':(.44,.37,.30),'quercia2':(.37,.31,.25),'quercia3':(.51,.43,.35),'conci':(.60,.60,.60),'soffitto':(1.02,1.24,1.20),'trave':(.33,.295,.255),'cera_v':(.92,.90,.88)}
 TN=list(TINTE);TI={n:i for i,n in enumerate(TN)}
 def pezza(im,su,giu):
     """ritaglia le righe su..giu e le fa ripetere senza salto: le ultime si sciolgono nelle prime"""
@@ -64,7 +75,17 @@ def tabella():
     t+=f'const vec3 TI[{len(TN)}]=vec3[]('+','.join('vec3('+f(TINTE[k])+')' for k in TN)+');\n';open(R+'shaders/strati_tab.gdshaderinc','w').write(t)
 if __name__=='__main__' and '--tab' in sys.argv:tabella()
 elif __name__=='__main__':
-    prendi([v[0] for v in S.values()]);rg=-(-len(S)//C);D=np.zeros((rg*L,C*L,4),np.uint8);N=np.zeros((rg*L,C*L,4),np.uint8)
+    if 'interni' in sys.argv:
+        prendi([v[0] for v in S2.values()]);L=1536;D=np.zeros((2*L,4*L,4),np.uint8);N=np.zeros((2*L,4*L,4),np.uint8)
+        for i,(n,(src,m,sat,g,k,neu,ri,ru,me,mu)) in enumerate(S2.items()):
+            c,nn,ro,ao,d=leggi(src)
+            if n in GIRA:c,ro,ao,d=[np.rot90(q).copy() for q in(c,ro,ao,d)];nn=np.rot90(nn).copy();q=nn.copy();q[...,2]=255-nn[...,1];q[...,1]=nn[...,2];nn=q
+            if neu:l=c.astype(np.float32)@np.array((.11,.59,.30),np.float32);l=l/max(l.mean(),1)*neu*255*.72;c=np.repeat(np.clip(l,0,255).astype(np.uint8)[...,None],3,2)
+            r_=lambda q:cv2.resize(q,(L,L),interpolation=cv2.INTER_AREA);c,nn,ro,ao,d=[r_(q) for q in(c,nn,ro,ao,d)]
+            y,x=(i//4)*L,(i%4)*L;D[y:y+L,x:x+L,:3]=tingi(c,sat,g);D[y:y+L,x:x+L,3]=np.maximum(distendi(d),1);nn=rinforza(nn,k);N[y:y+L,x:x+L,2]=nn[...,2];N[y:y+L,x:x+L,1]=nn[...,1];N[y:y+L,x:x+L,0]=ro;N[y:y+L,x:x+L,3]=np.maximum(ao,1);print(NB+i,n,D[y:y+L,x:x+L,:3].reshape(-1,3).mean(0)[::-1].round(),'ruv',ro.mean().round(),flush=True)
+        for n,im in(('interni_d',D),('interni_n',N)):cv2.imwrite(R+'assets/hd/'+n+'.webp',im,[cv2.IMWRITE_WEBP_QUALITY,88]);print(n,os.path.getsize(R+'assets/hd/'+n+'.webp')/1e6)
+        tabella();sys.exit()
+    S={k:v for k,v in list(S.items())[:NB]};prendi([v[0] for v in S.values()]);rg=-(-len(S)//C);D=np.zeros((rg*L,C*L,4),np.uint8);N=np.zeros((rg*L,C*L,4),np.uint8)
     for i,(n,(src,m,sat,g,k,neu,ri,ru,me,mu)) in enumerate(S.items()):
         c,nn,ro,ao,d=leggi(src)
         if n=='blocchi':d=da_normali(nn)

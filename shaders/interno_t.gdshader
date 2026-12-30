@@ -1,4 +1,4 @@
 shader_type spatial;
-render_mode cull_disabled,diffuse_burley,ambient_light_disabled;
+render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
 #define TAGLIO
-#include "interno.gdshaderinc"
+#include "res://shaders/interno.gdshaderinc"

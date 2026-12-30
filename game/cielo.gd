@@ -59,6 +59,7 @@ var forza_vento := 1.0
 var interno := 0.0
 var scena: DirectionalLight3D      # negli interni: una luce morbida che tocca solo persone e oggetti, non i muri gia' cotti
 var _scuola := {}                  # stanza della scuola: luce ambiente propria, niente cielo
+var amb_scuola := Color(0, 0, 0, 0)   # la luce della stanza dove sta chi gioca, letta dalle sonde (a 0: non ci sono)
 func scuola(si: bool, d: Dictionary) -> void:
 	_scuola = d if si else {}; scena.visible = si; if si: scena.light_color = d.get("luce", Color(1.0, 0.86, 0.70)); scena.light_energy = d.get("le", 0.85)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if si else Environment.REFLECTION_SOURCE_SKY; env.background_mode = Environment.BG_COLOR if si else Environment.BG_SKY; env.background_color = Color(0.004, 0.004, 0.008)
@@ -127,7 +128,8 @@ func _process(dt: float) -> void:
 	if sotto: fc = Color(0.012, 0.15, 0.19).lerp(Color(0.020, 0.25, 0.31), limpido) * lerpf(1.0, 0.12 + limpido * 0.16, notte); fd = lerpf(0.075, 0.018, limpido)
 	env.fog_light_color = fc; env.fog_light_energy = 1.0; env.fog_density = fd; env.fog_aerial_perspective = 0.0 if sotto else 0.55; env.fog_sun_scatter = 0.0 if sotto else 0.18; _acqua_viva(sotto); env.fog_sky_affect = 1.0 if sotto else clampf(nebbia_extra * 0.6 + tempesta * 0.25, 0.0, 0.8)
 	if not _scuola.is_empty():
-		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
+		var cu: bool = _scuola.y < -50.0; env.ambient_light_color = _scuola.amb; env.ambient_light_energy = _scuola.e; if amb_scuola.a > 0.5: env.ambient_light_color = Color(minf(amb_scuola.r, 1.0), minf(amb_scuola.g, 1.0), minf(amb_scuola.b, 1.0)).linear_to_srgb(); env.ambient_light_energy = 1.0
+		env.ambient_light_sky_contribution = 0.0; env.fog_density = 0.012 if cu else 0.0; env.fog_light_color = Color(0.03, 0.05, 0.13) if cu else Color.BLACK; env.fog_sky_affect = 0.0; env.volumetric_fog_density = 0.0
 	env.fog_height = 6.0; env.fog_height_density = 0.0 if sotto or not _scuola.is_empty() else 0.0035 * (0.4 + tr + nebbia_extra * 3.0)
 	if _volume:      # in pieno giorno non si vedrebbe: si accende all'alba, al tramonto, col brutto tempo e in palude
 		var den := 0.0 if sotto or not _scuola.is_empty() else 0.0006 + 0.0042 * tr + tempesta * 0.005 + nebbia_extra * 0.02 + lumi * notte * (1.0 - interno) * 0.0046 * (1.0 - tempesta * 0.7)

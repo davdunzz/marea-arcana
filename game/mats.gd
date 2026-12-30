@@ -46,7 +46,7 @@ static func arr(p: String) -> Resource:
 
 ## i fogli grandi ci sono tutti e sono interi: lo chiede la prova di avvio su Windows, che gira senza schermo
 static func fogli_a_posto() -> bool:
-	for n in ["strati_d", "strati_n", "arrediA_d", "arrediA_n", "arrediB_d", "arrediB_n", "terreno_d", "terreno_n"]:
+	for n in ["strati_d", "strati_n", "interni_d", "interni_n", "arrediA_d", "arrediA_n", "arrediB_d", "arrediB_n", "terreno_d", "terreno_n"]:
 		var f := FileAccess.open("res://assets/arr/%s.bin" % n, FileAccess.READ)
 		if f == null or f.get_32() != 0x31525241: print("[fogli] manca ", n); return false
 		var w := f.get_32(); var h := f.get_32(); var s := f.get_32(); var fo := f.get_32(); var b := f.get_32()
@@ -84,7 +84,7 @@ static func _panno(nome: String) -> ShaderMaterial:
 	## tessuti scansionati dei vestiti: [strato, trama, guadagno, cuoio, peluria, ruvido, metallo, rilievo]
 	var k := nome.rstrip("ro").rstrip("123") if not nome.begins_with("cuoio") and nome != "maglia" and nome != "acciaioP" else nome; var q: Array = {"lino": [25, 1.35, 4.4, 0.0, 0.30, 1.05, 0.0, 0.9], "lana": [25, 0.85, 4.4, 0.0, 0.85, 1.25, 0.0, 1.1], "vell": [24, 1.0, 6.0, 0.0, 1.10, 1.05, 0.0, 0.8], "jac": [27, 1.6, 6.2, 0.0, 0.25, 0.75, 0.25, 1.0], "cuo": [26, 2.6, 1.75, 1.0, 0.12, 0.95, 0.0, 0.7], "acciaioP": [18, 0.9, 4.6, 0.0, 0.0, 0.74, 0.90, 0.6], "cuoio": [26, 2.0, 1.05, 1.0, 0.10, 0.90, 0.0, 0.8], "cuoioN": [26, 2.2, 0.42, 1.0, 0.10, 0.85, 0.0, 0.8], "maglia": [25, 3.2, 1.5, 0.0, 0.0, 0.55, 0.8, 1.6]}[k]
 	var m := ShaderMaterial.new(); m.shader = sh("panno"); var tr := ["strato", "trama", "guadagno", "cuoio", "peluria", "ruvido", "metallo", "rilievo_t"]; for i in tr.size(): m.set_shader_parameter(tr[i], q[i])
-	for x in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["fregio", _tx("ricamo_d")], ["fregio_n", _tx("ricamo_n")], ["bordo", 0.050 if nome.ends_with("r") else 0.0], ["colore", Color(1, 1, 1)]]: m.set_shader_parameter(x[0], x[1])
+	for x in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["fregio", _tx("ricamo_d")], ["fregio_n", _tx("ricamo_n")], ["pieghe_t", _tx("pieghe_n")], ["pieghe", {"lino": 0.95, "lana": 0.75, "vell": 0.70, "jac": 0.45, "cuo": 0.16}.get(k, 0.0)], ["bordo", 0.052 if nome.ends_with("r") else 0.0], ["colore", Color(1, 1, 1)]]: m.set_shader_parameter(x[0], x[1])
 	if nome == "maglia": m.set_shader_parameter("colore", Color(0.55, 0.56, 0.58))
 	if nome == "acciaioP": m.set_shader_parameter("colore", Color(0.60, 0.61, 0.64)); m.set_shader_parameter("orlo", 0.0)
 	return m
@@ -112,10 +112,11 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 	if nome == "c_pino3" or nome == "r_pino3": return _pianta("corteccia", "c_pino1_d", "c_pino1_n", {"muschio": 0.3})
 	if nome == "c_secchi": return _pianta("corteccia", "r_pino1_d", "r_pino1_n", {"muschio": 0.2, "tinta": Color(0.8, 0.78, 0.76)})
 	if nome == "none": return piatto(Color(0.40, 0.25, 0.15), "legno", 0.75)       # superfici senza materiale nei modelli originali: sono assi
-	if nome == "strati" or nome == "strati2" or nome == "stratiD":     # case, castello, navi e arredi: un materiale solo per tutti gli strati
+	if nome == "strati" or nome == "strati2" or nome == "stratiD" or nome == "stratiP":     # case, castello, navi e arredi: un materiale solo per tutti gli strati
 		var m := ShaderMaterial.new(); m.shader = sh("strati")
 		if nome == "strati2": m.shader = Shader.new(); m.shader.code = sh("strati").code.replace("specular_schlick_ggx;", "specular_schlick_ggx,cull_disabled;")
 		for q in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["rilievo", rilievo], ["fuori", 0.0 if nome == "stratiD" else 1.0]]: m.set_shader_parameter(q[0], q[1])
+		if nome == "stratiP": m.set_shader_parameter("fughe", 0.22)
 		return m
 	if nome.begins_with("arredi"):     # oggetti scansionati, tutti in due array: arrediA, arrediB (col 2 in fondo: visti da due lati; col D: dentro casa)
 		var m := ShaderMaterial.new(); m.shader = sh("arredi"); var a := nome.substr(0, 7)
@@ -221,8 +222,11 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 		"velluto": return piatto(col, "stoffa", 0.95)
 		"vetroC": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.75, 0.9, 0.95, 0.20); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.roughness = 0.2; m.cull_mode = BaseMaterial3D.CULL_DISABLED; return m
 		"sabbia": return piatto(col, "", 0.6, 0.0, 0.5)
-		"fiamma": var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(3.2, 1.9, 0.7); return m
+		"quadriA": var m := _std("quadriA_d", "quadriA_n", "", 0.42); m.normal_scale = 0.7; m.metallic_specular = 0.5; return m
+		"fiamma": var m := ShaderMaterial.new(); m.shader = sh("fiammella"); return m
+		"brace": return piatto(Color(1.0, 0.20, 0.03), "pietra", 0.95, 0.0, 1.6)
 	if nome.begins_with("ciglia") or nome.begins_with("sopracciglia"): var m := ShaderMaterial.new(); m.shader = sh("ciglia"); m.set_shader_parameter("tex", _tx(nome)); m.set_shader_parameter("forza", {"ciglia_f": 0.72, "ciglia_m": 0.42}.get(nome, 0.92)); return m
+	if nome == "barba" or nome.begins_with("sopra_") or nome.begins_with("cap_") and nome.substr(4) in CHIOME: var m := ShaderMaterial.new(); m.shader = sh("chioma"); m.set_shader_parameter("tex", _tx("chioma")); return m
 	if nome.begins_with("cap_") or nome.begins_with("ciglia") or nome.begins_with("sopracciglia") or nome.begins_with("barba"):
 		var m := ShaderMaterial.new(); m.shader = sh("capelli"); m.set_shader_parameter("tex", _tx(nome if nome != "barba_ciocche" else "cap_long01")); if not nome.begins_with("cap_"): m.set_shader_parameter("soglia", 0.80 if nome == "ciglia_m" else (0.55 if nome == "ciglia_f" else 0.30)); m.set_shader_parameter("lucido", 0.15)
 		return m
@@ -262,7 +266,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 	if nome.begins_with("cute"):
 		var m := ShaderMaterial.new(); m.shader = sh("pelle"); var q := nome.substr(4) if nome.length() > 4 else "gm"
 		for x in [["tex", load(HD + "pelle_" + q + "_d.webp")], ["nor", load(HD + "pelle_" + q + "_n.webp")], ["pori", load(HD + "pori_n.webp")], ["rumore", load(T + "rumore.png")]]: m.set_shader_parameter(x[0], x[1])
-		return m
+		m.set_shader_parameter("rughe", {"v": 0.23, "m": 0.33}.get(nome.substr(4, 1), 0.42)); return m
 	if nome == "denti": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.86, 0.83, 0.76); m.roughness = 0.3; return m
 	if nome == "lingua": var m := StandardMaterial3D.new(); m.albedo_color = Color(0.55, 0.20, 0.20); m.roughness = 0.4; return m
 	if nome.begins_with("bestia_"):
@@ -270,7 +274,7 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 	if nome in ["manto", "pelo_b", "crine"]:
 		var m := ShaderMaterial.new(); m.shader = sh(nome); m.set_shader_parameter("grana", load(T + "pelo3d.png")); m.set_shader_parameter("fine", pelo_fin); return m
 	if nome == "occhio_b" or nome == "corno": var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = 0.08 if nome == "occhio_b" else 0.55; m.metallic_specular = 0.7 if nome == "occhio_b" else 0.4; return m
-	if nome.begins_with("occhio"): var m := ShaderMaterial.new(); m.shader = sh("occhio"); m.set_shader_parameter("tex", _tx(nome if nome != "occhio" else "occhio_brown")); return m
+	if nome.begins_with("occhio"): var m := ShaderMaterial.new(); m.shader = sh("occhio"); m.set_shader_parameter("tex", _tx("occhio")); var q: Array = IRIDI.get(nome.trim_prefix("occhio_"), IRIDI.brown); m.set_shader_parameter("dentro", Color(q[0])); m.set_shader_parameter("fuori", Color(q[1])); return m
 	if nome.begins_with("tappeto"): var m := _std("tappeto_d", "tappeto_n", "", 0.95); m.albedo_color = Color(col.r * 1.5, col.g * 1.5, col.b * 1.5); return m
 	if nome.begins_with("brodo") or nome.begins_with("vaso"): return piatto(col, "", 0.2, 0.0, 1.5)
 	if base is BaseMaterial3D and base.albedo_texture == null:
@@ -290,24 +294,51 @@ static func _crea(nome: String, col: Color, base: Material) -> Material:
 static var _int := {}
 # superfici degli interni -> strato dell'array, tinta, metri per unita' di UV, venatura lungo U, quanto e' lucida (1 com'e', meno = piu' lucida)
 const FUORI := {"pietraCastello": [1, Vector3(0.96, 1.04, 1.22), 2.0, false], "pietraC": [5, Vector3(0.80, 0.82, 0.86), 2.0, false], "TegoleBlu": [15, Vector3(0.70, 0.72, 0.78), 2.0, false], "calce": [6, Vector3(1.45, 1.42, 1.36), 2.0, false], "calceRossa": [6, Vector3(0.50, 0.13, 0.09), 2.0, false], "MI_Plaster": [6, Vector3(1.20, 1.10, 0.88), 2.0, false], "MI_RedBrick": [3, Vector3(1.0, 1.0, 1.0), 2.0, false], "MI_Brick": [1, Vector3(0.92, 0.94, 1.0), 2.0, false], "MI_UnevenBrick": [0, Vector3(0.82, 0.84, 0.88), 2.0, false], "MI_RockTrim": [5, Vector3(0.80, 0.82, 0.86), 2.0, false], "MI_RoundTiles": [12, Vector3(1.0, 1.0, 1.0), 2.0, false], "MI_WoodTrim": [10, Vector3(0.9, 0.9, 0.9), 2.0, false], "MI_WoodTrim_Wear": [10, Vector3(1.0, 1.0, 1.0), 2.0, false], "MI_MetalOrnaments": [18, Vector3(0.42, 0.40, 0.39), 1.0, false], "ferro": [18, Vector3(0.42, 0.40, 0.39), 1.0, false]}
-const DENTRO := {"pietraC": [5, Vector3(0.90, 0.88, 0.84), 2.0, false], "pietraCastello": [1, Vector3(0.92, 0.96, 1.06), 2.0, false], "MI_Brick": [1, Vector3(0.92, 0.94, 1.0), 2.0, false], "MI_UnevenBrick": [0, Vector3(0.82, 0.84, 0.88), 2.0, false], "lastrico": [20, Vector3(0.92, 0.94, 0.96), 2.2, false, 0.50],
+const IRIDI := {"brown": ["6f4122", "3c2212"], "brownlight": ["93632f", "5c3d1e"], "blue": ["7d92a3", "3f6080"], "green": ["7f8046", "4c5c3a"], "lightblue": ["a9bfca", "5f88a6"], "deepblue": ["5c7198", "2f426e"], "grey": ["9ca2a2", "5f696d"], "bluegreen": ["80998f", "45716d"], "ice": ["b8c8c6", "7a989b"]}      # il colore degli occhi: vicino alla pupilla, verso il bordo
+const CHIOME := ["corti", "mossi", "tirati", "medi", "caschetto2", "lunghi", "ondulati", "ricci", "coda", "crocchia2", "treccia", "trecce"]      # pettinature a ciocche (tools/umani/chiome.py)
+const TAPPETI := {"tappetoC": ["isfahan", Color(0.10, 0.33, 0.35)], "tappetoP": ["isfahan", Color(0.13, 0.15, 0.36)], "tappetoR": ["bucara", Color.WHITE], "tappetoB": ["bucara", Color.WHITE], "tappetoS": ["corsia", Color(0.40, 0.05, 0.07)], "tappetoK": ["corsia", Color(0.10, 0.33, 0.35)]}      # disegno, colore del campo
+const DENTRO := {"casaS": [33, Vector3(0.10, 0.33, 0.35), 1.0, false, 0.9], "casaC": [24, Vector3(0.42, 0.74, 0.72), 1.0, false], "pietraC": [5, Vector3(0.90, 0.88, 0.84), 2.0, false], "pietraCastello": [1, Vector3(0.92, 0.96, 1.06), 2.0, false], "MI_Brick": [1, Vector3(0.92, 0.94, 1.0), 2.0, false], "MI_UnevenBrick": [0, Vector3(0.82, 0.84, 0.88), 2.0, false], "lastrico": [20, Vector3(0.92, 0.94, 0.96), 2.2, false, 0.50],
 	"legnoS": [9, Vector3(0.42, 0.33, 0.26), 1.7, true, 0.85], "legnoC": [9, Vector3(0.74, 0.55, 0.38), 1.7, true, 0.8], "Wood": [9, Vector3(0.62, 0.46, 0.33), 1.0, true, 0.85, true], "DarkWood": [9, Vector3(0.36, 0.28, 0.22), 1.0, true, 0.8, true], "LightWood": [9, Vector3(0.95, 0.76, 0.54), 1.0, true, 0.9, true], "none": [9, Vector3(0.55, 0.41, 0.30), 1.0, true, 0.85, true],
 	"parquet": [23, Vector3(0.44, 0.41, 0.38), 2.0, false, 0.46], "maiolica": [21, Vector3(1.0, 0.98, 0.96), 2.4, false, 0.36], "voltaBlu": [6, Vector3(0.10, 0.16, 0.34), 2.0, false], "cuoio": [26, Vector3(1.0, 0.9, 0.8), 1.0, false], "velluto": [24, Vector3(0.50, 0.08, 0.10), 0.8, false], "calce": [6, Vector3(1.10, 1.06, 0.98), 2.0, false]}
-static var _cera_: Shader
-static func _cera() -> Shader:
-	## i pavimenti: la stessa pietra cotta, ma riflettono la stanza (la sonda della stanza e, dove e' acceso, lo schermo)
-	if _cera_ == null: _cera_ = Shader.new(); _cera_.code = sh("interno_s").code.replace("ambient_light_disabled", "specular_schlick_ggx").replace("	EMISSION=illumina(", "	IRRADIANCE=vec4(0.,0.,0.,1.);SPECULAR=.55;\n	EMISSION=illumina(")
-	return _cera_
-static func interno(nome: String, base: Material) -> Material:
+static var _mappe := {}
+static func _stesa(o: Shader) -> Shader:
+	## lo stesso shader, con la luce presa dalle tavole invece che dai vertici
+	if not _mappe.has(o): var m := Shader.new(); m.code = o.code.replace("shader_type spatial;", "shader_type spatial;\n#define MAPPA"); _mappe[o] = m
+	return _mappe[o]
+static var _luci := {}
+static func luce(stanza: String) -> Array:
+	## le tavole della luce di una stanza, gia' compresse per la scheda video: candele e fuochi, finestre, direzione. Vuoto se non ci sono
+	if _luci.has(stanza): return _luci[stanza]
+	var o := []; _luci[stanza] = o; var f := FileAccess.open("res://assets/luce/%s.bin" % stanza, FileAccess.READ)
+	if f == null or DisplayServer.get_name() == "headless": return o
+	if f.get_32() != 0x3143554C: push_error("[luce] rovinata " + stanza); return o
+	var meta := meta_tex or rilievo < 0.5
+	for k in 6:
+		var w := f.get_32(); var h := f.get_32(); var fo := f.get_32(); var n := f.get_32(); var z := f.get_32()
+		if (k >= 3) != meta: f.seek(f.get_position() + z); continue
+		o.append(ImageTexture.create_from_image(Image.create_from_data(w, h, false, fo, f.get_buffer(z).decompress(n, FileAccess.COMPRESSION_ZSTD))))
+	return o
+static func interno(nome: String, base: Material, stanza := "") -> Material:
+	if stanza != "":      # la stessa superficie, con la luce di quella stanza
+		var ks := "%s@%s%s" % [stanza, nome, base.albedo_color.to_html() if base is BaseMaterial3D else ""]
+		if not _int.has(ks):
+			var b := interno(nome, base)
+			if b is ShaderMaterial and not luce(stanza).is_empty(): b = b.duplicate(); b.shader = _stesa(b.shader); var l := luce(stanza); for i in 3: b.set_shader_parameter(["luce_l", "luce_f", "luce_g"][i], l[i])
+			_int[ks] = b
+		return _int[ks]
 	var k: String = nome + (base.albedo_color.to_html() if base is BaseMaterial3D else "")
 	if _int.has(k): return _int[k]
 	nome = nome.get_slice("~", 0)
+	if TAPPETI.has(nome):
+		var t := ShaderMaterial.new(); t.shader = sh("tappeto"); _int[k] = t; t.set_shader_parameter("tex", _tx("tap_%s_d" % TAPPETI[nome][0])); t.set_shader_parameter("nor", _tx("tap_%s_n" % TAPPETI[nome][0])); t.set_shader_parameter("tinta", TAPPETI[nome][1]); t.set_shader_parameter("casa", 0.0 if TAPPETI[nome][0] == "bucara" else 1.0); return t
 	if DENTRO.has(nome):
-		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = _cera() if nome in ["lastrico", "parquet", "maiolica"] else sh("interno_s"); _int[k] = s
-		for x in [["strati_d", arr(HD + "strati_d.webp")], ["strati_n", arr(HD + "strati_n.webp")], ["rumore", load(T + "rumore.png")], ["strato", q[0]], ["tinta", q[1]], ["metri", q[2]], ["gira", q[3]], ["rilievo", rilievo], ["lucido", q[4] if q.size() > 4 else 1.0], ["tri", q.size() > 5]]: s.set_shader_parameter(x[0], x[1])
+		var q: Array = DENTRO[nome]; var s := ShaderMaterial.new(); s.shader = sh("interno_s"); _int[k] = s
+		for x in [["strati_d", arr(HD + ("strati_d.webp" if q[0] < 28 else "interni_d.webp"))], ["strati_n", arr(HD + ("strati_n.webp" if q[0] < 28 else "interni_n.webp"))], ["foglio", q[0] - 28 if q[0] >= 28 else -1], ["rumore", load(T + "rumore.png")], ["strato", q[0]], ["tinta", q[1]], ["metri", q[2]], ["gira", q[3]], ["rilievo", rilievo], ["lucido", q[4] if q.size() > 4 else 1.0], ["tri", q.size() > 5]]: s.set_shader_parameter(x[0], x[1])
 		return s
 	if nome.begins_with("strati") or nome.begins_with("arredi"):          # arredi scansionati: stesso materiale, luce dai vertici
-		var a: ShaderMaterial = prendi(nome, base).duplicate(); a.shader = sh("strati_i" if nome.begins_with("strati") else "arredi_i"); a.set_shader_parameter("fuori", 0.0); a.set_shader_parameter("cotta", 1.0); _int[k] = a; return a
+		var a: ShaderMaterial = prendi(nome, base).duplicate(); a.shader = sh("strati_i" if nome.begins_with("strati") else "arredi_i"); a.set_shader_parameter("fuori", 0.0); a.set_shader_parameter("cotta", 1.0); _int[k] = a
+		if nome.begins_with("strati"): a.set_shader_parameter("interni_d", arr(HD + "interni_d.webp")); a.set_shader_parameter("interni_n", arr(HD + "interni_n.webp"))
+		return a
 	var m := prendi(nome, base); var o: Material = m; var smorza := {"legnoS": Color(0.74, 0.80, 0.86), "legnoC": Color(0.86, 0.90, 0.94), "pietraC": Color(0.92, 0.94, 1.0), "pietraCastello": Color(0.90, 0.92, 0.96), "oroP": Color(0.95, 1.08, 1.7)}
 	if m is StandardMaterial3D and m.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA:
 		var s := ShaderMaterial.new(); s.shader = sh("nomi" if nome == "nomi" else ("interno_t" if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else "interno"))
@@ -356,10 +387,12 @@ static func prepara_scuola() -> void:
 	for n in ["strati", "strati2", "arrediA", "arrediB", "vetrata", "oroP", "soffitto", "tappetoS", "nero", "gonfaloni", "ferro", "piombo", "voltaBlu", "libri", "mappamondo", "vetroC", "nomi", "muto", "pietraCastello", "pietraS", "legnoS", "legnoC", "pietraC", "lastrico", "parquet", "maiolica"]: _tieni.append(interno(n, null))
 	_tieni.append(_tx("nomi_m"))
 
-static func applica_interno(n: Node, figli := true) -> void:
+static func applica_interno(n: Node, figli := true, stanza := "") -> void:
 	if n is MeshInstance3D and n.mesh:
-		for i in n.mesh.get_surface_count(): var b: Material = n.mesh.surface_get_material(i); n.set_surface_override_material(i, interno(b.resource_name if b else "none", b))
-	if figli: for c in n.get_children(): applica_interno(c)
+		for i in n.mesh.get_surface_count():
+			var b: Material = n.mesh.surface_get_material(i); var stesa: bool = stanza != "" and n.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_CUSTOM0
+			n.set_surface_override_material(i, interno(b.resource_name if b else "none", b, stanza if stesa else ""))
+	if figli: for c in n.get_children(): applica_interno(c, true, stanza)
 
 static var pelo_fin := 30.0         # fin dove si vede il pelo degli animali (0: spento)
 static func applica(n: Node, mappa := {}) -> void:
@@ -398,7 +431,7 @@ static func qualita(q: int, albero: SceneTree) -> void:
 	for m in albero.get_nodes_in_group("pelosi"): m.visibility_range_end = maxf(pelo_fin, 0.01); m.visible = pelo_fin > 0.0
 	rilievo = [0.0, 0.0, 1.0, 1.0][q]
 	for k in _c: if _c[k] is ShaderMaterial and (String(k).begins_with("strati") or _c[k].shader == sh("strato")): _c[k].set_shader_parameter("rilievo", rilievo)
-	for k in _int: if _int[k] is ShaderMaterial and _int[k].shader in [sh("interno_s"), sh("strati_i")]: _int[k].set_shader_parameter("rilievo", rilievo)
+	for k in _int: if _int[k] is ShaderMaterial and _int[k].get_shader_parameter("rilievo") != null and not (_int[k].get_shader_parameter("rilievo") is Texture2D): _int[k].set_shader_parameter("rilievo", rilievo)
 	for m in albero.get_nodes_in_group("due_livelli"): portata(m.get_parent(), 0.0)
 static func portata(n: Node, vis: float, margine := 6.0) -> void:
 	## fin dove si vede un modello, tenendo conto dei due livelli. Tra i due niente margine: chi compare proprio a quella distanza (un taglio di scena, un viaggio) non vedrebbe ne' l'uno ne' l'altro

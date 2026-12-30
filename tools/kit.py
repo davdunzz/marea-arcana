@@ -53,7 +53,7 @@ def load4(path,suf='_0'):
         L=np.array(n['matrix']).reshape(4,4).T if 'matrix' in n else np.eye(4)
         for p in j['meshes'][n['mesh']]['primitives']:
             A=p['attributes'];m=j['materials'][p['material']];P=(L[:3,:3]@acc(A['POSITION']).astype(float).T).T+L[:3,3];N=(L[:3,:3]@acc(A['NORMAL']).astype(float).T).T;U=acc(A['TEXCOORD_0']).astype(float)
-            if m['name'].split('~')[0] in('strati','arrediA','arrediB'):U=np.c_[U,acc(A['TEXCOORD_1']).astype(float)] if 'TEXCOORD_1' in A else np.c_[U,np.zeros((len(U),2))]
+            if m['name'].startswith(('strati','arredi')):U=np.c_[U,acc(A['TEXCOORD_1']).astype(float)] if 'TEXCOORD_1' in A else np.c_[U,np.zeros((len(U),2))]
             out.append((n['name'],m['name'],P,N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9),U,acc(p['indices']).ravel().astype(np.uint32),m.get('pbrMetallicRoughness',{}).get('baseColorFactor',[1,1,1,1])))
     return out
 class Mesh:
