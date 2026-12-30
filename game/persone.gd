@@ -74,7 +74,7 @@ static func _tinta(n: String, d: Dictionary, b: Material = null) -> Material:
 	if n.begins_with("stoffa"): return _mat(n, {"colore": tintura(Color.html(v[clampi(int(n.right(1)) - 1, 0, 2) if n != "stoffaG" else 2]), "vell")})
 	if n == "ricamo": return _mat(n, {"colore": tintura(Color.html(v[0]), "vell"), "oro": tintura(Color.html(d.oro), "oro")})
 	if n.begins_with("cap_") or n == "barba": return _mat(n, {"colore": peli})
-	if n.begins_with("sopra_"): return _mat(n, {"colore": peli.lerp(Color(0.05, 0.035, 0.025), 0.22)})
+	if n.begins_with("sopra_"): return _mat(n, {"colore": peli.lerp(Color(0.10, 0.07, 0.05), 0.18).lerp(Color.html(d.pelle), 0.20), "lucido": 0.35})
 	if n.begins_with("ciglia"): return _mat(n, {"colore": Color(0.09, 0.06, 0.045) if n == "ciglia_f" else Color(0.16, 0.11, 0.085)})
 	if n.begins_with("MI_"): return Mats.prendi(n + "#" + String(d.get("t", "808080")))
 	return Mats.prendi(n, b)

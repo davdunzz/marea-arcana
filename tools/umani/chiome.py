@@ -5,22 +5,23 @@ import sys,os,math,numpy as np
 _q=os.path.dirname(os.path.abspath(__file__));sys.path[:0]=[os.path.dirname(_q),_q]
 OUT='/home/claude/fonti/chiome/';A=np.array;TILE=8
 ORL=A([[0,1.768],[18,1.769],[36,1.764],[48,1.752],[57,1.735],[63,1.715],[68,1.692],[72,1.678],[78,1.676],[82,1.700],[87,1.709],[100,1.710],[108,1.700],[114,1.676],[122,1.650],[135,1.629],[155,1.612],[180,1.606]])      # dove finisce l'attaccatura: angolo attorno alla testa -> quota
+ORLF=A([[0,1.766],[18,1.768],[36,1.766],[48,1.758],[57,1.747],[63,1.730],[68,1.702],[72,1.680],[78,1.674],[82,1.700],[87,1.708],[100,1.709],[108,1.699],[114,1.675],[122,1.650],[135,1.628],[155,1.611],[180,1.605]])
 C0=A([0,1.695,-.012]);un=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9);ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 COPRE=('medi','caschetto2','lunghi','ondulati','ricci')
-def schiaccia(G,quanto=.28):
+def schiaccia(G,quanto=.08):
     """sotto i capelli lunghi le orecchie stanno piatte contro la testa"""
     x=np.abs(G[:,0]);m=(G[:,1]>1.712)&(G[:,1]<1.728)&(G[:,2]>-.05)&(G[:,2]<.0)&(x<.10);x0=(np.percentile(x[m],90) if m.any() else .078)-.0015;k=ss(1.622,1.640,G[:,1])*ss(1.716,1.704,G[:,1])*ss(-.066,-.052,G[:,2])*ss(.018,.004,G[:,2])*(x<.13);X=np.where(x>x0,x0+(x-x0)*quanto,x);H=G.copy();H[:,0]=np.sign(G[:,0])*(x*(1-k)+X*k);return H
 class Testa:
     def __init__(s,sesso,piatte=False):
         from scipy.spatial import cKDTree
         import teste as t
-        s.t=t;s.V=t.somma(t.V0,t.macro(sesso,1.2,{'caucasian':1.0}));s.c=s.V[t.NK].mean(0);s.G=t.gioco(s.V,s.c);s.G=schiaccia(s.G) if piatte else s.G;s.piatte=piatte;Q=t.BODY[:,1:5];T=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]);T=T[(s.G[T][...,1]>1.24).all(1)&(np.abs(s.G[T][...,0])<.26).all(1)];s.T=T;N=t.normali(s.G,Q);r=np.random.default_rng(1);k=9;w=r.dirichlet((1,1,1),(len(T),k));P=np.einsum('nkj,njc->nkc',w,s.G[T]);NN=un(np.einsum('nkj,njc->nkc',w,N[T]));s.P=P.reshape(-1,3);s.N=NN.reshape(-1,3);s.k=cKDTree(s.P);s.NV=N
+        s.t=t;s.V=t.somma(t.V0,t.macro(sesso,1.2,{'caucasian':1.0}));s.c=s.V[t.NK].mean(0);s.G=t.gioco(s.V,s.c);s.G=schiaccia(s.G) if piatte else s.G;s.orlo=ORLF if sesso=='f' else ORL;s.piatte=piatte;Q=t.BODY[:,1:5];T=np.concatenate([Q[:,[0,1,2]],Q[:,[0,2,3]]]);T=T[(s.G[T][...,1]>1.24).all(1)&(np.abs(s.G[T][...,0])<.26).all(1)];s.T=T;N=t.normali(s.G,Q);r=np.random.default_rng(1);k=9;w=r.dirichlet((1,1,1),(len(T),k));P=np.einsum('nkj,njc->nkc',w,s.G[T]);NN=un(np.einsum('nkj,njc->nkc',w,N[T]));s.P=P.reshape(-1,3);s.N=NN.reshape(-1,3);s.k=cKDTree(s.P);s.NV=N
         # le orecchie non fanno da appoggio: i capelli ci passano sopra o dietro
         s.capo=s.P[:,1]>1.58
     def appoggio(s,P):
         """distanza dalla pelle (negativa: dentro) e direzione per uscirne"""
         d,i=s.k.query(P,k=6);v=P[:,None]-s.P[i];n=s.N[i];w=1/np.maximum(d,1e-4)**2;w/=w.sum(1,keepdims=True);return ((v*n).sum(2)*w).sum(1),un((n*w[...,None]).sum(1))
-    def attaccatura(s,P):a=np.degrees(np.abs(np.arctan2(P[:,0],P[:,2]-C0[2])));return P[:,1]-np.interp(a,ORL[:,0],ORL[:,1])
+    def attaccatura(s,P):a=np.degrees(np.abs(np.arctan2(P[:,0],P[:,2]-C0[2])));return P[:,1]-np.interp(a,s.orlo[:,0],s.orlo[:,1])
     def radici(s,n,seme,bordo=.0):
         r=np.random.default_rng(seme);T=s.T[(s.attaccatura(s.G[s.T].mean(1))>-.012)&(s.G[s.T].mean(1)[:,1]>1.60)];a=np.linalg.norm(np.cross(s.G[T[:,1]]-s.G[T[:,0]],s.G[T[:,2]]-s.G[T[:,0]]),axis=1);i=r.choice(len(T),n*14,p=a/a.sum());w=r.dirichlet((1,1,1),len(i));P=np.einsum('nj,njc->nc',w,s.G[T[i]]);N=un(np.einsum('nj,njc->nc',w,s.NV[T[i]]));k=(s.attaccatura(P)>bordo)&~((np.abs(P[:,0])>.076)&(P[:,1]<1.705)&(P[:,2]>-.052)&(P[:,2]<.004));P,N=P[k],N[k]
         from scipy.spatial import cKDTree
@@ -77,12 +78,15 @@ class Chioma:
     def ribelli(s,O,quanti,seme=1,larga=.0075,seg=8,esce=.0035,sviene=.006,tipi=(5,6)):
         """i capelli che scappano: poche ciocche sottili che non seguono le altre"""
         r=np.random.default_rng(seme+77);i=r.choice(len(O),min(quanti,len(O)),False);Q=O[i].copy();t=np.linspace(0,1,O.shape[1])[None];a=r.uniform(0,6.28,(len(i),3,1));f=r.uniform(3,7,(len(i),3,1));o=np.stack([np.sin(a[:,q]+f[:,q]*t) for q in range(3)],-1)-np.sin(a.transpose(0,2,1));Q=Q+o*(sviene*t**1.2)[...,None]+un(Q-C0)*(esce*ss(0,.25,t))[...,None];sh=Q.shape;W=Q.reshape(-1,3);d,nn=s.T.appoggio(W);W=W+nn*np.maximum(.003-d,0)[:,None];return s.ciocche(W.reshape(sh),larga,seg,seme+78,tipi,.4,torci=.6)
-    def attacco(s,campo,seme=1,n=230,lungo=(.012,.030),giu=False):
-        """i capelli corti sull'orlo della fronte e delle tempie: l'attaccatura non e' una riga"""
-        T=s.T;P,N=T.radici(1500,seme+40,-.0035);k=np.where(T.attaccatura(P)<.0085)[0];r=np.random.default_rng(seme+41);k=r.permutation(k)[:n];P,N=P[k],N[k];L=r.uniform(*lungo,len(P));O=cresci(T,P,N,L,campo,seme+42,10,.12,.0016,None,.5);return s.ciocche(O,.0085,2,seme+43,(15,14),.7,ao=.9,rad=.9)
-    def calotta(s,alto=.0022,fin=.014,tipo=7,ao=.40):
+    def attacco(s,campo,seme=1,n=420,lungo=(.012,.028),giu=False):
+        """i capelli corti sull'orlo della fronte e delle tempie: sempre piu' radi andando verso la pelle, l'attaccatura non e' una riga"""
+        T=s.T;P,N=T.radici(2600,seme+40,-.0105);at=T.attaccatura(P);r=np.random.default_rng(seme+41);k=np.where((at<.007)&(r.random(len(P))<np.where(at<0,np.exp(at/.0038),1.)))[0];k=r.permutation(k)[:n];P,N=P[k],N[k];L=r.uniform(*lungo,len(P))*np.where(at[k]<-.003,.62,1.);O=cresci(T,P,N,L,campo,seme+42,10,.16,.0014,None,.5);return s.ciocche(O,.0052,2,seme+43,(15,15,14),.6,ao=.9,rad=.8)
+    def ciuffi(s,seme=1,n=30,fine=(1.60,1.66)):
+        """le ciocche che sfuggono alla pettinatura e scendono davanti alle orecchie"""
+        T=s.T;P,N=T.radici(900,seme+60);a=np.abs(np.degrees(np.arctan2(P[:,0],P[:,2]-C0[2])));k=np.where((a>50)&(a<76)&(T.attaccatura(P)<.030))[0];r=np.random.default_rng(seme+61);k=r.permutation(k)[:n];P,N=P[k],N[k];L=np.full(len(P),.16);f=lambda Q,t,R:np.stack([np.sign(R[:,0])*(.16*ss(1.70,1.74,Q[:,1])-.05),-1.+.25*ss(.35,0,t),.34*ss(.30,0,t)-.10],1);O=cresci(T,P,N,L,f,seme+62,30,.40,.0065,None,.72,.9,.0030,.075);O=taglia(O,L,fino_a(O,L,r.uniform(*fine,len(P))));return s.ciocche(O,.0070,8,seme+63,(4,5,5,6),.35,torci=.5)
+    def calotta(s,alto=.0022,fin=.019,tipo=7,ao=.40):
         """il velo di capelli corti sotto le ciocche: niente pelle lucida tra l'una e l'altra"""
-        T=s.T;t=T.t;Q=t.TESTA;q=Q[(T.attaccatura(T.G[Q].mean(1))>-.010)&(T.G[Q].mean(1)[:,1]>1.60)&~((np.abs(T.G[Q].mean(1)[:,0])>.077)&(T.G[Q].mean(1)[:,1]<1.702)&(T.G[Q].mean(1)[:,2]>-.050)&(T.G[Q].mean(1)[:,2]<.004))];v,i=np.unique(q,return_inverse=True);at=T.attaccatura(T.G[v]);P=T.G[v]+T.NV[v]*(.0022+(alto-.0022)*ss(.002,.045,at))[:,None];a=ss(-.006,fin,at);an=np.arctan2(P[:,0],P[:,2]+.012);U=np.stack([(tipo%TILE+.06+.88*(np.abs((an*2.4)%2-1)))/TILE,(tipo//TILE)*.5+.004+.492*np.abs((np.clip((P[:,1]-1.59)/.22,0,1)*(1 if tipo==7 else 2.6)+1)%2-1)],1);C=np.stack([np.full(len(v),ao),np.full(len(v),.15),np.full(len(v),.5),a],1);s.F.append(i.reshape(-1,4)+s.o);s.K.append(np.full((len(q),2),-1));g_=un(np.cross(T.NV[v],np.cross(A([0,-1.,-.25]),T.NV[v]))+A([0,-1e-4,0]));s.TG.append(g_);s.NN.append(un(T.NV[v]+_tonda(P)));s.R.append(np.full((len(v),4),-1.));s.P.append(P);s.U.append(U);s.C.append(C);s.o+=len(P);return s
+        T=s.T;t=T.t;Q=t.TESTA;q=Q[(T.attaccatura(T.G[Q].mean(1))>-.010)&(T.G[Q].mean(1)[:,1]>1.60)&~((np.abs(T.G[Q].mean(1)[:,0])>.077)&(T.G[Q].mean(1)[:,1]<1.702)&(T.G[Q].mean(1)[:,2]>-.050)&(T.G[Q].mean(1)[:,2]<.004))];v,i=np.unique(q,return_inverse=True);at=T.attaccatura(T.G[v]);P=T.G[v]+T.NV[v]*(.0022+(alto-.0022)*ss(.002,.045,at))[:,None];a=ss(-.0075,fin,at)**1.15;an=np.arctan2(P[:,0],P[:,2]+.012);U=np.stack([(tipo%TILE+.06+.88*(np.abs((an*2.4)%2-1)))/TILE,(tipo//TILE)*.5+.004+.492*np.abs((np.clip((P[:,1]-1.59)/.22,0,1)*(1 if tipo==7 else 2.6)+1)%2-1)],1);C=np.stack([np.full(len(v),ao),np.full(len(v),.15),np.full(len(v),.5),a],1);s.F.append(i.reshape(-1,4)+s.o);s.K.append(np.full((len(q),2),-1));g_=un(np.cross(T.NV[v],np.cross(A([0,-1.,-.25]),T.NV[v]))+A([0,-1e-4,0]));s.TG.append(g_);s.NN.append(un(T.NV[v]+_tonda(P)));s.R.append(np.full((len(v),4),-1.));s.P.append(P);s.U.append(U);s.C.append(C);s.o+=len(P);return s
     def radi(s,tr,B):
         R=np.concatenate(s.R)
         if (R[:,0]<0).all() and (R[:,1]<0).all():return {}
@@ -131,12 +135,12 @@ def ricci(T):
     """capelli crespi: un guscio di riccioli minuti, riccioli sopra a scaglie e l'orlo che si sfrangia contro luce"""
     seme=19;r=np.random.default_rng(seme);C=Chioma('ricci',T).calotta().calotta(.020,.030,11,.55).calotta(.033,.040,11,.80);P,N=T.radici(1150,seme);at=T.attaccatura(P);vol=.006+.040*ss(.0,.050,at);h=vol*r.uniform(.35,1.05,len(P))**.6;c=P+N*h[:,None];o=un(c-A([0,1.700,-.010]));u=un(np.cross(o,r.normal(0,1,(len(P),3))));w=np.cross(o,u);tl=un(o*r.uniform(-.55,.55,(len(P),1))+w);l=r.uniform(.022,.034,len(P))*(.55+.45*ss(.0,.03,at))
     t=np.linspace(-.5,.5,5)[None,:,None];O=c[:,None]+tl[:,None]*l[:,None,None]*t-o[:,None]*(t**2*l[:,None,None]*.55);C.ciocche(O,r.uniform(.022,.032,len(P))*(.55+.45*ss(.0,.03,at)),2,seme,(11,11,12),1.,verso=lambda X:un(X-A([0,1.700,-.010])),rad=1.,torci=.0,spesso=.045)
-    k=r.permutation(len(P))[:420];o=o[k];c=P[k]+N[k]*(vol[k]*.62)[:,None];O=c[:,None]+un(o+r.normal(0,.30,o.shape))[:,None]*(np.linspace(0,1,4)[None,:,None]*(.010+.022*ss(0,.03,at[k])[:,None,None]));q=un(np.cross(o,r.normal(0,1,o.shape)));return C.ciocche(O,r.uniform(.018,.028,len(k)),2,seme+1,(12,12,10),1.,verso=lambda X:np.repeat(q[:,None],X.shape[1],1),rad=1.,spesso=.045)
-def _verso(T,K,seme,n,vol=.009,peso=0.,larga=.0165,nome='x',basso=0.):
+    k=r.permutation(len(P))[:420];o=o[k];c=P[k]+N[k]*(vol[k]*.62)[:,None];O=c[:,None]+un(o+r.normal(0,.30,o.shape))[:,None]*(np.linspace(0,1,4)[None,:,None]*(.010+.022*ss(0,.03,at[k])[:,None,None]));q=un(np.cross(o,r.normal(0,1,o.shape)));return C.ciocche(O,r.uniform(.018,.028,len(k)),2,seme+1,(12,12,12),1.,verso=lambda X:np.repeat(q[:,None],X.shape[1],1),rad=1.,spesso=.045)
+def _verso(T,K,seme,n,vol=.0135,peso=0.,larga=.0165,nome='x',basso=0.):
     """tutti i capelli tirati verso un punto dietro la testa"""
     P,N=T.radici(n,seme);D=np.linalg.norm(K-P,axis=1);L=D*1.32+.02
     def f(Q,t,R):v=K-Q;d=np.linalg.norm(v,axis=1,keepdims=True);g=np.stack([np.sign(R[:,0])*.25,np.full(len(R),basso),np.full(len(R),-.55)],1)*ss(.10,.17,d[:,0])[:,None];return un(v)+g
-    O=cresci(T,P,N,L,f,seme,40,.22,vol,None,.55,peso,.0004,.1);d=np.linalg.norm(O-K,axis=2);j=np.argmin(d,1);O=taglia(O,L,L*np.maximum(j,4)/(O.shape[1]-1));k=ss(.55,1,np.linspace(0,1,O.shape[1]))[None,:,None];O=O*(1-k)+(K+(O-K)*.22)*k;return Chioma(nome,T).calotta().ciocche(O,larga,8,seme,(0,1,2),.60,spesso=.012).ribelli(O,110,seme,.006,7,.0015,.003).attacco(f,seme)
+    O=cresci(T,P,N,L,f,seme,40,.22,vol,None,.55,peso,.0004,.1);d=np.linalg.norm(O-K,axis=2);j=np.argmin(d,1);O=taglia(O,L,L*np.maximum(j,4)/(O.shape[1]-1));k=ss(.55,1,np.linspace(0,1,O.shape[1]))[None,:,None];O=O*(1-k)+(K+(O-K)*.22)*k;return Chioma(nome,T).calotta().ciocche(O,larga,8,seme,(0,1,2),.60,spesso=.012).ribelli(O,150,seme,.006,7,.0025,.005).attacco(f,seme).ciuffi(seme)
 def coda(T):
     K=A([0,1.728,-.126]);C=_verso(T,K,21,560,nome='coda');r=np.random.default_rng(5);n=130;a=r.uniform(0,6.28,n);q=np.sqrt(r.random(n))*.013;P=K+np.stack([q*np.cos(a),q*np.sin(a),np.full(n,-.004)],1);N=un(np.stack([np.cos(a)*.35,np.sin(a)*.35+.35,np.full(n,-1.)],1));L=r.uniform(.26,.36,n)
     O=cresci(T,P,N,L,lambda Q,t,R:np.stack([np.cos(a)*.10,-.2-1.6*t,-.55*(1-t)],1),6,48,.9,.02,None,.80,.9,.006,.12,stringe=.05);return C.ciocche(O,.020,12,8,(0,1,2,3),.35,verso=lambda X:un(X-(A([0,0,-.120])+X*A([0,1,0]))+1e-5),torci=.5)
@@ -217,7 +221,7 @@ def sopracciglia(T,k):
     from PIL import Image
     t=T.t;p=f'eyebrows/eyebrow0{k:02d}/eyebrow0{k:02d}.json';a_,uv,f=t.adatta(p,T.V);X=t.gioco(a_,T.c);al=np.asarray(Image.open(t.D+f'proxies/eyebrows/eyebrow0{k:02d}/textures/eyebrow0{k:02d}.png').convert('RGBA'),np.float32)[...,3]/255;H,W=al.shape;r=np.random.default_rng(100+k);Q=np.concatenate([f[:,[0,1,2]],f[:,[0,2,3]]]);UQ=np.concatenate([f[:,[4,5,6]],f[:,[4,6,7]]]);ar=np.linalg.norm(np.cross(X[Q[:,1]]-X[Q[:,0]],X[Q[:,2]]-X[Q[:,0]]),axis=1);i=r.choice(len(Q),9000,p=ar/ar.sum());w=r.dirichlet((1,1,1),len(i));P=np.einsum('nj,njc->nc',w,X[Q[i]]);u=np.einsum('nj,njc->nc',w,uv[UQ[i]]);v_=al[np.clip(((1-u[:,1])*H).astype(int),0,H-1),np.clip((u[:,0]*W).astype(int),0,W-1)];P=P[v_>r.uniform(.45,1.0,len(v_))];d,nn=T.appoggio(P);P=P-nn*(d-.0004)[:,None];P,nn=sparge(P,nn,270);C=Chioma(f'sopra_{k:02d}',T);x=np.abs(P[:,0]);x0,x1=np.percentile(x,3),np.percentile(x,97);q=np.clip((x-x0)/(x1-x0),0,1);s=np.sign(P[:,0]);yc=np.interp(x,*(lambda b:(b[0],b[1]))([np.linspace(x0,x1,9),np.array([np.median(P[np.abs(x-z)<(x1-x0)/9][:,1]) for z in np.linspace(x0,x1,9)])]))
     def campo(Q_,t_,R):sx=np.sign(R[:,0]);qq=np.interp(np.abs(R[:,0]),[x0,x1],[0,1]);return np.stack([sx*(.25+1.1*ss(0,.35,qq)),1.05-1.25*ss(.05,.75,qq)-np.clip((R[:,1]-np.interp(np.abs(R[:,0]),np.sort(x),yc[np.argsort(x)]))*330,-1.1,1.1),.05-.35*qq],1)
-    L=np.interp(q,[0,.3,.8,1],[.0066,.0084,.0084,.0064])*r.uniform(.8,1.2,len(P));O=cresci(T,P,nn,L,campo,200+k,8,.22,.0016,None,.5,0.,0.,.05,.03,.2);C.ciocche(O,.0030,2,300+k,(14,14,15),.45,torci=.2,spesso=.0022,tonda=lambda Y:un(T.appoggio(Y.reshape(-1,3))[1].reshape(Y.shape)),radice=P,rad=.85);return C
+    L=np.interp(q,[0,.3,.8,1],[.0066,.0084,.0084,.0064])*r.uniform(.8,1.2,len(P));O=cresci(T,P,nn,L,campo,200+k,8,.22,.0016,None,.5,0.,0.,.05,.03,.2);C.ciocche(O,.0025,2,300+k,(14,14,15),.45,torci=.2,spesso=.0022,tonda=lambda Y:un(T.appoggio(Y.reshape(-1,3))[1].reshape(Y.shape)),radice=P,rad=.85);return C
 TUTTE={'corti':(corti,'m'),'mossi':(mossi,'m'),'tirati':(tirati,'m'),'medi':(medi,'m'),'caschetto2':(caschetto,'f'),'lunghi':(lunghi,'f'),'ondulati':(ondulati,'f'),'ricci':(ricci,'f'),'coda':(coda,'f'),'crocchia2':(crocchia,'f'),'treccia':(treccia,'f'),'trecce':(trecce,'f'),**{'barba_'+k:((lambda T,k=k:barba(T,k)),'m') for k in('ispida','corta','pizzetto','piena','lunga','baffi','baffoni')},**{f'sopra_{k:02d}':((lambda T,k=k:sopracciglia(T,k)),'m') for k in range(1,13)}}
 def tavola():
     """sedici ciocche dipinte pelo per pelo, in due file: rosso il tono di ogni capello, verde quanto sta sotto agli altri, alfa dove c'e'
