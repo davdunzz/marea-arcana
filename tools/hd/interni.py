@@ -314,11 +314,27 @@ def scrittoio(s,x,y,z,ry,seme):
     for i in range(7):t=i/6;c=A([-.31-.085*t-.0*t,.09+.17*t,-.06-.075*t]);w=.022*math.sin(math.pi*min(1,t*.92+.10))**.7;P+=[c+A([w,0,-w*.3]),c-A([w,0,-w*.3])];N+=[unit((.3,.5,.8))]*2;U+=[(0,t*.2),(.04,t*.2)]
     for i in range(6):a=i*2;I+=[a,a+1,a+3,a,a+3,a+2]
     m.v('lino',P,N,U,I,M,None,'crema',mat='strati2');metti(s,m)
-def cuscino(s,x,y,z,ry,k,mat_ti,inc=0,st='damasco'):
-    m=Muratore('u',int(k*100));no=rumore_(4)
-    def f(a,t):
-        q=max(0,math.sin(math.pi*t))**.38;c,z_=cos(a),sin(a);u=np.sign(c)*abs(c)**.55*k/2*q;v=np.sign(z_)*abs(z_)**.55*k/2*q;return (u,(t-.5)*.17*k/.45*(1-.72*(max(abs(u),abs(v))/(k/2))**3)*1.6,v)
-    forma(m,st,mat_ti,f,24,10);metti(s,m,T(x,y,z,ry)@T(0,0,0,0,1,inc))
+def cuscino_(k,ti,st='velluto',cordone='giallo',H=None,seme=None):
+    """un cuscino imbottito: lati un po' rientrati, quattro punte con la nappa, grinze che partono dalla cucitura, la conca al centro"""
+    m=Muratore('u',int(k*100) if seme is None else seme);no=rumore_(int(k*97));a=k/2;H=H or .185*k;n=30;g=np.sin(np.linspace(-1,1,n+1)*math.pi/2);U,V=np.meshgrid(g,g)
+    px=a*U*(1-.085*(1-V*V));pz=a*V*(1-.085*(1-U*U));e=((1-U*U)*(1-V*V)).clip(0);h=H*e**.36
+    gr=np.sin(V*15.+.8*np.sin(U*4))*np.exp(-(1-abs(U))/.20)*(1-V**8)+np.sin(U*14.+1.3+.7*np.sin(V*5))*np.exp(-(1-abs(V))/.20)*(1-U**8);an=np.arctan2(1-abs(V)+1e-3,1-abs(U)+1e-3);pu=np.sin(an*11)*np.exp(-np.hypot(1-abs(U),1-abs(V))/.34)
+    for giu in(0,1):
+        y=h*(1+.13*gr*e**.10+.16*pu)+.016*k*np.array([no((x*7,giu*3.,z*7)) for x,z in zip(px.ravel(),pz.ravel())]).reshape(px.shape)*e**.4
+        y=y*(1-.20*np.exp(-((U-.12)**2+(V+.08)**2)/.22)) if not giu else -y*.82
+        y=np.where(e<1e-9,0,y);G=np.stack([px,y,pz],-1);N=np.cross(np.gradient(G,axis=0),np.gradient(G,axis=1));N/=np.maximum(np.linalg.norm(N,axis=2,keepdims=True),1e-9)
+        if (N[n//2,n//2,1]<0)!=bool(giu):N=-N
+        I=[]
+        for j in range(n):
+            for i in range(n):q=j*(n+1)+i;I+=[q,q+n+1,q+1,q+1,q+n+1,q+n+2] if not giu else [q,q+1,q+n+1,q+1,q+n+2,q+n+1]
+        m.v(st,G.reshape(-1,3),N.reshape(-1,3),np.stack([px,pz],-1).reshape(-1,2)+A(m.caso()),I,None,None,ti)
+    if cordone:
+        L=[(px[0,i],0,pz[0,i]) for i in range(n)]+[(px[i,n],0,pz[i,n]) for i in range(n)]+[(px[n,n-i],0,pz[n,n-i]) for i in range(n)]+[(px[n-i,0],0,pz[n-i,0]) for i in range(n+1)];m.tubo('lino',cordone,L,.0080*k/.5,6)
+        for sx in(-1,1):
+            for sz in(-1,1):
+                q=.020*k/.5;D=T(sx*(a+.2*q),-.1*q,sz*(a+.2*q),math.degrees(math.atan2(sx,sz)))@T(0,0,0,0,1,62);m.tornio('lino',cordone,[(0,.0),(.55*q,.25*q),(.55*q,.75*q),(.30*q,1.0*q),(.62*q,1.35*q),(.85*q,3.1*q),(0,3.1*q)],9,D)
+    return m
+def cuscino(s,x,y,z,ry,k,mat_ti,inc=0,st='velluto',cordone='giallo'):metti(s,cuscino_(k,mat_ti,st,cordone),T(x,y,z,ry)@T(0,0,0,0,1,inc))
 def plaid(s,M,w,l,ti='',st='tartan',seme=2,giu=.30):
     """una coperta buttata su uno schienale. M: colmo dello schienale"""
     m=Muratore('p',seme);no=rumore_(seme);G=[]
@@ -503,7 +519,7 @@ def comune():
     ogg(s,'forziere',8.5,Y,25.9,-90,1.25,True);ogg(s,'cassa',8.35,Y,24.6,12,.95,True);ogg(s,'barile2',8.75,Y,23.6,0,.9,True);libri_a_terra(s,8.3,Y+.84,24.55,5,17);sc(s,'kite_shield',2400,0,11.45,Z0+.10,0,.95);s.posto('gonf0',-5.3,13.2,14.62,0);s.posto('gonf1',6.6,13.2,14.62,0);s.posto('gonf2',-9.42,13.2,31.7,90)
     for sg in(-1,1):metti(s,vero('antique_estoc',1500,scala=1.05),T(0,11.98,Z0+.06,0,1,0,sg*52)@T(0,-.75,0))
     # quadri e un arazzo
-    dipinto(s,T(4.55,Y+4.15,Z0+.03),'burrasca',1.9);dipinto(s,T(7.75,Y+3.35,Z0+.03),'galeone',.95,None,'noce',3);dipinto(s,T(-7.2,Y+3.75,Z0+.03),'saggio',1.0,None,'oro',5);dipinto(s,T(6.8,Y+2.55,Z1-.03,180),'castello',1.5,None,'noce',7);dipinto(s,T(X-.03,Y+2.75,14.95+.62,-90),'basilisco',.62,None,'noce',8);dipinto(s,T(-X+.03,SP+1.75,29.0,90),'giunche',1.5,None,'noce',9)
+    dipinto(s,T(4.55,Y+4.15,Z0+.088),'burrasca',1.9);dipinto(s,T(7.75,Y+3.35,Z0+.088),'galeone',.95,None,'noce',3);dipinto(s,T(-7.2,Y+3.75,Z0+.088),'saggio',1.0,None,'oro',5);dipinto(s,T(6.8,Y+2.55,Z1-.03,180),'castello',1.5,None,'noce',7);dipinto(s,T(X-.03,Y+2.75,14.95+.62,-90),'basilisco',.62,None,'noce',8);dipinto(s,T(-X+.03,SP+1.75,29.0,90),'giunche',1.5,None,'noce',9)
     # luci
     lampadario(s,-3.2,10.75,zc,H,1.,30,1.8);lampadario(s,4.8,10.95,18.6,H,.82,18,1.4)
     for x,z,ry in((-3.3,Z0,0),(3.3,Z0,0),(-X,18.35,90),(-X,23.98,90),(X,19.95,-90)):braccio(s,T(x,Y+3.0,z,ry),1.9)

@@ -8,10 +8,10 @@ def w(f,imp,typ,par,extra=''):
 for f in glob.glob(R+'assets/tex/*')+glob.glob(R+'assets/hd/*'):
     n=os.path.basename(f).split('.')[0]
     if f.endswith('.import') or n in('nuvole3d','pelo3d'):continue
-    if n in('terreno_d','terreno_n','strati_d','strati_n') or n[:7] in('arrediA','arrediB'):      # li prepara tools/arr.gd
+    if n in('terreno_d','terreno_n','strati_d','strati_n','interni_d','interni_n') or n[:7] in('arrediA','arrediB'):      # li prepara tools/arr.gd
         open(f+'.import','w').write('[remap]\n\nimporter="skip"\n');continue
-    lossless=n in('rumore','cumuli')
-    w(f,'texture','CompressedTexture2D',{'compress/mode':0 if lossless else 2,'compress/high_quality':'false','compress/normal_map':1 if n.endswith('_n') or n=='increspa' else 2,'mipmaps/generate':'true','process/fix_alpha_border':'false' if n.startswith(('f_','fr_','sagome','piantine')) else 'true','detect_3d/compress_to':0})
+    lossless=n in('rumore','cumuli');piena=n in('chioma','occhio','pieghe_n') or n[:4]=='tap_' and n[-2:]=='_n'      # piena: usano tutti e quattro i canali
+    w(f,'texture','CompressedTexture2D',{'compress/mode':0 if lossless else 2,'compress/high_quality':'true' if piena else 'false','compress/normal_map':1 if (n.endswith('_n') or n=='increspa') and not piena else 2,'mipmaps/generate':'true','process/fix_alpha_border':'false' if n.startswith(('f_','fr_','sagome','piantine')) else 'true','detect_3d/compress_to':0})
 for f in glob.glob(R+'assets/world/*/*.png'):
     w(f,'texture','CompressedTexture2D',{'compress/mode':0,'compress/normal_map':2,'mipmaps/generate':'true','process/fix_alpha_border':'false','detect_3d/compress_to':0})
 for f in glob.glob(R+'assets/models/**/*.glb',recursive=True):
