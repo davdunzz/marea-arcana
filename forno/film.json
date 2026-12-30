@@ -1,40 +1,185 @@
 {
  "riprese": [
   {
-   "nome": "r0",
+   "nome": "r0_0",
    "giro": "comune",
    "scena": 0,
+   "da": 0,
+   "a": 26,
    "ris": "1920x1080",
    "op": "stanza=comune q=3 ora=21"
   },
   {
-   "nome": "r1",
+   "nome": "r0_1",
+   "giro": "comune",
+   "scena": 0,
+   "da": 26,
+   "a": 52,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r0_2",
+   "giro": "comune",
+   "scena": 0,
+   "da": 52,
+   "a": 79,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r0_3",
+   "giro": "comune",
+   "scena": 0,
+   "da": 79,
+   "a": 105,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r1_0",
    "giro": "comune",
    "scena": 1,
+   "da": 0,
+   "a": 24,
    "ris": "1920x1080",
    "op": "stanza=comune q=3 ora=21"
   },
   {
-   "nome": "r2",
+   "nome": "r1_1",
+   "giro": "comune",
+   "scena": 1,
+   "da": 24,
+   "a": 48,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r1_2",
+   "giro": "comune",
+   "scena": 1,
+   "da": 48,
+   "a": 71,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r1_3",
+   "giro": "comune",
+   "scena": 1,
+   "da": 71,
+   "a": 95,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r2_0",
    "giro": "comune",
    "scena": 2,
+   "da": 0,
+   "a": 24,
    "ris": "1920x1080",
    "op": "stanza=comune q=3 ora=21"
   },
   {
-   "nome": "r3",
+   "nome": "r2_1",
+   "giro": "comune",
+   "scena": 2,
+   "da": 24,
+   "a": 48,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r2_2",
+   "giro": "comune",
+   "scena": 2,
+   "da": 48,
+   "a": 71,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r2_3",
+   "giro": "comune",
+   "scena": 2,
+   "da": 71,
+   "a": 95,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r3_0",
    "giro": "comune",
    "scena": 3,
+   "da": 0,
+   "a": 24,
    "ris": "1920x1080",
    "op": "stanza=comune q=3 ora=21"
   },
   {
-   "nome": "r4",
+   "nome": "r3_1",
+   "giro": "comune",
+   "scena": 3,
+   "da": 24,
+   "a": 48,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r3_2",
+   "giro": "comune",
+   "scena": 3,
+   "da": 48,
+   "a": 71,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r3_3",
+   "giro": "comune",
+   "scena": 3,
+   "da": 71,
+   "a": 95,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r4_0",
    "giro": "comune",
    "scena": 4,
+   "da": 0,
+   "a": 24,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r4_1",
+   "giro": "comune",
+   "scena": 4,
+   "da": 24,
+   "a": 48,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r4_2",
+   "giro": "comune",
+   "scena": 4,
+   "da": 48,
+   "a": 71,
+   "ris": "1920x1080",
+   "op": "stanza=comune q=3 ora=21"
+  },
+  {
+   "nome": "r4_3",
+   "giro": "comune",
+   "scena": 4,
+   "da": 71,
+   "a": 95,
    "ris": "1920x1080",
    "op": "stanza=comune q=3 ora=21"
   }
  ],
- "n": 1
+ "n": 2
 }

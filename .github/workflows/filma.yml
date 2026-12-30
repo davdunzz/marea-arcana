@@ -57,6 +57,8 @@ jobs:
       - name: Gira
         env:
           SCENA: ${{ matrix.r.scena }}
+          DA: ${{ matrix.r.da }}
+          A: ${{ matrix.r.a }}
           MESA_VK_WSI_PRESENT_MODE: immediate
         run: |
           mkdir -p fuori; cp "test/giri/${{ matrix.r.giro }}.gd" fuori/cmd.gd
