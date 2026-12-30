@@ -7,7 +7,7 @@ varying flat vec3 tinta;varying flat float punto;
 void vertex(){
 	vec3 c=MODEL_MATRIX[3].xyz;float s=length(MODEL_MATRIX[0].xyz),d=distance(c,CAMERA_POSITION_WORLD),g=max(s,d*.020);
 	float v=forza*INSTANCE_CUSTOM.a*(1.-smoothstep(260.,420.,d))*mix(.12,1.,smoothstep(2.,16.,d))*exp(-d*foschia);if(v<.003)g=0.;
-	tinta=INSTANCE_CUSTOM.rgb*v;punto=smoothstep(14.,60.,d);
+	tinta=INSTANCE_CUSTOM.rgb*vec3(1.05,.84,.60)*v;punto=smoothstep(14.,60.,d);
 	MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0]*g,INV_VIEW_MATRIX[1]*g,INV_VIEW_MATRIX[2]*g,vec4(c,1.));
 }
 void fragment(){

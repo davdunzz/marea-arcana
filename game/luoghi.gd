@@ -87,14 +87,14 @@ func lampione(x: float, z: float, ry := 0.0, y := INF) -> void:
 func _lume(n: Node3D) -> void: for m in n.find_children("*", "MeshInstance3D", true, false): (m as MeshInstance3D).layers = S_LUMI
 func _lampada_faro() -> void:
 	faro_l = Node3D.new(); add_child(faro_l); faro_l.position = nodi.faro.position + Vector3(0, 30.0, 0)
-	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.86, 0.58, 0.34), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (1 if s else -1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
+	for s in 2: var c := Fx.colonna(faro_l, Color(1.0, 0.89, 0.68, 0.20), 720.0, 5.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 360.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 24.0; (c.mesh as CylinderMesh).bottom_radius = 0.9
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.82, 0.5)), 7.0); faro_l.add_child(q)
 
 func _fanale(n: Node3D, p: Vector3, s: float) -> void:
 	## un lume a bordo: una lanterna appesa, o (s = 0) la fiamma dentro un fanale che lo scafo ha gia'
 	var f: Node3D
 	if s > 0.0: f = _modello("oggetti/lanterna"); f.scale = Vector3.ONE * s; Mats.portata(f, 160); _lume(f)
-	else: var m := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.17; q.height = 0.46; q.radial_segments = 10; q.rings = 5; q.material = Mats.prendi("lampada"); m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 220; f = m
+	else: var m := MeshInstance3D.new(); var q := SphereMesh.new(); q.radius = 0.30; q.height = 0.78; q.radial_segments = 10; q.rings = 5; q.material = Mats.prendi("lampada"); m.mesh = q; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.visibility_range_end = 220; f = m
 	f.position = p; n.add_child(f); luce(f, Vector3(0, 0.22 * maxf(s, 0.4), 0), Color(1.0, 0.66, 0.34), 1.5 + 0.4 * s, 9.0 + 2.0 * s)
 
 func braciere(x: float, z: float, acceso := true, nome := "", dy := 0.0) -> Node3D:

@@ -237,7 +237,7 @@ func accendi_faro(subito := false) -> void:
 	if fascio: return
 	fascio = Node3D.new(); L.add_child(fascio); fascio.global_position = L.nodi.faro.global_position + Vector3(0, 24.0, 0)
 	for s in 2:
-		var c := Fx.colonna(fascio, Color(1.0, 0.86, 0.55, 0.40), 1100.0, 7.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 550.0 * (1 if s else -1)); (c.mesh as CylinderMesh).top_radius = 34.0; (c.mesh as CylinderMesh).bottom_radius = 1.0
+		var c := Fx.colonna(fascio, Color(1.0, 0.86, 0.55, 0.40), 1100.0, 7.0, 1.0); c.rotation = Vector3(PI / 2, s * PI, 0); c.position = Vector3(0, 0, 550.0 * (-1 if s else 1)); (c.mesh as CylinderMesh).top_radius = 34.0; (c.mesh as CylinderMesh).bottom_radius = 1.0
 	var q := MeshInstance3D.new(); q.mesh = Fx.quad(Fx.mat(3, 2.6, "", Color(1.0, 0.82, 0.5)), 5.0); fascio.add_child(q)
 	if not subito: fascio.scale = Vector3(1, 1, 0.01); fascio.create_tween().tween_property(fascio, "scale", Vector3.ONE, 2.4).set_trans(Tween.TRANS_CUBIC)
 
