@@ -68,7 +68,7 @@ static func tintura(c: Color, n := "") -> Color:
 
 static func _tinta(n: String, d: Dictionary, b: Material = null) -> Material:
 	## ogni superficie ha un nome: qui prende il colore di questa persona
-	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25)      # il bianco dei vecchi non e' una lampadina
+	var v: Array = d.v; var peli := Color.html(d.peli); if peli.v > 0.70: peli = Color.from_hsv(peli.h, peli.s, 0.70 + (peli.v - 0.70) * 0.25); peli = Color.from_hsv(peli.h, peli.s * 0.80, peli.v * 0.90)      # il bianco dei vecchi non e' una lampadina
 	if n == "cute": return _mat("cute" + eta(d), {"tono": Color.html(d.pelle)})
 	if Mats.e_panno(n) and not n.begins_with("cuoio") and n != "maglia" and n != "acciaioP": return _mat(n, {"colore": tintura(Color.html(v[int(n.trim_suffix("r").trim_suffix("o").right(1)) - 1]), n), "oro": tintura(Color.html(d.oro), "oro")})
 	if n.begins_with("stoffa"): return _mat(n, {"colore": tintura(Color.html(v[clampi(int(n.right(1)) - 1, 0, 2) if n != "stoffaG" else 2]), "vell")})

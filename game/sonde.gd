@@ -15,7 +15,8 @@ func qui(p: Vector3, candele: float, fin: Color) -> Array:
 	for i in 8:
 		var k := Vector3i(i & 1, (i >> 1) & 1, i >> 2); var b := a + k; var j := (b.x + n.x * (b.y + n.y * b.z)) * 12; var t := (f.x if k.x else 1.0 - f.x) * (f.y if k.y else 1.0 - f.y) * (f.z if k.z else 1.0 - f.z) * d[j + 10] + 1e-6
 		c += Vector3(d[j], d[j + 1], d[j + 2]) * t; v += Vector3(d[j + 3], d[j + 4], d[j + 5]) * t; w += d[j + 6] * t; wv += Vector3(d[j + 7], d[j + 8], d[j + 9]) * t; pe += t
-	c /= pe; v /= pe; w /= pe; wv /= pe; var lf := (fin.r + fin.g + fin.b) / 3.0; var lc := (c.x + c.y + c.z) / 3.0 * candele; var lt := maxf(lc + w * lf, 1e-4)
+	c /= pe; v /= pe; var g := c.x * 0.32 + c.y * 0.52 + c.z * 0.16; c = Vector3(g, g, g).lerp(c, 0.76);      # come abitua() in luce_cotta
+	w /= pe; wv /= pe; var lf := (fin.r + fin.g + fin.b) / 3.0; var lc := (c.x + c.y + c.z) / 3.0 * candele; var lt := maxf(lc + w * lf, 1e-4)
 	return [Color(c.x * candele + w * fin.r, c.y * candele + w * fin.g, c.z * candele + w * fin.b), (v * candele + wv * lf) / lt]
 static func maglie(x: Node) -> Array:
 	if not x.has_meta("maglie_l"): x.set_meta("maglie_l", x.find_children("*", "GeometryInstance3D", true, false))

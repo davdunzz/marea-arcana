@@ -8,6 +8,8 @@ instance uniform vec4 luci=vec4(1.);
 instance uniform vec4 ombra_a=vec4(0.);        // le due lampade che fanno l'ombra di chi passa: posto nella stanza e forza (0: spenta)
 instance uniform vec4 ombra_b=vec4(0.);
 varying vec3 pl_;varying vec3 k_a;varying vec3 k_b;
+// l'occhio si abitua al giallo delle candele: ne resta un poco meno di quanto direbbe la fisica
+vec3 abitua(vec3 L){return mix(vec3(dot(L,vec3(.32,.52,.16))),L,.76);}
 vec3 finestre(){return mix(vec3(1.12,1.05,.95),vec3(.10,.16,.34),smoothstep(.1,.8,notte));}
 // il fuoco del camino respira, e con lui tutta la luce che manda nella stanza
 float guizzo(float t){return .97+.07*sin(t*7.1+sin(t*3.3)*2.)+.05*sin(t*13.7+sin(t*5.1)*1.7);}
@@ -26,11 +28,11 @@ varying vec2 uvl;
 // N normale della superficie, P normale col rilievo, V verso l'occhio, nelle misure della stanza. «bagna» e' la luce che cade sulla superficie, «lucida» quella che rimbalza
 void luce_qui(vec4 cv,vec3 N,vec3 P,vec3 V,float ro,float t,out vec3 bagna,out vec3 lucida,out vec3 ka,out vec3 kb){
 #ifdef MAPPA
-	vec3 L=max(texture(luce_l,uvl).rgb,vec3(0.))*luci.rgb;vec2 f=texture(luce_f,uvl).rg;vec4 g=(texture(luce_g,uvl)*2.-1.)*3.;L*=1.+f.g*(guizzo(t)-1.);vec3 W=f.r*f.r*4.*luci.a*finestre();
+	vec3 L=abitua(max(texture(luce_l,uvl).rgb,vec3(0.))*luci.rgb);vec2 f=texture(luce_f,uvl).rg;vec4 g=(texture(luce_g,uvl)*2.-1.)*3.;L*=1.+f.g*(guizzo(t)-1.);vec3 W=f.r*f.r*4.*luci.a*finestre();
 	vec3 T=normalize(cross(abs(N.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),N)),B=cross(N,T);vec2 p=vec2(dot(P,T),dot(P,B));float z=max(dot(P,N),0.);vec3 dl=normalize(N+g.x*T+g.y*B),dw=normalize(N+g.z*T+g.w*B);
 	vec3 Lb=L*max(z+dot(g.xy,p),.10);bagna=Lb+W*max(z+dot(g.zw,p),.10);lucida=lustro(L,dl,P,V,ro)+lustro(W,dw,P,V,ro);
 #else
-	vec3 L=cv.rgb*cv.rgb*4.*luci.rgb,W=cv.a*cv.a*4.*luci.a*finestre();float r=clamp(1.+(P.y-N.y)*.8+dot(P-N,vec3(.35,0.,.25)),.35,1.7);vec3 dl=normalize(N+vec3(0.,.9,0.)),Lb=L*r;
+	vec3 L=abitua(cv.rgb*cv.rgb*4.*luci.rgb),W=cv.a*cv.a*4.*luci.a*finestre();float r=clamp(1.+(P.y-N.y)*.8+dot(P-N,vec3(.35,0.,.25)),.35,1.7);vec3 dl=normalize(N+vec3(0.,.9,0.)),Lb=L*r;
 	bagna=Lb+W*r;lucida=lustro(L+W,dl,P,V,ro)*.5;
 #endif
 	float a=mezza(ombra_a,dl,N),b=mezza(ombra_b,dl,N)*(1.-a);ka=Lb*a;kb=Lb*b;bagna=max(bagna-ka-kb,vec3(0.));

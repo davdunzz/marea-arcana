@@ -268,13 +268,23 @@ def listoni(s,x0,x1,z0,z1,y,larg=.235,ti=('quercia','quercia','quercia2','querci
     if asse=='z':_tavole(m,x0,x1,z0,z1,larg,lambda u,v:(u,y,v),(0,1,0),ti,st)
     else:_tavole(m,z0,z1,x0,x1,larg,lambda u,v:(v,y,u),(0,1,0),ti,st)
     metti(s,m);colb(s,x0,x1,y-.4,y,z0,z1)
-def cassettoni(s,x0,x1,z0,z1,y,nx,nz,ti='quercia2',st='rovere',ht=.34,wt=.30,mensole=True):
+def assito(s,x0,x1,z0,z1,y,k=1.35,ti='cera_v',seme=1,asse='z',giu=.4):
+    """pavimento vecchio di rovere, dalla scansione di uno vero: 35 file di listelli per giro. Ogni fascia parte da un'altra fila e da un altro punto, cosi' il disegno non si ripete mai"""
+    m=Muratore('a',seme);r=random.Random(seme*7+1);L=2.4*k;f=L/35;W0,W1,V0,V1=(x0,x1,z0,z1) if asse=='z' else (z0,z1,x0,x1);a=W0;P=[];U=[];I=[];C=[]
+    while a<W1-1e-4:
+        n=r.randrange(6,13);b=min(a+n*f,W1)
+        if W1-b<f*2:b=W1
+        o=r.random()*2.4;v=r.randrange(35)/35*2.4;gi=r.random()<.5;e=len(P)
+        for w,l in((a,V0),(b,V0),(b,V1),(a,V1)):P.append((w,y,l) if asse=='z' else (l,y,w));lu=(l-V0)/k;U.append((o+(-lu if gi else lu),v+(w-a)/k))
+        I+=[e,e+1,e+2,e,e+2,e+3];C+=[(1,1,1,.42+.16*r.random())]*4;a=b
+    P=A(P);I=np.array(I).reshape(-1,3);g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]])[:,1]<0;I[g]=I[g][:,::-1];m.raw('strati',P,[(0,1,0)]*len(P),U,I,None,A(C,float),None,(ST['listoni'],TI[ti]));metti(s,m);colb(s,x0,x1,y-giu,y,z0,z1)
+def cassettoni(s,x0,x1,z0,z1,y,nx,nz,ti='trave',st='rovere',ht=.34,wt=.30,mensole=True):
     """soffitto a cassettoni: travi maestre sagomate, travetti, tavolato, mensole di pietra al muro"""
     m=Muratore('s',int(nx*7+nz));cx,cz=(x1-x0)/nx,(z1-z0)/nz
-    _tavole(m,x0,x1,z0,z1,.24,lambda u,v:(u,y,v),(0,-1,0),(ti,ti,'nero'),st)
+    _tavole(m,x0,x1,z0,z1,.24,lambda u,v:(u,y,v),(0,-1,0),('soffitto','soffitto','soffitto','cera_v'),'noce')
     def tr(a,b,w,h):
         d=unit(A(b)-A(a));lat=np.cross((0,1,0),d);m.trave((a[0],y-h/2,a[2]),(b[0],y-h/2,b[2]),w,h,None,ti,(0,1,0),3,.022,.003,st)
-        for sg in(-1,1):o=lat*sg*(w/2);p0,p1=(A(a)+o,A(b)+o) if sg>0 else (A(b)+o,A(a)+o);p0[1]=p1[1]=y;modanatura(m,st,ti,pr((-.075,.0),(-.068,.012),('s',-.012,.050,5),(.0,.052)),[p0,p1],(0,1,0),None,tappi=False)
+        for sg in(-1,1):o=lat*sg*(w/2);p0,p1=(A(a)+o,A(b)+o) if sg>0 else (A(b)+o,A(a)+o);p0[1]=p1[1]=y;modanatura(m,st,ti,pr((-.075,.0),(-.068,.012),('s',-.012,.050,5),(.0,.052))[::-1],[p0,p1],(0,1,0),None,tappi=False)
     for j in range(nz+1):z=min(max(z0+j*cz,z0+wt/2),z1-wt/2);tr((x0,0,z),(x1,0,z),wt,ht)
     for i in range(1,nx):tr((x0+i*cx,0,z0),(x0+i*cx,0,z1),wt*.62,ht*.66)
     for i in range(1,nx):
@@ -318,6 +328,15 @@ def plaid(s,M,w,l,ti='',st='tartan',seme=2,giu=.30):
         G.append(riga)
     telo(m,G,ti,st);metti(s,m,M)
 
+def coperta(s,x,y,z,ry,w=.46,l=.36,ti='',st='tartan',seme=2,strati_=4,h=.026):
+    """una coperta piegata: strati morbidi uno sull'altro, il bordo tondo dalla parte della piega"""
+    m=Muratore('p',seme);r=random.Random(seme);no=rumore_(seme)
+    for q in range(strati_):
+        a=r.uniform(-.012,.012);b=r.uniform(-.014,.014);y0=q*h
+        def f(g,t,q=q,a=a,b=b,y0=y0):
+            e=max(0,1-abs(2*t-1)**7)**.5;c,s_=cos(g),sin(g);u=np.sign(c)*abs(c)**.16*w/2;v=np.sign(s_)*abs(s_)**.55;return (u*(1-.012*(1-e))+a,y0+h/2+v*h*.54*(1+.18*no((u*7,t*3,q)))-.010*(abs(u)/(w/2))**4*(q+1)*.5,(t-.5)*l*(1-.0*e)+b)
+        forma(m,st,ti,f,28,10)
+    metti(s,m,T(x,y,z,ry))
 def cornice_q(s,M,w,h,k,nome=None,ti='oro'):
     """quadro con la cornice intagliata e dorata. k: riquadro della tavola 4x2; M: centro, z verso la stanza"""
     u,v=(k%4)/4,(k//4)/2;e=.004;s.m.raw('quadri',[[-w/2,-h/2,.020],[w/2,-h/2,.020],[w/2,h/2,.020],[-w/2,h/2,.020]],[[0,0,1]]*4,[[u+e,v+.5-e],[u+.25-e,v+.5-e],[u+.25-e,v+e],[u+e,v+e]],[0,1,2,0,2,3],M);m=Muratore('q',k+1);W,H=w+.30,h+.30
@@ -420,10 +439,10 @@ def comune():
     for q in alte:vetrina_finestra(s,*R_,q,CE,tende=False,seme=4)
     ogiva(s,T(0,Y,Z0),2.6,4.2);boiserie(s,*F_,Y,hb,CE,buchi=[(X-1.3-.34,X+1.3+.34)],fregio=False);boiserie(s,*L,Y,hb,CE,buchi=[(zc-Z0-2.05,zc-Z0+2.05)],fregio=False);boiserie(s,(X,Z0),(X,20.2),Y,hb-.42,CE,fregio=False);boiserie(s,(4.05,Z1),(X,Z1),Y,hb,CE,fregio=False)
     for q in(L,F_,D):cornice_muro(s,*q,SP-.02,CE)
-    listoni(s,-X,X,Z0,Z1,Y,seme=3);cassettoni(s,-X,X,Z0,Z1,H,6,6)
+    assito(s,-X,X,Z0,Z1,Y,seme=3);cassettoni(s,-X,X,Z0,Z1,H,6,6)
     # il soppalco
-    listoni(s,-X,X,zs+.02,Z1,SP,.20,seme=5);m=Muratore('sop',3)
-    _tavole(m,-X,X,zs,Z1,.24,lambda u,v:(u,SP-.07,v),(0,-1,0),('bruno','bruno','nero'),'rovere')
+    assito(s,-X,X,zs+.02,Z1,SP,seme=5,asse='x');m=Muratore('sop',3)
+    _tavole(m,-X,X,zs,Z1,.24,lambda u,v:(u,SP-.07,v),(0,-1,0),('soffitto','cera_v'),'noce')
     for i in range(14):x=-X+.35+i*(2*X-.7)/13;m.trave((x,SP-.15,zs+.1),(x,SP-.15,Z1),.13,.17,None,'bruno',(0,1,0),2,.012,.003,'rovere')
     m.trave((-X,SP-.26,zs+.02),(X,SP-.26,zs+.02),.30,.48,None,'bruno',(0,1,0),4,.020,.003,'rovere');FR=pr((.0,-.05),(.030,-.04),('v',.055,-.012,4),(.055,.012),('s',.018,.05,6),(.0,.055))
     for y_ in(SP-.44,SP-.06):modanatura(m,'rovere','bruno',FR,[(X,y_,zs-.13),(-X,y_,zs-.13)],(0,0,-1))
@@ -447,7 +466,7 @@ def comune():
     def poltrona(px,pz,ry,w=.95):ogg(s,'divano_v' if w>1.5 else 'poltrona_v',px,Y,pz,ry,1);s.m.colbox(w+.1,.95,.85,T(px,Y,pz,ry))
     tappeto(s,-5.2,Y,zc,0,4.4,5.6,'tappetoC',seme=1);poltrona(-3.7,zc,-90,1.9);poltrona(-6.2,zc-2.5,25);poltrona(-6.2,zc+2.5,155);sc(s,'gothic_coffee_table',5200,-5.45,Y+.02,zc,90,.80,(1.1,.46,1.1));tv=Y+.02+.448
     sc(s,'tea_set_01',4200,-5.42,tv,zc+.12,80,.72);candele(s,-5.72,tv,zc-.30,3,.075,4,1.1);sc(s,'binder_notebook',500,-5.2,tv,zc-.33,130,.6);libri_a_terra(s,-5.05,tv,zc+.40,2,6)
-    plaid(s,T(-3.40,Y+.93,zc+.46,90),.78,1.15);cuscino(s,-3.62,Y+.60,zc-.62,-80,.40,'oro',62);cuscino(s,-3.58,Y+.60,zc+.10,-100,.36,'blu',60);cuscino(s,-6.75,Y+.10,zc+.95,20,.52,'bordo');cuscino(s,-4.65,Y+.10,zc+1.75,75,.55,'verde',4);pelle_pecora(s,-6.95,Y+.012,zc-.10,8,1.05)
+    coperta(s,-3.80,Y+.505,zc+.62,82);cuscino(s,-3.62,Y+.60,zc-.62,-80,.40,'oro',62);cuscino(s,-3.58,Y+.60,zc+.10,-100,.36,'blu',60);cuscino(s,-6.75,Y+.10,zc+.95,20,.52,'bordo');cuscino(s,-4.65,Y+.10,zc+1.75,75,.55,'verde',4);pelle_pecora(s,-6.95,Y+.012,zc-.10,8,1.05)
     for px,pz,se in((-7.15,zc-3.05,3),(-7.05,zc+3.10,6)):sc(s,'round_wooden_table_02',1800,px,Y,pz,30,.70,(.52,.5,.52));candele(s,px+.08,Y+.525,pz,2,.05,se,.9);sc(s,'brass_goblets',1200,px-.10,Y+.525,pz+.06,40,.50,nodi=['01'])
     libri_a_terra(s,-6.95,Y,zc-1.85,5,3);libri_a_terra(s,-3.0,Y,zc+1.45,4,9);s.posto('poltrona0',-3.95,Y,zc-.45,-90);s.posto('poltrona1',-6.05,Y,zc-2.3,25);s.posto('poltrona2',-6.05,Y,zc+2.3,155);s.posto('focolare',-6.9,Y,zc,-90)
     # la legna accanto al fuoco

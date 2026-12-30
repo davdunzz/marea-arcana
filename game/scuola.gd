@@ -163,7 +163,7 @@ func monta(nome: String, s: Node3D = null) -> void:
 		for m in s.find_children("*", "MeshInstance3D", true, false): m.layers = STRATO; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if nome == "cripta" and int(G.opz.get("qualita", 2)) >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # la luce cotta ha gia' le sue ombre: qui servono solo a Lux nella cripta
 		n.set_meta("mesh", s.find_children("*", "MeshInstance3D", true, false))
 	var o := global_basis
-	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
+	for q in dati.get(nome, {}).get("luci", []): G.luoghi.luci.append([n, o * Vector3(q[0], q[1], q[2]), Color(q[3], q[4], q[5]).lerp(Color(q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16, q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16, q[3] * 0.32 + q[4] * 0.52 + q[5] * 0.16), 0.22), q[6] * 1.6, q[7] * 1.25, true, q[8] > 0, true])
 	for q in dati.get(nome, {}).get("fuochi", []): Fx.fuoco(n, Vector3(q[0], q[1], q[2]), q[3], false)
 	if int(G.opz.get("qualita", 1)) >= 1 and nome != "muto" and nome != "cripta":
 		var r := ReflectionProbe.new(); var a: Vector3 = d.a; var b: Vector3 = d.b; r.size = b - a; r.position = (a + b) * 0.5; r.origin_offset = Vector3(0, a.y + 3.2 - r.position.y, 0) if nome != "scale" else Vector3(0, -3.0, 5.0); r.interior = true; r.box_projection = true; r.enable_shadows = false; r.update_mode = ReflectionProbe.UPDATE_ONCE; r.cull_mask = STRATO; r.max_distance = 60; r.intensity = 0.75; r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED; n.add_child(r)
